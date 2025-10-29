@@ -1,87 +1,68 @@
-import React from 'react';
-import { CSVLink } from 'react-csv';
+// src/components/Sidebar.tsx
+import React, { useRef } from 'react';
+import { useParams } from 'react-router-dom';
+import axios from 'axios';
+import { API_BASE_URL } from '../apiConfig';
+import './NodeEditor.css';
 
-type Props = {
-  projectId: string;
-  onDragStart: (event: React.DragEvent, nodeType: string, nodeLabel: string) => void;
-  handleExportToMSProject: () => void;
-  handleImportFromMSProject: () => void;
-  handleUploadEBOM: () => void;
-  handleUpload3DModel: () => void;
-  csvData: any[];
-  csvHeaders: any[];
-  csvLinkRef: React.RefObject<any>;
-  ebomInputRef: React.RefObject<HTMLInputElement>;
-  projectInputRef: React.RefObject<HTMLInputElement>;
-};
+interface SidebarProps {
+  onAddNode: () => void;
+  onAddGroupNode: () => void;
+  onExportXML: () => void;
+}
 
-export default function Sidebar({
-  projectId,
-  onDragStart,
-  handleExportToMSProject,
-  handleImportFromMSProject,
-  handleUploadEBOM,
-  handleUpload3DModel,
-  csvData,
-  csvHeaders,
-  csvLinkRef,
-  ebomInputRef,
-  projectInputRef,
-}: Props) {
+const Sidebar: React.FC<SidebarProps> = ({ onAddNode, onAddGroupNode, onExportXML }) => {
+  const { projectId } = useParams<{ projectId: string }>();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !projectId) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      await axios.post(`${API_BASE_URL}/api/import/msproject/${projectId}`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      );
+      alert('XML başarıyla içe aktarıldı! Sayfa yenilenecek.');
+      window.location.reload();
+    } catch (err) {
+      console.error('XML import hatası:', err);
+      alert('XML içe aktarılırken bir hata oluştu.');
+    }
+
+    event.target.value = '';
+  };
+
   return (
     <aside className="sidebar">
-      <h3>Düğüm Tipleri</h3>
-      <p>Yeni bir düğüm eklemek için tuvale sürükleyin:</p>
+      <h3>Araçlar</h3>
+      <button onClick={onAddNode}>Görev (Node) Ekle</button>
+      <button onClick={onAddGroupNode}>Grup (Node) Ekle</button>
 
-      <div
-        className="dndnode"
-        onDragStart={(event) => onDragStart(event as any, 'default', 'Montaj Adımı')}
-        draggable
-      >
-        Montaj Adımı
-      </div>
+      <hr />
 
-      <div
-        className="dndnode"
-        style={{ borderColor: '#555', color: '#555', background: '#f0f0f0' }}
-        onDragStart={(event) => onDragStart(event as any, 'grup', 'Grup')}
-        draggable
-      >
-        Grup (Alt Akış)
-      </div>
+      <h3>Veri Aktarımı</h3>
+      <button onClick={handleImportClick}>MS Project (XML) İçe Aktar</button>
+      <button onClick={onExportXML}>MS Project (XML) Dışa Aktar</button>
 
-      <h3 style={{ marginTop: '20px' }}>Entegrasyon</h3>
-      <button className="sidebar-button export" onClick={handleExportToMSProject}>
-        MS Project'e Aktar (XML)
-      </button>
-      <CSVLink
-        data={csvData}
-        headers={csvHeaders}
-        filename={`montajui_proje_${projectId}.csv`}
+      <input
+        type="file"
+        ref={fileInputRef}
         style={{ display: 'none' }}
-        ref={csvLinkRef}
-        target="_blank"
+        accept=".xml"
+        onChange={handleFileSelected}
       />
-      <button className="sidebar-button import" onClick={handleImportFromMSProject}>
-        MS Project'ten Yükle
-      </button>
-      <h3 style={{ marginTop: '20px' }}>Faz 2: Veri Yükleme</h3>
-      <button 
-        className="sidebar-button upload-ebom"
-        onClick={handleUploadEBOM}
-      >
-        EBOM Yükle (Excel)
-      </button>
-      <button 
-        className="sidebar-button upload-3d"
-        onClick={handleUpload3DModel}
-      >
-        3D Model Yükle
-      </button>
-
-      {/* Hidden inputs for future uploads if needed */}
-      <input type="file" ref={ebomInputRef} style={{ display: 'none' }} />
-      <input type="file" ref={projectInputRef} style={{ display: 'none' }} />
     </aside>
   );
-}
+};
+
+export default Sidebar;
+

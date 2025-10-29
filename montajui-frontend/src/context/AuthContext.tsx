@@ -1,59 +1,75 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-// 1. Context tipi ve oluşturulması
-type User = { username: string } | null;
-type AuthContextValue = {
-  user: User;
-  login: (username: string) => void;
+// src/context/AuthContext.tsx
+import React, { createContext, useContext, useState } from 'react';
+import axios from 'axios';
+import { API_BASE_URL } from '../apiConfig';
+
+interface User {
+  kullaniciAdi: string;
+  userID: number;
+}
+
+interface AuthContextType {
+  user: User | null;
+  login: (kullaniciAdi: string, sifre: string) => Promise<void>;
   logout: () => void;
-};
-const AuthContext = createContext<AuthContextValue | null>(null);
+  register: (kullaniciAdi: string, sifre: string) => Promise<void>;
+}
 
-// 2. Provider Bileşeni (Tüm uygulamayı saracak)
-// Bu bileşen, kullanıcı bilgisini "sağlar"
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User>(null); // Başlangıçta giriş yapılmamış
-  const navigate = useNavigate();
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-  // Giriş yapma fonksiyonu
-  const login = (username: string) => {
-    // Kullanıcı adını bir obje olarak state'e kaydet
-    const userData = { username: username };
-    setUser(userData);
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
 
-    // localStorage'a da kaydedelim ki sayfa yenilenince unutulmasın (opsiyonel ama iyi)
-    localStorage.setItem('montajui-user', JSON.stringify(userData));
-    // Giriş yaptıktan sonra projelere yönlendir
-    navigate('/projects');
+  const login = async (kullaniciAdi: string, sifre: string) => {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/api/auth/login`, {
+        kullaniciAdi,
+        sifre,
+      });
+      const { token, kullaniciAdi: userName, userID } = response.data;
+      localStorage.setItem('authToken', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setUser({ kullaniciAdi: userName, userID });
+    } catch (error) {
+      console.error('Giriş hatası:', error);
+      throw new Error('Geçersiz kullanıcı adı veya şifre.');
+    }
   };
-  // Çıkış yapma fonksiyonu
+
+  const register = async (kullaniciAdi: string, sifre: string) => {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/api/auth/register`, {
+        kullaniciAdi,
+        sifre,
+      });
+      const { token, kullaniciAdi: userName, userID } = response.data;
+      localStorage.setItem('authToken', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setUser({ kullaniciAdi: userName, userID });
+    } catch (error) {
+      console.error('Kayıt hatası:', error);
+      throw new Error('Kullanıcı adı zaten alınmış veya bir hata oluştu.');
+    }
+  };
+
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('montajui-user');
-    navigate('/'); // Giriş sayfasına yönlendir
+    localStorage.removeItem('authToken');
+    delete axios.defaults.headers.common['Authorization'];
   };
 
-  // Sayfa ilk yüklendiğinde localStorage'ı kontrol et
-  // (Bu kısım sayfa yenilendiğinde girişin kalmasını sağlar)
-  useEffect(() => {
-    const storedUser = localStorage.getItem('montajui-user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-  }, []);
-  // Bu bilgileri (user, login, logout) alt bileşenlere sağla
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, register }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
-// 3. Kolay kullanım için bir hook
-// Artık 'useAuth()' çağırdığımızda context'e erişebileceğiz
 export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 };
 

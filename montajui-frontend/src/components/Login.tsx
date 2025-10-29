@@ -1,25 +1,38 @@
+// src/components/Login.tsx
 import React, { useState } from 'react';
-// YENİ: 'useNavigate' yerine 'useAuth' hook'unu kullanacağız
 import { useAuth } from '../context/AuthContext';
+
 function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  // YENİ: Context'ten 'login' fonksiyonunu al
-  const { login } = useAuth();
-  // Form gönderildiğinde çalışacak fonksiyon
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    // TODO: Normalde burada API'ye gidip şifre kontrolü yapılır.
-    // Şimdilik şifreyi kontrol etmeden, 'username' ile giriş yapıyoruz.
-    // YENİ: Context'teki login fonksiyonunu çağır
-    login(username);
-    // 'navigate' komutuna gerek kalmadı,
-    // 'login' fonksiyonu (AuthContext.js'de) yönlendirmeyi kendi yapıyor.
+  const [error, setError] = useState<string | null>(null);
+  const { login, register } = useAuth();
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await login(username, password);
+    } catch (err: any) {
+      setError(err.message || 'Giriş yapılamadı.');
+    }
   };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await register(username, password);
+    } catch (err: any) {
+      setError(err.message || 'Kayıt işlemi başarısız.');
+    }
+  };
+
   return (
     <div className="login-container">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleLogin}>
         <h2>MontajUI Giriş</h2>
+        {error && <div className="error" style={{ color: 'red', marginBottom: 12 }}>{error}</div>}
 
         <div className="form-group">
           <label htmlFor="username">Kullanıcı Adı</label>
@@ -43,7 +56,10 @@ function Login() {
           />
         </div>
 
-        <button type="submit">Giriş Yap</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="submit">Giriş Yap</button>
+          <button type="button" onClick={handleRegister}>Kayıt Ol</button>
+        </div>
       </form>
     </div>
   );

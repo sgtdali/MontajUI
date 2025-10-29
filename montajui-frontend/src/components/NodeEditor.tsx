@@ -49,10 +49,14 @@ const NodeEditor = () => {
     saveFlowToDatabase, 
   } = useFlowInteractions(nodes as any, setNodes as any, setEdges as any);
 
-  const { handleImportFromMSProject, handleUploadEBOM, handleUpload3DModel } = useEditorActions({
-    reactFlowInstance: reactFlowInstance as any,
-    projectId: projectId || '',
-  });
+  const { onAddNode, onAddGroupNode, onExportXML } = useEditorActions(
+    reactFlowInstance as any,
+    setNodes as any
+  );
+  // Placeholder handlers for future imports/uploads
+  const handleImportFromMSProject = () => {};
+  const handleUploadEBOM = () => {};
+  const handleUpload3DModel = () => {};
 
   const {
     selectedNode,
@@ -111,19 +115,7 @@ const NodeEditor = () => {
     <div className="node-editor-container">
       <NodeEditorHeader projectName={projectName} onBackClick={onBackClick} />
       <div className="editor-main-content">
-        <Sidebar
-          projectId={projectId || ''}
-          onDragStart={onDragStart}
-          handleExportToMSProject={() => {}}
-          handleImportFromMSProject={handleImportFromMSProject}
-          handleUploadEBOM={handleUploadEBOM}
-          handleUpload3DModel={handleUpload3DModel}
-          csvData={[]}
-          csvHeaders={[]}
-          csvLinkRef={csvLinkRef}
-          ebomInputRef={ebomInputRef}
-          projectInputRef={projectInputRef}
-        />
+        <Sidebar onAddNode={onAddNode} onAddGroupNode={onAddGroupNode} onExportXML={onExportXML} />
         <div className="react-flow-wrapper" ref={reactFlowWrapper}>
           <ReactFlow
             nodes={nodes as any}
