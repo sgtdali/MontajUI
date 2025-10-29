@@ -1,0 +1,29 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+
+namespace MontajUI.Backend.Models
+{
+    public class Project
+    {
+        [Key]
+        public int ProjeID { get; set; }
+        
+        [Required]
+        [StringLength(100)]
+        public string ProjeAdi { get; set; }
+        
+        public DateTime OlusturmaTarihi { get; set; }
+
+        // Navigation properties (Bu projedeki nodelar ve kenarlar)
+        public virtual ICollection<Node> Nodes { get; set; }
+        public virtual ICollection<Edge> Edges { get; set; }
+
+        public Project()
+        {
+            Nodes = new HashSet<Node>();
+            Edges = new HashSet<Edge>();
+        }
+    }
+}
+
