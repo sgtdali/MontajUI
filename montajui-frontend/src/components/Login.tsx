@@ -1,38 +1,48 @@
-// src/components/Login.tsx
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import './Login.css'; // Make sure CSS is imported
 
 function Login() {
+  const [isLoginMode, setIsLoginMode] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const { login, register } = useAuth();
+  const { login } = useAuth();
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      await login(username, password);
-    } catch (err: any) {
-      setError(err.message || 'Giriş yapılamadı.');
-    }
-  };
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      await register(username, password);
-    } catch (err: any) {
-      setError(err.message || 'Kayıt işlemi başarısız.');
+    if (isLoginMode) {
+      login(username, password);
+    } else {
+      console.log('Kayıt Ol modu:', username, password);
+      alert('Kayıt olma özelliği henüz aktif değil.');
     }
   };
 
   return (
     <div className="login-container">
-      <form onSubmit={handleLogin}>
-        <h2>MontajUI Giriş</h2>
-        {error && <div className="error" style={{ color: 'red', marginBottom: 12 }}>{error}</div>}
+      <form onSubmit={handleSubmit}>
+        {/* === YENİ: Toggle Butonları === */}
+        <div className="login-toggle">
+          <button
+            type="button"
+            className={`login-toggle-btn ${isLoginMode ? 'active' : ''}`}
+            onClick={() => setIsLoginMode(true)}
+          >
+            Giriş Yap
+          </button>
+          <button
+            type="button"
+            className={`login-toggle-btn ${!isLoginMode ? 'active' : ''}`}
+            onClick={() => setIsLoginMode(false)}
+          >
+            Kayıt Ol
+          </button>
+        </div>
+        {/* === === */}
+
+        {/* Dinamik Başlık */}
+        <h2>{isLoginMode ? 'MontajUI Giriş' : 'Yeni Hesap Oluştur'}</h2>
 
         <div className="form-group">
           <label htmlFor="username">Kullanıcı Adı</label>
@@ -56,14 +66,13 @@ function Login() {
           />
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="submit">Giriş Yap</button>
-          <button type="button" onClick={handleRegister}>Kayıt Ol</button>
-        </div>
+        {/* Dinamik Submit Butonu */}
+        <button type="submit" className="login-submit-btn">
+          {isLoginMode ? 'Giriş Yap' : 'Kayıt Ol'}
+        </button>
       </form>
     </div>
   );
 }
 
 export default Login;
-

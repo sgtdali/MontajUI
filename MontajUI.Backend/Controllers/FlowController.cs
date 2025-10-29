@@ -13,8 +13,8 @@ namespace MontajUI.Backend.Controllers
     // tam olarak nasıl görüneceğini tanımlar.
     public class FlowDataDto
     {
-        public IEnumerable<Node> Nodes { get; set; }
-        public IEnumerable<Edge> Edges { get; set; }
+        public List<Node> Nodes { get; set; } = new List<Node>();
+        public List<Edge> Edges { get; set; } = new List<Edge>();
     }
 
     [Route("api/[controller]")]
@@ -125,4 +125,3 @@ namespace MontajUI.Backend.Controllers
         }
     }
 }
-

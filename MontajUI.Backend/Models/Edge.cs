@@ -7,22 +7,21 @@ namespace MontajUI.Backend.Models
     {
         [Key]
         [StringLength(100)]
-        public string EdgeID { get; set; } // React Flow ID (string)
+        public string EdgeID { get; set; } = null!; // React Flow ID (string)
 
         [Required]
         public int ProjeID { get; set; }
         
         [Required]
         [StringLength(50)]
-        public string KaynakNodeID { get; set; } // Source node ID
+        public string KaynakNodeID { get; set; } = null!; // Source node ID
         
         [Required]
         [StringLength(50)]
-        public string HedefNodeID { get; set; } // Target node ID
+        public string HedefNodeID { get; set; } = null!; // Target node ID
 
         // Navigation property
         [ForeignKey("ProjeID")]
-        public virtual Project Project { get; set; }
+        public virtual Project Project { get; set; } = null!;
     }
 }
-

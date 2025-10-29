@@ -70,7 +70,6 @@ namespace MontajUI.Backend.Controllers
     // POST isteği için basit bir DTO (Data Transfer Object)
     public class ProjectCreateRequest
     {
-        public string ProjeAdi { get; set; }
+        public string ProjeAdi { get; set; } = null!;
     }
 }
-

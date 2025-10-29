@@ -9,20 +9,20 @@ namespace MontajUI.Backend.Controllers
     // DTO'lar
     public class LoginRequest
     {
-        public string KullaniciAdi { get; set; }
-        public string Sifre { get; set; } // Plain text password from user
+        public string KullaniciAdi { get; set; } = null!;
+        public string Sifre { get; set; } = null!; // Plain text password from user
     }
 
     public class RegisterRequest
     {
-        public string KullaniciAdi { get; set; }
-        public string Sifre { get; set; }
+        public string KullaniciAdi { get; set; } = null!;
+        public string Sifre { get; set; } = null!;
     }
     
     public class AuthResponse
     {
-        public string Token { get; set; }
-        public string KullaniciAdi { get; set; }
+        public string Token { get; set; } = null!;
+        public string KullaniciAdi { get; set; } = null!;
         public int UserID { get; set; }
     }
 
@@ -88,4 +88,3 @@ namespace MontajUI.Backend.Controllers
         }
     }
 }
-

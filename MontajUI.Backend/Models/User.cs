@@ -9,13 +9,12 @@ namespace MontajUI.Backend.Models
         
         [Required]
         [StringLength(50)]
-        public string KullaniciAdi { get; set; }
+        public string KullaniciAdi { get; set; } = null!;
         
         [Required]
-        public string SifreHash { get; set; } // Hashed password
+        public string SifreHash { get; set; } = null!; // Hashed password
         
         [StringLength(20)]
-        public string Rol { get; set; } // e.g., "Admin", "User"
+        public string Rol { get; set; } = null!; // e.g., "Admin", "User"
     }
 }
-

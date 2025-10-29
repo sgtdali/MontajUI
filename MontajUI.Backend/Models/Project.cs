@@ -11,7 +11,7 @@ namespace MontajUI.Backend.Models
         
         [Required]
         [StringLength(100)]
-        public string ProjeAdi { get; set; }
+        public string ProjeAdi { get; set; } = null!;
         
         public DateTime OlusturmaTarihi { get; set; }
 
@@ -26,4 +26,3 @@ namespace MontajUI.Backend.Models
         }
     }
 }
-

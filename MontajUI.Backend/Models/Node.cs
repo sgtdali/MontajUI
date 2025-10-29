@@ -7,16 +7,16 @@ namespace MontajUI.Backend.Models
     {
         [Key]
         [StringLength(50)]
-        public string NodeID { get; set; } // React Flow ID (string)
+        public string NodeID { get; set; } = null!; // React Flow ID (string)
 
         [Required]
         public int ProjeID { get; set; }
         
         [StringLength(100)]
-        public string NodeAdi { get; set; }
+        public string NodeAdi { get; set; } = null!;
         
         [StringLength(50)]
-        public string Tip { get; set; } // e.g., "custom", "grup"
+        public string Tip { get; set; } = null!; // e.g., "custom", "grup"
         
         [Column(TypeName = "decimal(18, 2)")]
         public decimal X_Pozisyonu { get; set; }
@@ -26,7 +26,6 @@ namespace MontajUI.Backend.Models
 
         // Navigation property
         [ForeignKey("ProjeID")]
-        public virtual Project Project { get; set; }
+        public virtual Project Project { get; set; } = null!;
     }
 }
-
