@@ -1,0 +1,55 @@
+.App {
+  text-align: center;
+}
+
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
+}
+
+.App-header {
+  background-color: #282c34;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * ResizeObserver Döngü Hatası Düzeltmesi
+ * 'grup' tipine sahip React Flow düğüm konteyneri için overflow görünür yapılır.
+ * Bu, yeniden boyutlandırma sırasında oluşan taşmaların yeni bir resize tetiklemesini önler.
+ */
+.react-flow__node.react-flow__node-grup {
+  /* Yeni strateji: tüm görsel chrome burada */
+  box-sizing: border-box !important;
+  border: 1px dashed #555 !important;
+  border-radius: 5px !important;
+  background: rgba(0, 120, 212, 0.05) !important;
+  overflow: visible !important;
+  min-width: 200px;
+  min-height: 150px;
+  padding: 0 !important;
+}

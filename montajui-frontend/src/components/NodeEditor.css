@@ -1,0 +1,273 @@
+ .node-editor-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh; /* 100vh: Ekranın tamamını kapla */
+}
+
+/* EDGE STYLES (FINAL CORRECTED VERSION)
+*/
+
+/* VARSAYILAN KENAR (OK) GÖVDESİ */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path {
+  stroke: #0078d4; /* Varsayılan Mavi */
+  stroke-width: 2px;
+}
+
+/* VARSAYILAN KENAR (OK) UCU */
+.node-editor-container .react-flow-wrapper .react-flow__marker-arrowhead path {
+  fill: #0078d4; /* Varsayılan Mavi */
+  stroke: none;
+}
+
+/* --- DÜZELTİLMİŞ SEÇİLİ KENAR (OK) GÖVDESİ ---
+  Doğru seçici: .react-flow__edge.selected .react-flow__edge-path
+*/
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__edge-path {
+  stroke: #ff8c00 !important; /* Turuncu (ve !important) */
+  stroke-width: 3.5px !important;
+  filter: drop-shadow(0 0 4px rgba(255, 140, 0, 0.8));
+}
+
+/* --- DÜZELTİLMİŞ SEÇİLİ KENAR (OK) UCU ---
+  Doğru seçici: .react-flow__edge.selected ...
+*/
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
+  fill: #ff8c00 !important; /* Turuncu (ve !important) */
+  stroke: none;
+}
+
+.editor-container {
+  flex-grow: 1; /* Header dışında kalan tüm alanı kapla */
+  display: flex; /* İçerideki sidebar ve wrapper'ı yan yana koy */
+  overflow: hidden; /* Taşmaları engelle */
+}
+
+/* Sol Panel (Sprint 2 Arayüz Tasarımı) */
+.sidebar {
+  width: 10%;
+  min-width: 250px;
+  padding: 1rem;
+  border-right: 2px solid #e0e0e0;
+  background-color: #f8f9fa;
+  overflow-y: auto; /* İçerik taşarsa scroll çıksın */
+}
+
+.sidebar h3 {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 10px;
+}
+
+/* Sağ Taraf - React Flow Tuvalinin sarmalayıcı */
+.react-flow-wrapper {
+  flex-grow: 1; /* Kalan tüm alanı kapla */
+  height: 100%;
+  background-color: #f0f2f5;
+}
+
+/* React Flow'un kendisine ait */
+.react-flow .react-flow__pane {
+  cursor: grab;
+}
+
+/* Sağdaki Detay Paneli (Inspector) */
+.inspector-panel {
+  width: 15%;
+  min-width: 250px;
+  padding: 1rem;
+  border-left: 2px solid #e0e0e0;
+  background-color: #f8f9fa;
+  overflow-y: auto;
+}
+
+.inspector-panel h3 {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 10px;
+}
+
+/* Sprint 4 - Tamamlanma yüzdesi input'u için stiller */
+.inspector-panel .form-group {
+  margin-top: 1.5rem;
+}
+
+.inspector-panel .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #555;
+}
+
+.inspector-panel .inspector-input {
+  width: 100%;
+  padding: 0.75rem;
+  box-sizing: border-box; /* Önemli */
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+/* Sprint 5 Buton Stilleri */
+.sidebar-button.upload-ebom {
+  background-color: #f39c12; /* Nötr bir turuncu/sarı */
+  color: #000;
+}
+.sidebar-button.upload-ebom:hover {
+  background-color: #e67e22;
+}
+
+.sidebar-button.upload-3d {
+  background-color: #34495e; /* Koyu gri/mavi */
+}
+.sidebar-button.upload-3d:hover {
+  background-color: #2c3e50;
+}
+
+/* Sidebar'daki genel buton stili */
+.sidebar-button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  color: white;
+  text-align: left;
+}
+
+/* Farklı buton renkleri */
+.sidebar-button.export {
+  background-color: #1e6031; /* MS Project Yeşili (Yaklaşık) */
+}
+.sidebar-button.export:hover {
+  background-color: #154222;
+}
+
+.sidebar-button.import {
+  background-color: #0078d4; /* Microsoft Mavisi */
+}
+.sidebar-button.import:hover {
+  background-color: #005a9e;
+}
+
+.sidebar-button.reset {
+  background-color: #dc3545; /* Kırmızı */
+}
+.sidebar-button.reset:hover {
+  background-color: #c82333;
+}
+
+/* Sol paneldeki sürükle-bırak düğümleri */
+.dndnode {
+  padding: 10px 15px;
+  margin-bottom: 10px;
+  border: 2px solid #007bff;
+  border-radius: 4px;
+  background: #ffffff;
+  cursor: grab;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.dndnode:active {
+  cursor: grabbing;
+}
+
+/* Farklı node tipleri için farklı renkler */
+.dndnode.input {
+  border-color: #28a745; /* Yeşil */
+  color: #28a745;
+}
+
+.dndnode.output {
+  border-color: #dc3545; /* Kırmızı */
+  color: #dc3545;
+}
+
+/* Sprint 7: Öncül ve Ardıl Listeleri Stili */
+.dependency-list {
+  list-style-type: none;
+  padding: 0.5rem;
+  margin: 0.25rem 0 0 0;
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  max-height: 150px; /* Listeler çok uzarsa scroll çıksın */
+  overflow-y: auto;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.dependency-list li {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid #eee;
+  font-size: 0.9rem;
+}
+
+.dependency-list li:last-child {
+  border-bottom: none;
+}
+
+/* Liste boşsa gösterilecek mesaj */
+.dependency-list li.empty {
+  color: #888;
+  font-style: italic;
+  border-bottom: none;
+}
+
+/* EDGE STYLES
+  (Explicitly define default and selected states with high specificity)
+*/
+
+/* VARSAYILAN KENAR (OK) GÖVDESİ */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path {
+  stroke: #0078d4; /* Varsayılan Mavi */
+  stroke-width: 2px;
+}
+
+/* VARSAYILAN KENAR (OK) UCU */
+/* (JS'den kaldırılan 'markerEnd.color' yerine geçer) */
+.node-editor-container .react-flow-wrapper .react-flow__marker-arrowhead path {
+  fill: #0078d4; /* Varsayılan Mavi */
+  stroke: none;
+}
+
+/* SEÇİLİ KENAR (OK) GÖVDESİ */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path.selected {
+  stroke: #ff8c00; /* Seçilince Turuncu */
+  stroke-width: 3.5px;
+  filter: drop-shadow(0 0 4px rgba(255, 140, 0, 0.8));
+}
+
+/* SEÇİLİ KENAR (OK) UCU */
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
+  fill: #ff8c00; /* Seçilince Turuncu */
+  stroke: none;
+}
+
+/* VARSAYILAN KENAR (OK) STİLİ */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path {
+  stroke: #0078d4; /* Microsoft Mavisi */
+  stroke-width: 2px; /* Varsayılan kalınlık */
+}
+
+/* SEÇİLİ KENAR (OK) STİLLERİ */
+
+/* Seçili kenarın (okun) ana çizgisi */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path.selected {
+  /* Not: Kenar rengi ve kalınlığı 'onConnect' içinde 
+    (style: { stroke: '#0078d4', strokeWidth: 2 }) 
+    veya edge'in kendisinde tanımlanmış olabilir.
+    Buradaki '' kullanımı, bu inline stilleri ezmek 
+    için gerekebilir, ancak önce onsuz deneyelim.
+  */
+  stroke: #00d46a; /* Microsoft Mavisi */
+  stroke-width: 3.5px; /* Çizgiyi daha kalın yap */
+  /* Düğümlerdeki box-shadow'a en yakın efekt olan drop-shadow'u kullanalım */
+  filter: drop-shadow(0 0 4px rgba(0, 120, 212, 0.8));
+}
+
+/* Seçili kenarın ok ucu */
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
+  fill: #00d423; /* Ok ucunun dolgu rengini ana renkle eşleştir */
+  stroke: none;
+}

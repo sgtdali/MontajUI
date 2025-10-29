@@ -1,0 +1,91 @@
+/* Reset default node wrapper styles when using custom node */
+.react-flow__node:has(.custom-node-wrapper),
+.react-flow__node-default:has(.custom-node-wrapper) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.custom-node-wrapper {
+  position: relative;
+  padding: 10px 20px;
+  border: 1px solid #333;
+  border-radius: 5px;
+  background: #fff;
+  text-align: center;
+  font-size: 12px;
+  min-width: 150px;
+}
+
+.custom-node-wrapper .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background-color: #777;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.custom-node-wrapper:hover .react-flow__handle,
+.custom-node-wrapper .react-flow__handle:hover {
+  opacity: 1;
+  background-color: #007bff;
+}
+
+/* Positioning for singular handle ids */
+/* Top */
+.custom-node-wrapper .react-flow__handle[data-handleid="top"] {
+  top: -5px;
+}
+/* Bottom */
+.custom-node-wrapper .react-flow__handle[data-handleid="bottom"] {
+  bottom: -5px;
+}
+/* Left */
+.custom-node-wrapper .react-flow__handle[data-handleid="left"] {
+  left: -5px;
+}
+/* Right */
+.custom-node-wrapper .react-flow__handle[data-handleid="right"] {
+  right: -5px;
+}
+
+
+/* Sprint 7: Düğü m seçildiğinde kenarlık rengini değiştir */
+.react-flow__node.selected .custom-node-wrapper {
+  border: 2px solid #0078d4;
+  /* Microsoft Mavisi (daha belirgin) */
+  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+  /* Hafif bir parlama efekti */
+}
+
+/* YENİ KURAL: Seçili grubun alt node'larını vurgula */
+.react-flow__node.parent-selected .custom-node-wrapper {
+  border: 2px solid #0078d4;
+  /* (Aynı stil) */
+  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+  /* (Aynı stil) */
+}
+
+/* Sprint 7: Departman Renk Kodlaması */
+/* Varsayılan (Seçilmemiş) renk .custom-node-wrapper içindeki background: #fff; */
+
+/* Yeşil */
+.custom-node-wrapper.node-mekanik {
+  background-color: #d4edda; /* Açık Yeşil */
+  border-color: #58a66a;
+}
+
+/* Turuncu */
+.custom-node-wrapper.node-elektrik {
+  background-color: #fff3cd; /* Açık Sarı/Turuncu */
+  border-color: #e6a23c;
+}
+
+/* Kırmızı */
+.custom-node-wrapper.node-akiskan {
+  background-color: #f8d7da; /* Açık Kırmızı */
+  border-color: #d9534f;
+}

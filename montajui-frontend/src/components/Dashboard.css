@@ -1,0 +1,60 @@
+ .dashboard-layout {
+  width: 100%;
+}
+
+.dashboard-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Yol haritasındaki "Basit Bilgi Kutuları" */
+.info-box-container {
+  display: flex;
+  gap: 2rem; /* Kutular arası boşluk */
+  margin-bottom: 2.5rem;
+}
+
+.info-box {
+  flex: 1; /* Eşit genişlikte dağıt */
+  background: #ffffff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border-left: 5px solid #007bff;
+}
+
+.info-box h4 {
+  margin: 0 0 0.5rem 0;
+  color: #555;
+  font-size: 1rem;
+}
+
+.info-box p {
+  margin: 0;
+  color: #333;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+/* Yol haritasındaki "Pasta Grafik" */
+.chart-container {
+  background: #ffffff;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.chart-container h3 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+}
+
+.chart-wrapper {
+  /* Grafik boyutunu kısıtla */
+  max-width: 400px;
+  margin: 0 auto;
+}
+

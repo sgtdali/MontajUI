@@ -1,0 +1,191 @@
+/* Modal'ın arkasındaki koyu renkli tam ekran katman */
+.modal-overlay {
+  position: fixed; /* Ekrana sabitlenir */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6); /* Yarı saydam siyah */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000; /* Her şeyin üstünde olmalı */
+}
+
+/* Asıl içerik penceresi */
+.modal-content {
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 1000px; /* Pencere genişliği */
+  max-height: 90vh; /* Ekranın %90'ından yüksek olmasın */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* Taşmaları engelle (özellikle body için) */
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.modal-close-button {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  color: #888;
+  cursor: pointer;
+}
+.modal-close-button:hover {
+  color: #333;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  overflow-y: auto; /* İçerik taşarsa scroll çıksın */
+
+  /* 3D TUVAL İÇİN ÖNEMLİ */
+  /* 3D tuvalin bu alana sığması için esnek bir yapı kuruyoruz */
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 500px; /* Minimum yükseklik verelim */
+}
+
+/* Sprint 7: MBOM Editör 3'lü Panel Düzeni */
+.mbom-editor-layout {
+  display: flex;
+  flex-direction: row; /* Paneller yan yana */
+  width: 100%;
+  height: 100%; /* .modal-body'nin min-height: 500px ayarını devralır */
+  flex-grow: 1;
+}
+
+/* Sol ve Sağ Paneller (EBOM ve MBOM Listeleri) */
+.mbom-panel {
+  width: 25%;
+  min-width: 200px;
+  padding: 1rem;
+  background-color: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  overflow-y: auto; /* İçerik taşarsa scroll çıksın */
+  display: flex;
+  flex-direction: column;
+}
+
+.mbom-panel.left {
+  border-right: none;
+}
+.mbom-panel.right {
+  border-left: none;
+}
+
+.mbom-panel h3 {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 10px;
+  margin-top: 0;
+}
+
+/* Orta Panel (3D Görüntüleyici) */
+.mbom-center-panel {
+  flex-grow: 1; /* Kalan tüm alanı kapla */
+  background: #f0f0f0;
+  border-top: 1px solid #e0e0e0;
+  border-bottom: 1px solid #e0e0e0;
+  position: relative; /* Canvas'ın düzgün oturması için */
+  height: 100%;
+}
+
+/* Sprint 7: Listelerin iç dolgusunu kaldıralım */
+.mbom-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+
+/* Sol Panel: EBOM Elemanları */
+.ebom-item {
+  padding: 10px;
+  margin-bottom: 5px;
+  background: #ffffff;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  cursor: grab;
+  font-size: 0.9rem;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.ebom-item:hover {
+  background-color: #f0f8ff; /* AliceBlue */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.ebom-item:active {
+  cursor: grabbing;
+}
+
+/* Sağ Panel: MBOM Elemanları */
+.mbom-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 5px;
+  background: #e8f5e9; /* Hafif Yeşil */
+  border: 1px solid #a5d6a7;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.mbom-item-remove-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.mbom-item-remove-btn:hover {
+  background: #c82333;
+}
+
+/* Sağ Panel: Sürükleme efekti (Drop Zone) */
+.mbom-panel.right.drag-over {
+  background-color: #e0f2f1; /* Hafif Cyan */
+  border-style: dashed;
+}
+
+/* Sprint 7: Sol panelde seçilen (vurgulanan) eleman */
+.ebom-item.highlighted {
+  background-color: #fce4ec; /* Hafif Pembe */
+  border-color: #e91e63;
+  font-weight: bold;
+}
+
+/* Sol paneldeki "Vurguyu Kaldır" butonu */
+.mbom-panel .clear-highlight-btn {
+  width: 100%;
+  padding: 8px;
+  margin-top: 15px;
+  border: 1px solid #777;
+  background: #f0f0f0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.mbom-panel .clear-highlight-btn:hover {
+  background: #e0e0e0;
+}
+

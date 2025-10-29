@@ -1,0 +1,16 @@
+# --- .NET Core (Backend) ---
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+
+# --- React (Frontend) ---
+montajui-frontend/node_modules/
+montajui-frontend/build/
+montajui-frontend/.env.local
+
+# --- Genel ---
+.DS_Store
+*.log
+npm-debug.log
