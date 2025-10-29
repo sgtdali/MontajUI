@@ -63,7 +63,7 @@ namespace MontajUI.Backend.Controllers
             return await Login(new LoginRequest { KullaniciAdi = request.KullaniciAdi, Sifre = request.Sifre });
         }
 
-        // POST: api/auth/login
+        // POST: api/auth/login 1234
         [HttpPost("login")]
         public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
         {
