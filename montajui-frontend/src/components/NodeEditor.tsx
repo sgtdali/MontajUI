@@ -1,28 +1,26 @@
-// src/components/NodeEditor.tsx
-import React, { useMemo, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom'; // URL'den ID'yi almak için
-import { ReactFlow, Background, Controls, MiniMap } from '@xyflow/react';
+﻿// src/components/NodeEditor.tsx
+import React, { useMemo, useRef } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ReactFlow, Background, Controls, MiniMap, ReactFlowProvider } from "@xyflow/react";
 
-import '@xyflow/react/dist/style.css';
-import './NodeEditor.css';
+import "@xyflow/react/dist/style.css";
+import "./NodeEditor.css";
 
-import { useFlowState } from '../hooks/useFlowState';
-import { useFlowInteractions } from '../hooks/useFlowInteractions';
-import { useEditorActions } from '../hooks/useEditorActions';
-import useNodeInspector from '../hooks/useNodeInspector';
+import { useFlowState } from "../hooks/useFlowState";
+import { useFlowInteractions } from "../hooks/useFlowInteractions";
+import { useEditorActions } from "../hooks/useEditorActions";
+import useNodeInspector from "../hooks/useNodeInspector";
 
-import Sidebar from './Sidebar';
-import InspectorPanel from './InspectorPanel';
-import NodeEditorHeader from './NodeEditorHeader';
-import CustomNode from './CustomNode';
-import GrupNode from './GrupNode';
+import Sidebar from "./Sidebar";
+import InspectorPanel from "./InspectorPanel";
+import NodeEditorHeader from "./NodeEditorHeader";
+import CustomNode from "./CustomNode";
+import GrupNode from "./GrupNode";
 
-const NodeEditor = () => {
-  // 1. URL'den proje ID'sini al (örn: /editor/5)
+const NodeEditorInner: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
 
-  // 2. Hook'a projectId'yi geçir (Veritabanından yükleme)
   const {
     nodes,
     edges,
@@ -31,11 +29,10 @@ const NodeEditor = () => {
     onNodesChange,
     onEdgesChange,
     onConnect,
-    loading: isLoadingFlow, // Yükleme state'i
-    error: flowError,         // Hata state'i
+    loading: isLoadingFlow,
+    error: flowError
   } = useFlowState(projectId);
 
-  // 3. Diğer hook'ları çağır
   const {
     reactFlowWrapper,
     reactFlowInstance,
@@ -45,18 +42,13 @@ const NodeEditor = () => {
     onNodeDragStop,
     onConnectEnd,
     overlappingNodeRef,
-    // saveFlowToLocalStorage'ı saveFlowToDatabase ile değiştir
-    saveFlowToDatabase, 
+    saveFlowToDatabase
   } = useFlowInteractions(nodes as any, setNodes as any, setEdges as any);
 
   const { onAddNode, onAddGroupNode, onExportXML } = useEditorActions(
     reactFlowInstance as any,
     setNodes as any
   );
-  // Placeholder handlers for future imports/uploads
-  const handleImportFromMSProject = () => {};
-  const handleUploadEBOM = () => {};
-  const handleUpload3DModel = () => {};
 
   const {
     selectedNode,
@@ -66,41 +58,34 @@ const NodeEditor = () => {
     updateNodeLabel,
     updateNodeDepartment,
     updateNodeCompletion,
-    updateNodeDuration,
+    updateNodeDuration
   } = useNodeInspector({ nodes: nodes as any, edges: edges as any, setNodes: setNodes as any });
 
-  // Özel node tiplerini tanımla
-  const nodeTypes = useMemo(
-    () => ({ custom: CustomNode, grup: GrupNode }),
-    []
-  );
+  const nodeTypes = useMemo(() => ({ custom: CustomNode, grup: GrupNode }), []);
 
-  // 4. Kaydetme fonksiyonunu tanımla
   const handleSave = () => {
-    if (projectId) {
-      // saveFlowToDatabase'i çağır
-      saveFlowToDatabase(projectId, nodes as any, edges as any);
-    } else {
-      console.error("Kaydetme hatası: Proje ID bulunamadı.");
+    if (!projectId) {
+      console.error("Save error: project id missing.");
+      return;
     }
+
+    saveFlowToDatabase(projectId, nodes as any, edges as any);
   };
 
   const onNodeClick = (_: any, node: any) => setSelectedNode(node as any);
   const onPaneClick = () => setSelectedNode(null);
 
-  // NodeEditorHeader mevcut prop'larına uyum sağla
-  const projectName = 'Proje';
-  const onBackClick = () => navigate('/');
+  const projectName = "Proje";
+  const onBackClick = () => navigate("/");
 
-  // Sidebar için gereken referanslar ve yardımcılar
   const csvLinkRef = useRef<any>(null);
   const ebomInputRef = useRef<HTMLInputElement | null>(null);
   const projectInputRef = useRef<HTMLInputElement | null>(null);
 
   const onDragStart = (event: React.DragEvent, nodeType: string, nodeLabel: string) => {
-    event.dataTransfer.setData('application/reactflow', nodeType);
-    event.dataTransfer.setData('application/label', nodeLabel);
-    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData("application/reactflow", nodeType);
+    event.dataTransfer.setData("application/label", nodeLabel);
+    event.dataTransfer.effectAllowed = "move";
   };
 
   if (isLoadingFlow) {
@@ -126,7 +111,6 @@ const NodeEditor = () => {
             onInit={setReactFlowInstance as any}
             onDrop={onDrop}
             onDragOver={onDragOver}
-            // Aşağıdaki event'ler mevcut hook'larla eşleştirilmiştir
             onNodeClick={onNodeClick as any}
             onPaneClick={onPaneClick as any}
             onNodeDragStop={onNodeDragStop as any}
@@ -152,5 +136,11 @@ const NodeEditor = () => {
     </div>
   );
 };
+
+const NodeEditor: React.FC = () => (
+  <ReactFlowProvider>
+    <NodeEditorInner />
+  </ReactFlowProvider>
+);
 
 export default NodeEditor;

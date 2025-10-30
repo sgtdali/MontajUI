@@ -8,7 +8,11 @@ import NodeEditor from "./components/NodeEditor";
 import Dashboard from "./components/Dashboard";
 import AdminPanel from "./components/AdminPanel";
 import AdminRoute from "./components/AdminRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
 
+import "@xyflow/react/dist/style.css";
+import "./components/CustomNode.css";
+import "./components/GrupNode.css";
 import "./components/Login.css";
 import "./components/ProjectList.css";
 import "./components/NodeEditor.css";
@@ -20,16 +24,32 @@ function App() {
   return (
     <div className="App">
       <Routes>
-        {/* Herkese Açık Rotalar */}
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
-
-        {/* Korumalı Rotalar */}
-        <Route path="/projects" element={<ProjectList />} />
-        <Route path="/editor/:projectId" element={<NodeEditor />} />
-        <Route path="/dashboard/:projectId" element={<Dashboard />} />
-
-        {/* Sadece Admin'e Özel Rota */}
+        <Route
+          path="/projects"
+          element={
+            <ProtectedRoute>
+              <ProjectList />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/editor/:projectId"
+          element={
+            <ProtectedRoute>
+              <NodeEditor />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/:projectId"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/admin"
           element={
