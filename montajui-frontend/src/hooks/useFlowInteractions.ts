@@ -1,153 +1,339 @@
-import { useState, useCallback, useRef } from 'react';
-import { useReactFlow } from '@xyflow/react';
-import type { Edge, ReactFlowInstance, Node as RFNode } from '@xyflow/react';
+﻿import { useState, useCallback, useRef } from 'react';
+import {
+  addEdge,
+  getConnectedEdges,
+  useReactFlow,
+  MarkerType,
+} from '@xyflow/react';
+import type {
+  Node,
+  Edge,
+  Connection,
+  ReactFlowInstance,
+  NodeTypes,
+  XYPosition,
+} from '@xyflow/react';
 import type { AppNode, AppNodeData } from '../types/flow';
-import axios from 'axios';
-import { API_BASE_URL } from '../apiConfig';
 import { v4 as uuidv4 } from 'uuid';
 
-// Basitleştirilmiş etkileşim hook'u: NodeEditor'ın ihtiyaçlarını döner
-export function useFlowInteractions(
-  nodes: AppNode[],
-  setNodes: React.Dispatch<React.SetStateAction<AppNode[]>>,
-  setEdges: React.Dispatch<React.SetStateAction<Edge[]>>,
-) {
-  const { getIntersectingNodes, screenToFlowPosition } = useReactFlow<AppNode, Edge>();
-  const overlappingNodeRef = useRef<AppNode | null>(null);
+// Parametreler, API'ye bağlı hook yapısına uyarlandı
+type Params = {
+  nodes: AppNode[];
+  setNodes: React.Dispatch<React.SetStateAction<AppNode[]>>;
+  edges: Edge[];
+  setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
+  reactFlowInstance: ReactFlowInstance<AppNode, Edge> | null;
+  setSelectedNode: (node: AppNode | null) => void;
+  saveFlowToBackend: () => void; // Kayıt fonksiyonu
+  nodeTypes: NodeTypes | undefined;
+};
 
-  const reactFlowWrapper = useRef<HTMLDivElement | null>(null);
-  const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance<AppNode, Edge> | null>(null);
+// "Çalışan" koddaki 'isPointInBox' (Adım 10.2'de düzeltilen haliyle)
+const isPointInBox = (
+  point: { x: number; y: number },
+  box: { x: number; y: number; width: number; height: number }
+) => {
+  return (
+    point.x >= box.x &&
+    point.x <= box.x + box.width &&
+    point.y >= box.y &&
+    point.y <= box.y + box.height
+  );
+};
+
+export const useFlowInteractions = ({
+  nodes,
+  setNodes,
+  edges,
+  setEdges,
+  reactFlowInstance,
+  setSelectedNode,
+  saveFlowToBackend,
+  nodeTypes,
+}: Params) => {
+  const {
+    screenToFlowPosition,
+    getIntersectingNodes,
+    getNode,
+    getEdges,
+  } = useReactFlow<AppNode, Edge>();
+  
+  const overlappingNodeRef = useRef<Node | null>(null);
+  const [draggedNodeType, setDraggedNodeType] = useState<string | null>(null);
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [viewerNode, setViewerNode] = useState<Node | null>(null);
+
+  const onConnect = useCallback(
+    (params: Connection) => {
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...params,
+            type: 'smoothstep',
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: '#0078d4',
+              width: 20,
+              height: 20,
+            },
+          },
+          eds
+        )
+      );
+    },
+    [setEdges]
+  );
+
+  const onDragStart = (event: React.DragEvent, nodeType: string, nodeLabel: string) => {
+    setDraggedNodeType(nodeType);
+    event.dataTransfer.setData('application/reactflow', nodeType);
+    event.dataTransfer.setData('application/label', nodeLabel);
+    event.dataTransfer.effectAllowed = 'move';
+  };
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
   }, []);
 
+  // 'onDrop' (Sidebar'dan sürükleme): "Çalışan" koddaki mantık hatalıydı.
+  // Adım 10.2'deki DÜZELTİLMİŞ (mutlak pozisyonlu) versiyonu kullanıyoruz.
   const onDrop = useCallback(
     (event: React.DragEvent) => {
       event.preventDefault();
 
       const type = event.dataTransfer.getData('application/reactflow');
       const label = event.dataTransfer.getData('application/label');
-      if (!type) return;
+      if (!type || !reactFlowInstance) return;
 
-      const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-
-      const groupNodes = nodes.filter((n: any) => n.type === 'grup');
-      const targetGroup = groupNodes.find((groupNode: any) => {
-        const w = (groupNode as any).measured?.width || 0;
-        const h = (groupNode as any).measured?.height || 0;
-        const x = groupNode.position.x;
-        const y = groupNode.position.y;
-        return position.x >= x && position.x <= x + w && position.y >= y && position.y <= y + h;
+      const position = screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
       });
 
-      let parentId: string | undefined = targetGroup?.id;
-      const relativePosition = parentId
-        ? { x: position.x - (targetGroup as any).position.x, y: position.y - (targetGroup as any).position.y }
-        : position;
+      let parentId: string | undefined = undefined;
+      let relativePosition = { ...position } as { x: number; y: number };
+      const groupNodes = nodes.filter((n: any) => n.type === 'grup');
+      
+      const targetGroup = groupNodes.find((groupNode: any) => {
+          const internalGroupNode = reactFlowInstance.getInternalNode(groupNode.id);
+          if (!internalGroupNode || !(internalGroupNode as any).internals) return false;
+          const absPos = (internalGroupNode as any).internals.positionAbsolute;
+          const measured = (internalGroupNode as any).measured;
+          if(!absPos || !measured) return false;
+          return isPointInBox(position, {
+              x: absPos.x,
+              y: absPos.y,
+              width: measured.width || 0,
+              height: measured.height || 0,
+          });
+      });
 
-      const newNodeId = uuidv4();
-      const newNodeData: AppNodeData = { label: label || 'Yeni İşlem' } as any;
+      if (targetGroup) {
+        const internalTargetGroup = reactFlowInstance.getInternalNode(targetGroup.id);
+        const targetGroupAbsPos = (internalTargetGroup as any)?.internals?.positionAbsolute;
+        if (targetGroupAbsPos) {
+            parentId = targetGroup.id;
+            relativePosition = {
+              x: position.x - targetGroupAbsPos.x,
+              y: position.y - targetGroupAbsPos.y,
+            };
+        }
+      }
+
+      let newNodeData: AppNodeData;
+      let newNodeId: string;
+
+      if (type === 'grup') {
+        newNodeId = uuidv4();
+        newNodeData = { label: label };
+        parentId = undefined;
+        relativePosition = position as any;
+      } else {
+        newNodeId = uuidv4();
+        newNodeData = {
+          label: label,
+          completion: 0,
+          department: 'Genel',
+          duration: 0,
+        };
+      }
 
       const newNode: AppNode = {
-        id: newNodeId,
-        type,
+        id: newNodeId as any,
+        type: type as any,
         position: relativePosition as any,
-        data: newNodeData,
-        parentId,
-        zIndex: parentId ? 1 : 0,
-        className: '',
-      } as AppNode;
-
-      setNodes((nds) => nds.concat(newNode));
+        data: newNodeData as any,
+        parentId: parentId as any,
+        style: (type === 'grup') ? { width: 200, height: 150 } : undefined,
+      };
+      setNodes((nds) => nds.concat(newNode as any));
     },
-    [nodes, screenToFlowPosition, setNodes]
+    [screenToFlowPosition, setNodes, nodes, reactFlowInstance]
   );
 
-  const onNodeDragStop = useCallback((_: React.MouseEvent, dragNode: AppNode) => {
-    if (dragNode.type === 'grup' || !reactFlowInstance) return;
+  const onNodeClick = useCallback((event: any, node: AppNode) => {
+    setSelectedNode(node);
+  }, [setSelectedNode]);
 
-    const intersectingNodes = getIntersectingNodes(dragNode, true, nodes);
-    const nextParentNode = intersectingNodes.find((n) => n.type === 'grup' && n.id !== dragNode.id);
-    const nextParentId = nextParentNode?.id;
-    const previousParentId = (dragNode as any).parentId as string | undefined;
+  const onPaneClick = useCallback(() => {
+    setSelectedNode(null);
+  }, [setSelectedNode]);
 
-    if (previousParentId === nextParentId) {
-      overlappingNodeRef.current = null;
+  const onNodeDoubleClick = useCallback((event: any, node: AppNode) => {
+    if (node?.type === 'grup') {
       return;
     }
+    setViewerNode(node);
+    setIsViewerOpen(true);
+  }, []);
 
-    const internalDragNode = reactFlowInstance.getInternalNode(dragNode.id as any);
-    const dragAbs = (internalDragNode as any)?.internals?.positionAbsolute;
-    if (!internalDragNode || !dragAbs) return;
+  // "ÇALIŞAN" KODDAKİ onNodeDrag (Zıplamayan)
+  const onNodeDrag = useCallback(
+    (event: any, node: Node) => {
+      // 'positionAbsolute' artık 'getInternalNode' ile SÜREKLİ GÜNCELLENEN
+      // 'nodes' (prop) yerine 'reactFlowInstance'dan alınacak.
+      if (!node.measured?.width || !node.measured?.height || !reactFlowInstance) {
+        return;
+      }
 
-    const dragNodeAbsPos = { ...dragAbs };
-    setNodes((nds) =>
-      (nds as any).map((n: any) => {
-        if (n.id !== dragNode.id) return n;
-        if (nextParentNode) {
-          const internalNextParent = reactFlowInstance.getInternalNode(nextParentNode.id as any);
-          const nextAbs = (internalNextParent as any)?.internals?.positionAbsolute;
-          if (!internalNextParent || !nextAbs) return n;
+      // 'node' objesi (event'ten gelen) GECİKMELİ olabilir.
+      // En güncel node listesini instance'dan al:
+      const allNodes = reactFlowInstance.getNodes();
+      
+      // Sürüklenen node'un en GÜNCEL halini bul
+      const internalDragNode = reactFlowInstance.getInternalNode(node.id);
+      if (!internalDragNode || !(internalDragNode as any).internals?.positionAbsolute) {
+         return; // (reading 'x') hatasını önle
+      }
+
+      const overlappingNode = allNodes
+        .filter((n) => n.type === 'grup' && n.id !== node.id)
+        .find((n) => {
+          const internalGroupNode = reactFlowInstance.getInternalNode(n.id);
+          if (!internalGroupNode || !(internalGroupNode as any).internals?.positionAbsolute || !n.measured) {
+            return false;
+          }
+          
+          const nodeRect = {
+            x: (internalDragNode as any).internals.positionAbsolute.x,
+            y: (internalDragNode as any).internals.positionAbsolute.y,
+            width: node.measured.width,
+            height: node.measured.height,
+          };
+          const groupRect = {
+            x: (internalGroupNode as any).internals.positionAbsolute.x,
+            y: (internalGroupNode as any).internals.positionAbsolute.y,
+            width: n.measured.width,
+            height: n.measured.height,
+          };
+
+          return (
+            nodeRect.x < groupRect.x + groupRect.width &&
+            nodeRect.x + nodeRect.width > groupRect.x &&
+            nodeRect.y < groupRect.y + groupRect.height &&
+            nodeRect.y + nodeRect.height > groupRect.y
+          );
+        });
+
+      overlappingNodeRef.current = overlappingNode || null;
+    },
+    [reactFlowInstance] // Bağımlılık 'nodes' değil, 'reactFlowInstance' olmalı
+  );
+
+  // "ÇALIŞAN" KODDAKİ onNodeDragStop (Zıplamayan)
+  const onNodeDragStop = useCallback(
+    (event: any, node: Node) => {
+      if (node.type === 'grup') {
+        return;
+      }
+
+      const overlappingNode = overlappingNodeRef.current;
+      const nextParentId = overlappingNode?.id;
+      const previousParentId = node.parentId;
+
+      if (previousParentId === nextParentId || !reactFlowInstance) {
+        overlappingNodeRef.current = null;
+        return;
+      }
+      
+      // 'node' (event'ten gelen) yerine 'getInternalNode' kullan
+      const internalDragNode = reactFlowInstance.getInternalNode(node.id);
+      if (!internalDragNode || !(internalDragNode as any).internals?.positionAbsolute) {
+         console.error("Sürüklenen node'un mutlak pozisyonu tanımsız.", node);
+         overlappingNodeRef.current = null;
+         return;
+      }
+      const dragNodeAbsPos = (internalDragNode as any).internals.positionAbsolute as XYPosition;
+
+      setNodes((nds) => {
+        return nds.map((n) => {
+          if (n.id !== node.id) return n;
+          
+          let newPosition: XYPosition;
+          
+          if (overlappingNode) {
+            const internalGroupNode = reactFlowInstance.getInternalNode(overlappingNode.id);
+             if (!internalGroupNode || !(internalGroupNode as any).internals?.positionAbsolute) {
+                console.error("Ebeveyn node'un mutlak pozisyonu tanımsız.", overlappingNode);
+                return n;
+             }
+            const nextParentNodeAbsPos = (internalGroupNode as any).internals.positionAbsolute;
+            newPosition = {
+              x: dragNodeAbsPos.x - nextParentNodeAbsPos.x,
+              y: dragNodeAbsPos.y - nextParentNodeAbsPos.y,
+            };
+          } else {
+            newPosition = dragNodeAbsPos;
+          }
+          
           return {
             ...n,
-            parentId: nextParentId,
-            position: { x: dragNodeAbsPos.x - nextAbs.x, y: dragNodeAbsPos.y - nextAbs.y },
+            parentId: nextParentId, 
+            position: newPosition,
           };
-        }
-        return { ...n, parentId: undefined, position: dragNodeAbsPos };
-      }) as any
-    );
+        });
+      });
 
-    overlappingNodeRef.current = null;
-  }, [reactFlowInstance, getIntersectingNodes, nodes, setNodes]);
+      overlappingNodeRef.current = null;
+      // *** SADECE BU SATIR DEĞİŞTİ ***
+      saveFlowToBackend(); 
+      // saveFlowToLocalStorage(); (Orijinal)
+    },
+    // 'getNode' yerine 'reactFlowInstance' (ve 'setNodes', 'saveFlowToBackend')
+    [reactFlowInstance, setNodes, saveFlowToBackend] 
+  );
 
-  const onConnectEnd = useCallback(() => {
-    // İsteğe bağlı: bağlama bittiğinde yapılacak işler
-  }, []);
+  // "Çalışan" koddaki onNodesDelete
+  const onNodesDelete = useCallback((nodesToDelete: Node[]) => {
+      const allEdges = getEdges();
+      const edgesToRemove = getConnectedEdges(nodesToDelete as AppNode[], allEdges);
+      setEdges((eds) => eds.filter((e) => !edgesToRemove.includes(e)));
+      setNodes((nds) => nds.filter((n) => !(nodesToDelete as AppNode[]).includes(n as AppNode)));
+  }, [setNodes, setEdges, getEdges, getConnectedEdges]);
 
-  // --- Veritabanına kaydetme ---
-  const saveFlowToDatabase = useCallback(async (projectId: string, flowNodes: RFNode[], flowEdges: Edge[]) => {
-    if (!projectId) {
-      console.error("Kaydetme hatası: Proje ID bulunamadı.");
-      return;
-    }
-
-    const apiNodes = flowNodes.map(n => ({
-      nodeID: n.id,
-      projeID: parseInt(projectId),
-      nodeAdi: (n as any).data?.label || '',
-      tip: n.type || 'custom',
-      x_Pozisyonu: n.position.x,
-      y_Pozisyonu: n.position.y,
-    }));
-
-    const apiEdges = (flowEdges || []).map(e => ({
-      edgeID: e.id,
-      projeID: parseInt(projectId),
-      kaynakNodeID: (e as any).source,
-      hedefNodeID: (e as any).target,
-    }));
-
-    try {
-      await axios.post(`${API_BASE_URL}/api/flow/${projectId}`, { nodes: apiNodes, edges: apiEdges });
-      console.log('Akış başarıyla kaydedildi.');
-    } catch (err) {
-      console.error('Akış kaydedilirken hata:', err);
-    }
-  }, []);
+  // "Çalışan" koddaki onEdgesDelete
+  const onEdgesDelete = useCallback((edgesToDelete: Edge[]) => {
+    setEdges((eds) => eds.filter((e) => !edgesToDelete.includes(e)));
+  }, [setEdges]);
 
   return {
-    reactFlowWrapper,
-    reactFlowInstance,
-    setReactFlowInstance,
+    draggedNodeType,
+    setDraggedNodeType,
+    isViewerOpen,
+    setIsViewerOpen,
+    viewerNode,
+    setViewerNode,
+    onDragStart,
     onDragOver,
     onDrop,
-    onNodeDragStop,
-    onConnectEnd,
-    overlappingNodeRef,
-    saveFlowToDatabase,
+    onConnect,
+    onNodeClick,
+    onPaneClick,
+    onNodeDoubleClick,
+    onNodeDrag, // "Çalışan" koddan (düzeltilmiş)
+    onNodeDragStop, // "Çalışan" koddan (düzeltilmiş)
+    onNodesDelete,
+    onEdgesDelete,
   } as const;
 }
-

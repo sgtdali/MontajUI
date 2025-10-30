@@ -1,116 +1,126 @@
-// src/hooks/useFlowState.ts
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import {
-  Node,
-  Edge,
-  applyNodeChanges,
-  applyEdgeChanges,
-  OnNodesChange,
-  OnEdgesChange,
-  OnConnect,
-  addEdge,
+  useNodesState,
+  useEdgesState,
+  useReactFlow,
+  type ReactFlowInstance,
+  type OnNodesChange,
+  type OnEdgesChange,
+  type NodeChange,
+  type EdgeChange,
 } from '@xyflow/react';
-import axios from 'axios';
-import { API_BASE_URL } from '../apiConfig'; // API config'i import et
+import type { AppNode, AppEdge } from '../types/flow';
+import {
+  mapBackendNodeToFrontend,
+  mapBackendEdgeToFrontend,
+  mapFrontendNodeToBackend,
+  mapFrontendEdgeToBackend,
+  type FlowDataResponse,
+  type FlowDataPayload,
+} from '../types/flow';
+import apiClient from '../apiConfig';
 
-// C# Backend'den gelen Node modelimizle eşleşen tip
-interface ApiNode {
-  nodeID: string;
-  projeID: number;
-  nodeAdi: string;
-  tip: string;
-  x_Pozisyonu: number;
-  y_Pozisyonu: number;
-}
-
-// C# Backend'den gelen Edge modelimizle eşleşen tip
-interface ApiEdge {
-  edgeID: string;
-  projeID: number;
-  kaynakNodeID: string;
-  hedefNodeID: string;
-}
-
-// C# API verisini React Flow'un anlayacağı formata dönüştür
-const mapApiToFlow = (nodes: ApiNode[], edges: ApiEdge[]) => {
-  const flowNodes: Node[] = nodes.map(n => ({
-    id: n.nodeID,
-    type: n.tip,
-    position: { x: n.x_Pozisyonu, y: n.y_Pozisyonu },
-    data: { label: n.nodeAdi },
-  }));
-  
-  const flowEdges: Edge[] = edges.map(e => ({
-    id: e.edgeID,
-    source: e.kaynakNodeID,
-    target: e.hedefNodeID,
-  }));
-  
-  return { flowNodes, flowEdges };
-};
-
-// Hook artık projectId alacak
-export const useFlowState = (projectId: string | undefined) => {
-  const [nodes, setNodes] = useState<Node[]>([]);
-  const [edges, setEdges] = useState<Edge[]>([]);
-  const [loading, setLoading] = useState(true);
+const useFlowState = (projectId: string | undefined) => {
+  const [nodes, setNodes, _onNodesChange] = useNodesState<AppNode>([]);
+  const [edges, setEdges, _onEdgesChange] = useEdgesState<AppEdge>([]);
+  const [reactFlowInstance, setReactFlowInstance] =
+    useState<ReactFlowInstance | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Veritabanından Yükleme
+  const { setViewport } = useReactFlow();
+
+  const projectIdNum = projectId ? parseInt(projectId, 10) : undefined;
+
   useEffect(() => {
-    if (!projectId) {
-      setLoading(false);
-      setError("Proje ID'si bulunamadı.");
+    if (!projectIdNum) {
+      setIsLoading(false);
+      setError('Geçersiz Proje ID\'si.');
       return;
     }
 
     const fetchFlow = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
-        setLoading(true);
-        const response = await axios.get(`${API_BASE_URL}/api/flow/${projectId}`);
-        const { nodes: apiNodes, edges: apiEdges } = response.data;
-        
-        // API verisini React Flow formatına çevir
-        const { flowNodes, flowEdges } = mapApiToFlow(apiNodes, apiEdges);
-        
+        const response = await apiClient.get<FlowDataResponse>(`/api/flow/${projectIdNum}`);
+        const data = response.data;
+        const flowNodes = data.nodes.map(mapBackendNodeToFrontend);
+        const flowEdges = data.edges.map(mapBackendEdgeToFrontend);
+
         setNodes(flowNodes);
         setEdges(flowEdges);
-        setError(null);
+
+        setTimeout(() => {
+          reactFlowInstance?.fitView();
+        }, 100);
       } catch (err) {
-        console.error("Akış verisi çekilirken hata:", err);
-        setError("Proje akışı yüklenemedi.");
+        console.error('Akış verisi yüklenirken hata oluştu:', err);
+        setError("Proje verisi yüklenemedi. Lütfen API'nin çalıştığından emin olun.");
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
 
     fetchFlow();
-  }, [projectId]); // Sadece projectId değiştiğinde çalış
+  }, [projectIdNum, setNodes, setEdges, reactFlowInstance, setViewport]);
+
+  const saveFlowToBackend = useCallback(async () => {
+    if (!projectIdNum) {
+      console.error('Geçersiz proje ID\'si');
+      setError('Geçersiz Proje ID\'si. Kayıt yapılamadı.');
+      return;
+    }
+
+    if (!reactFlowInstance) {
+      console.warn('React Flow instance henüz hazır değil. Kayıt yapılamadı.');
+      return;
+    }
+
+    const currentNodes = reactFlowInstance.getNodes();
+    const currentEdges = reactFlowInstance.getEdges();
+
+    const payload: FlowDataPayload = {
+      nodes: currentNodes.map((node) => mapFrontendNodeToBackend(node as AppNode, projectIdNum)),
+      edges: currentEdges.map((edge) => mapFrontendEdgeToBackend(edge, projectIdNum)),
+    };
+
+    try {
+      setError(null);
+      await apiClient.post(`/api/flow/${projectIdNum}`, payload);
+      alert('Proje başarıyla kaydedildi!');
+    } catch (err) {
+      console.error('Akış verisi kaydedilirken hata oluştu:', err);
+      setError('Proje kaydedilemedi. Lütfen API bağlantınızı kontrol edin.');
+    }
+  }, [projectIdNum, reactFlowInstance]);
 
   const onNodesChange: OnNodesChange = useCallback(
-    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
-    [setNodes]
+    (changes) => {
+      _onNodesChange(changes as NodeChange<AppNode>[]);
+    },
+    [_onNodesChange]
   );
 
   const onEdgesChange: OnEdgesChange = useCallback(
-    (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
-    [setEdges]
-  );
-
-  const onConnect: OnConnect = useCallback(
-    (connection) => setEdges((eds) => addEdge(connection, eds)),
-    [setEdges]
+    (changes) => {
+      _onEdgesChange(changes as EdgeChange<AppEdge>[]);
+    },
+    [_onEdgesChange]
   );
 
   return {
     nodes,
-    edges,
     setNodes,
-    setEdges,
     onNodesChange,
+    edges,
+    setEdges,
     onEdgesChange,
-    onConnect,
-    loading,
+    setReactFlowInstance,
+    isLoading,
     error,
+    saveFlowToBackend,
   };
 };
+
+export default useFlowState;

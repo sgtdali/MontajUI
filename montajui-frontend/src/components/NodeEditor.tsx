@@ -1,12 +1,21 @@
-﻿﻿// src/components/NodeEditor.tsx
-import React, { useMemo, useRef } from "react";
+﻿import React, { useMemo, useRef, useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ReactFlow, Background, Controls, MiniMap, ReactFlowProvider } from "@xyflow/react";
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MiniMap,
+  ReactFlowProvider,
+  ReactFlowInstance,
+  NodeTypes,
+  Edge,
+  ConnectionMode,
+} from "@xyflow/react";
 
 import "@xyflow/react/dist/style.css";
 import "./NodeEditor.css";
 
-import { useFlowState } from "../hooks/useFlowState";
+import useFlowState from "../hooks/useFlowState";
 import { useFlowInteractions } from "../hooks/useFlowInteractions";
 import { useEditorActions } from "../hooks/useEditorActions";
 import useNodeInspector from "../hooks/useNodeInspector";
@@ -16,39 +25,33 @@ import InspectorPanel from "./InspectorPanel";
 import NodeEditorHeader from "./NodeEditorHeader";
 import CustomNode from "./CustomNode";
 import GrupNode from "./GrupNode";
+import Modal from "./Modal";
+import ModelViewer from "./ModelViewer";
+import type { AppNode } from "../types/flow";
 
-const NodeEditorInner: React.FC = () => {
-  const { projectId } = useParams<{ projectId: string }>();
+function NodeEditorContent() {
   const navigate = useNavigate();
+  const { projectId } = useParams<{ projectId: string }>();
+  const reactFlowWrapper = useRef<HTMLDivElement>(null);
+
+  const [rfInstance, setRfInstance] = useState<ReactFlowInstance<AppNode, Edge> | null>(null);
+
+  const nodeTypes: NodeTypes = useMemo(
+    () => ({ custom: CustomNode, input: CustomNode, output: CustomNode, default: CustomNode, grup: GrupNode }),
+    []
+  );
 
   const {
     nodes,
-    edges,
     setNodes,
-    setEdges,
     onNodesChange,
+    edges,
+    setEdges,
     onEdgesChange,
-    onConnect,
-    loading: isLoadingFlow,
-    error: flowError
+    isLoading,
+    error,
+    saveFlowToBackend,
   } = useFlowState(projectId);
-
-  const {
-    reactFlowWrapper,
-    reactFlowInstance,
-    setReactFlowInstance,
-    onDragOver,
-    onDrop,
-    onNodeDragStop,
-    onConnectEnd,
-    overlappingNodeRef,
-    saveFlowToDatabase
-  } = useFlowInteractions(nodes as any, setNodes as any, setEdges as any);
-
-  const { onAddNode, onAddGroupNode, onExportXML } = useEditorActions(
-    reactFlowInstance as any,
-    setNodes as any
-  );
 
   const {
     selectedNode,
@@ -58,89 +61,167 @@ const NodeEditorInner: React.FC = () => {
     updateNodeLabel,
     updateNodeDepartment,
     updateNodeCompletion,
-    updateNodeDuration
-  } = useNodeInspector({ nodes: nodes as any, edges: edges as any, setNodes: setNodes as any });
+    updateNodeDuration,
+  } = useNodeInspector({ nodes, edges, setNodes });
 
-  const nodeTypes = useMemo(() => ({ custom: CustomNode, grup: GrupNode }), []);
+  const {
+    isViewerOpen,
+    setIsViewerOpen,
+    viewerNode,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onConnect,
+    onNodeClick,
+    onPaneClick,
+    onNodeDoubleClick,
+    onNodeDrag,
+    onNodeDragStop,
+    onNodesDelete,
+    onEdgesDelete,
+  } = useFlowInteractions({
+    nodes,
+    setNodes,
+    edges,
+    setEdges,
+    reactFlowInstance: rfInstance,
+    setSelectedNode,
+    saveFlowToBackend,
+    nodeTypes,
+  });
 
-  const handleSave = () => {
-    if (!projectId) {
-      console.error("Save error: project id missing.");
-      return;
-    }
+  const {
+    onAddNode,
+    onAddGroupNode,
+    onExportXML,
+    handleImportFromMSProject,
+    handleUploadEBOM,
+    handleUpload3DModel,
+  } = useEditorActions({
+    reactFlowInstance: rfInstance,
+    projectId: projectId!,
+    setNodes,
+  });
 
-    saveFlowToDatabase(projectId, nodes as any, edges as any);
-  };
-
-  const onNodeClick = (_: any, node: any) => setSelectedNode(node as any);
-  const onPaneClick = () => setSelectedNode(null);
-
-  const projectName = "Proje";
-  const onBackClick = () => navigate("/");
-
+  const [csvData, setCsvData] = useState<any[]>([]);
+  const [csvHeaders, setCsvHeaders] = useState<any[]>([]);
   const csvLinkRef = useRef<any>(null);
   const ebomInputRef = useRef<HTMLInputElement | null>(null);
   const projectInputRef = useRef<HTMLInputElement | null>(null);
 
-  const onDragStart = (event: React.DragEvent, nodeType: string, nodeLabel: string) => {
-    event.dataTransfer.setData("application/reactflow", nodeType);
-    event.dataTransfer.setData("application/label", nodeLabel);
-    event.dataTransfer.effectAllowed = "move";
+  const [projectName, setProjectName] = useState('Yükleniyor...');
+  useEffect(() => {
+    const projectListKey = 'montajui-projects';
+    const savedProjects = localStorage.getItem(projectListKey);
+    if (savedProjects) {
+      const projects = JSON.parse(savedProjects);
+      const currentProject = projects.find((p: any) => p.ProjeID == projectId);
+      if (currentProject) {
+        setProjectName(currentProject.ProjeAdi);
+      } else {
+        setProjectName(`Proje ${projectId}`);
+      }
+    } else {
+      setProjectName(`Proje ${projectId}`);
+    }
+  }, [projectId]);
+
+  const onBackClick = () => navigate("/");
+
+  const onInit = (instance: ReactFlowInstance<AppNode, Edge>) => {
+    setRfInstance(instance);
   };
 
-  if (isLoadingFlow) {
-    return <div className="node-editor-container">Proje yükleniyor...</div>;
+  if (isLoading) {
+    return <div className="node-editor-layout node-editor-container">Proje yükleniyor...</div>;
   }
-
-  if (flowError) {
-    return <div className="node-editor-container error">{flowError}</div>;
+  if (error) {
+    return <div className="node-editor-layout node-editor-container error">{error}</div>;
   }
 
   return (
-    <div className="node-editor-container">
-      <NodeEditorHeader projectName={projectName} onBackClick={onBackClick} />
-      <div className="editor-main-content">
-        <Sidebar onAddNode={onAddNode} onAddGroupNode={onAddGroupNode} onExportXML={onExportXML} />
-        <div className="react-flow-wrapper" ref={reactFlowWrapper}>
+    <div className="node-editor-layout node-editor-container">
+      <NodeEditorHeader
+        projectName={projectName}
+        onBackClick={onBackClick}
+        onSaveClick={saveFlowToBackend}
+      />
+
+      <div className="editor-container">
+        <Sidebar
+          projectId={projectId!}
+          onDragStart={onDragStart}
+          onAddNode={onAddNode}
+          onAddGroupNode={onAddGroupNode}
+          onExportXML={onExportXML}
+          handleExportToMSProject={onExportXML}
+          handleImportFromMSProject={handleImportFromMSProject}
+          handleUploadEBOM={handleUploadEBOM}
+          handleUpload3DModel={handleUpload3DModel}
+          csvData={csvData}
+          csvHeaders={csvHeaders}
+          csvLinkRef={csvLinkRef}
+          ebomInputRef={ebomInputRef}
+          projectInputRef={projectInputRef}
+        />
+
+        <div
+          className="react-flow-wrapper"
+          ref={reactFlowWrapper}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+        >
           <ReactFlow
-            nodes={nodes as any}
-            edges={edges as any}
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            connectionMode={ConnectionMode.Loose}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
-            onInit={setReactFlowInstance as any}
-            onDrop={onDrop}
-            onDragOver={onDragOver}
-            onNodeClick={onNodeClick as any}
-            onPaneClick={onPaneClick as any}
-            onNodeDragStop={onNodeDragStop as any}
-            onConnectEnd={onConnectEnd as any}
-            nodeTypes={nodeTypes}
+            onInit={onInit}
             fitView
+            onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
+            onNodeDoubleClick={onNodeDoubleClick}
+            onNodeDrag={onNodeDrag as any}
+            onNodeDragStop={onNodeDragStop as any}
+            onNodesDelete={onNodesDelete as any}
+            onEdgesDelete={onEdgesDelete as any}
           >
             <Controls />
-            <MiniMap />
-            <Background gap={12} size={1} />
+            <Background />
           </ReactFlow>
         </div>
+
         <InspectorPanel
-          selectedNode={selectedNode as any}
-          predecessors={predecessors as any}
-          successors={successors as any}
-          updateNodeLabel={updateNodeLabel as any}
-          updateNodeDepartment={updateNodeDepartment as any}
-          updateNodeCompletion={updateNodeCompletion as any}
-          updateNodeDuration={updateNodeDuration as any}
+          selectedNode={selectedNode}
+          predecessors={predecessors}
+          successors={successors}
+          updateNodeLabel={updateNodeLabel}
+          updateNodeDepartment={updateNodeDepartment}
+          updateNodeCompletion={updateNodeCompletion}
+          updateNodeDuration={updateNodeDuration}
         />
       </div>
+
+      <Modal
+        isOpen={isViewerOpen}
+        onClose={() => setIsViewerOpen(false)}
+        title={`3D Görüntüleyici - ${viewerNode?.data?.label || ''}`}
+      >
+        <ModelViewer />
+      </Modal>
     </div>
   );
-};
+}
 
-const NodeEditor: React.FC = () => (
-  <ReactFlowProvider>
-    <NodeEditorInner />
-  </ReactFlowProvider>
-);
+function NodeEditor() {
+  return (
+    <ReactFlowProvider>
+      <NodeEditorContent />
+    </ReactFlowProvider>
+  );
+}
 
 export default NodeEditor;

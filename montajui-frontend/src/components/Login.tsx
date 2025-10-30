@@ -1,33 +1,25 @@
 import React, { useState } from 'react';
+// YENİ: 'useNavigate' yerine 'useAuth' hook'unu kullanacağız
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import './Login.css';
-
 function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // YENİ: Context'ten 'login' fonksiyonunu al
   const { login } = useAuth();
-  const navigate = useNavigate();
-
-  const handleSubmit = async (event: React.FormEvent) => {
+  // Form gönderildiğinde çalışacak fonksiyon
+  const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    setError(null);
-
-    try {
-      await login(username, password);
-      navigate('/projects');
-    } catch (err) {
-      console.error('Giriş hatası:', err);
-      setError('Geçersiz kullanıcı adı veya şifre.');
-    }
+    // TODO: Normalde burada API'ye gidip şifre kontrolü yapılır.
+    // Şimdilik şifreyi kontrol etmeden, 'username' ile giriş yapıyoruz.
+    // YENİ: Context'teki login fonksiyonunu çağır
+    login(username);
+    // 'navigate' komutuna gerek kalmadı,
+    // 'login' fonksiyonu (AuthContext.js'de) yönlendirmeyi kendi yapıyor.
   };
-
   return (
     <div className="login-container">
       <form onSubmit={handleSubmit}>
         <h2>MontajUI Giriş</h2>
-        {error && <div className="login-error">{error}</div>}
 
         <div className="form-group">
           <label htmlFor="username">Kullanıcı Adı</label>
@@ -51,12 +43,11 @@ function Login() {
           />
         </div>
 
-        <button type="submit" className="login-submit-btn">
-          Giriş Yap
-        </button>
+        <button type="submit">Giriş Yap</button>
       </form>
     </div>
   );
 }
 
 export default Login;
+

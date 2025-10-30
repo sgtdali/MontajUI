@@ -1,0 +1,2952 @@
+﻿
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\CustomNode.css ---
+
+/* Reset default node wrapper styles when using custom node */
+.react-flow__node:has(.custom-node-wrapper),
+.react-flow__node-default:has(.custom-node-wrapper) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.custom-node-wrapper {
+  position: relative;
+  padding: 10px 20px;
+  border: 1px solid #333;
+  border-radius: 5px;
+  background: #fff;
+  text-align: center;
+  font-size: 12px;
+  min-width: 150px;
+}
+
+.custom-node-wrapper .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background-color: #777;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.custom-node-wrapper:hover .react-flow__handle,
+.custom-node-wrapper .react-flow__handle:hover {
+  opacity: 1;
+  background-color: #007bff;
+}
+
+/* Positioning for singular handle ids */
+/* Top */
+.custom-node-wrapper .react-flow__handle[data-handleid="top"] {
+  top: -5px;
+}
+/* Bottom */
+.custom-node-wrapper .react-flow__handle[data-handleid="bottom"] {
+  bottom: -5px;
+}
+/* Left */
+.custom-node-wrapper .react-flow__handle[data-handleid="left"] {
+  left: -5px;
+}
+/* Right */
+.custom-node-wrapper .react-flow__handle[data-handleid="right"] {
+  right: -5px;
+}
+
+
+/* Sprint 7: DÃ¼ÄŸÃ¼ m seÃ§ildiÄŸinde kenarlÄ±k rengini deÄŸiÅŸtir */
+.react-flow__node.selected .custom-node-wrapper {
+  border: 2px solid #0078d4;
+  /* Microsoft Mavisi (daha belirgin) */
+  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+  /* Hafif bir parlama efekti */
+}
+
+/* YENÄ° KURAL: SeÃ§ili grubun alt node'larÄ±nÄ± vurgula */
+.react-flow__node.parent-selected .custom-node-wrapper {
+  border: 2px solid #0078d4;
+  /* (AynÄ± stil) */
+  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+  /* (AynÄ± stil) */
+}
+
+/* Sprint 7: Departman Renk KodlamasÄ± */
+/* VarsayÄ±lan (SeÃ§ilmemiÅŸ) renk .custom-node-wrapper iÃ§indeki background: #fff; */
+
+/* YeÅŸil */
+.custom-node-wrapper.node-mekanik {
+  background-color: #d4edda; /* AÃ§Ä±k YeÅŸil */
+  border-color: #58a66a;
+}
+
+/* Turuncu */
+.custom-node-wrapper.node-elektrik {
+  background-color: #fff3cd; /* AÃ§Ä±k SarÄ±/Turuncu */
+  border-color: #e6a23c;
+}
+
+/* KÄ±rmÄ±zÄ± */
+.custom-node-wrapper.node-akiskan {
+  background-color: #f8d7da; /* AÃ§Ä±k KÄ±rmÄ±zÄ± */
+  border-color: #d9534f;
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\CustomNode.tsx ---
+
+import React, { memo } from 'react';
+import { Handle, Position } from '@xyflow/react';
+import './CustomNode.css';
+
+type CustomNodeData = {
+  label: string;
+  completion?: number;
+  department?: string;
+  duration?: number | string;
+};
+
+type CustomNodeProps = { data: CustomNodeData; isConnectable?: boolean };
+
+const CustomNode = memo((props: CustomNodeProps) => {
+  const { data, isConnectable } = props;
+
+  const getDepartmentClass = (department: string | undefined) => {
+    if (!department) return '';
+    switch (department) {
+      case 'Mekanik':
+        return 'node-mekanik';
+      case 'Elektrik':
+        return 'node-elektrik';
+      case 'AkÄ±ÅŸkan':
+        return 'node-akiskan';
+      default:
+        return '';
+    }
+  };
+
+  const departmentClass = getDepartmentClass(data?.department);
+
+  return (
+    <div className={`custom-node-wrapper ${departmentClass}`}>
+      <Handle type={'both' as any} position={Position.Top} id="top" isConnectable={isConnectable} />
+      <Handle type={'both' as any} position={Position.Right} id="right" isConnectable={isConnectable} />
+      <Handle type={'both' as any} position={Position.Bottom} id="bottom" isConnectable={isConnectable} />
+      <Handle type={'both' as any} position={Position.Left} id="left" isConnectable={isConnectable} />
+
+      {/* Node Ä°Ã§eriÄŸi */}
+      <div style={{ textAlign: 'center' }}>
+        <div>{data?.label}</div>
+        {data?.department && (
+          <div style={{ fontSize: '10px', color: '#555', marginTop: '3px' }}>
+            Departman: {data.department}
+          </div>
+        )}
+        {(data?.duration !== undefined && data?.duration !== null) && (
+          <div style={{ fontSize: '10px', color: '#555', marginTop: '2px' }}>
+            SÃ¼re: {data.duration} {Number(data.duration) === 1 ? 'gÃ¼n' : 'gÃ¼n'}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+export default CustomNode;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Dashboard.css ---
+
+ .dashboard-layout {
+  width: 100%;
+}
+
+.dashboard-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Yol haritasÄ±ndaki "Basit Bilgi KutularÄ±" */
+.info-box-container {
+  display: flex;
+  gap: 2rem; /* Kutular arasÄ± boÅŸluk */
+  margin-bottom: 2.5rem;
+}
+
+.info-box {
+  flex: 1; /* EÅŸit geniÅŸlikte daÄŸÄ±t */
+  background: #ffffff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border-left: 5px solid #007bff;
+}
+
+.info-box h4 {
+  margin: 0 0 0.5rem 0;
+  color: #555;
+  font-size: 1rem;
+}
+
+.info-box p {
+  margin: 0;
+  color: #333;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+/* Yol haritasÄ±ndaki "Pasta Grafik" */
+.chart-container {
+  background: #ffffff;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.chart-container h3 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+}
+
+.chart-wrapper {
+  /* Grafik boyutunu kÄ±sÄ±tla */
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Dashboard.tsx ---
+
+import React from 'react';
+import { useParams, Link } from 'react-router-dom';
+
+// Chart.js ve React wrapper'Ä±nÄ± import ediyoruz
+import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
+import { Doughnut } from 'react-chartjs-2';
+
+// Chart.js'in ihtiyaÃ§ duyduÄŸu bileÅŸenleri "kayÄ±t" ediyoruz
+ChartJS.register(ArcElement, Tooltip, Legend);
+// TODO: Sprint 4 - Bu veriler API'den (/api/dashboard/summary/{projectId}) Ã§ekilecek.
+const dummyDashboardData = {
+  summary: {
+    totalTasks: 58,
+    completedTasks: 12,
+    plannedEndDate: '2026-03-15',
+    estimatedEndDate: '2026-04-01',
+  },
+};
+function Dashboard() {
+  const { projectId } = useParams();
+  // Pasta grafik (Doughnut chart) iÃ§in veri
+  const chartData = {
+    labels: ['Tamamlanan GÃ¶revler', 'Kalan GÃ¶revler'],
+    datasets: [
+      {
+        label: 'GÃ¶rev Durumu',
+        data: [
+          dummyDashboardData.summary.completedTasks,
+          dummyDashboardData.summary.totalTasks - dummyDashboardData.summary.completedTasks
+        ],
+        backgroundColor: [
+          'rgba(40, 167, 69, 0.7)', // YeÅŸil (Tamamlanan)
+          'rgba(220, 53, 69, 0.7)', // KÄ±rmÄ±zÄ± (Kalan)
+        ],
+        borderColor: [
+          'rgba(40, 167, 69, 1)',
+          'rgba(220, 53, 69, 1)',
+        ],
+        borderWidth: 1,
+      },
+    ],
+  };
+  return (
+    <div className="dashboard-layout">
+      <header className="app-header">
+        <h1>Proje Dashboard (Proje: {projectId})</h1>
+        <Link to="/projects">
+          <button className="logout-button" style={{backgroundColor: '#6c757d'}}>
+            Proje Listesine DÃ¶n
+          </button>
+        </Link>
+      </header>
+
+      <div className="dashboard-container">
+        {/* 1. Bilgi KutularÄ± (Sprint 4 ArayÃ¼z TasarÄ±mÄ±) */}
+        <div className="info-box-container">
+          <div className="info-box">
+            <h4>Toplam GÃ¶rev</h4>
+            <p>{dummyDashboardData.summary.totalTasks}</p>
+          </div>
+          <div className="info-box">
+            <h4>Planlanan BitiÅŸ</h4>
+            <p>{dummyDashboardData.summary.plannedEndDate}</p>
+          </div>
+          <div className="info-box">
+            <h4>Tahmini BitiÅŸ</h4>
+            <p>{dummyDashboardData.summary.estimatedEndDate}</p>
+          </div>
+        </div>
+
+        {/* 2. Pasta Grafik (Sprint 4 ArayÃ¼z TasarÄ±mÄ±) */}
+        <div className="chart-container">
+          <h3>Genel Tamamlanma OranÄ±</h3>
+          <div className="chart-wrapper">
+            <Doughnut data={chartData} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Dashboard;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\GrupNode.css ---
+
+/* Grup dÃ¼ÄŸÃ¼mÃ¼nÃ¼n React Flow varsayÄ±lanlarÄ±nÄ± sÄ±fÄ±rlama */
+.react-flow__node:has(.grup-node-wrapper) {
+  background: transparent !important;
+  border: none !important; /* DÄ±ÅŸ border'Ä± kaldÄ±rÄ±yoruz, iÃ§ wrapper'da olacak */
+  box-shadow: none !important;
+  padding: 0 !important;
+  pointer-events: none; /* Header ve Resizer hariÃ§ tÄ±klamayÄ± engelle */
+
+  /* YENÄ°: z-index'i dÃ¼ÅŸÃ¼rerek Ã§ocuk dÃ¼ÄŸÃ¼mlerin Ã¼stte gÃ¶rÃ¼nmesini saÄŸla */
+  z-index: 0 !important;
+}
+
+.grup-node-wrapper {
+  /* YENÄ°: DoÄŸru boyutlandÄ±rma iÃ§in bu kural gerekli */
+  box-sizing: border-box;
+
+  width: 100%;
+  height: 100%;
+
+  /* GÃœNCELLENDÄ°: KenarlÄ±ÄŸÄ± daha gÃ¶rÃ¼nÃ¼r yap */
+  border: 1px solid #aaa; /* dashed yerine solid, rengi biraz koyulaÅŸtÄ±r */
+
+  background: rgba(0, 120, 212, 0.05); /* Ä°Ã§ arka plan rengi kalabilir */
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+}
+
+.grup-node-header {
+  padding: 5px 10px;
+  background: rgba(80, 80, 80, 0.1);
+  border-bottom: 1px solid #aaa; /* KenarlÄ±kla aynÄ± renk yap */
+  text-align: left;
+  font-weight: bold;
+  color: #333;
+}
+
+/* TÄ±klama olaylarÄ±nÄ±n Grup BaÅŸlÄ±ÄŸÄ± tarafÄ±ndan yakalanmasÄ±nÄ± saÄŸla */
+.react-flow__node:has(.grup-node-wrapper) .grup-node-header {
+  pointer-events: all;
+}
+
+/* YENÄ°: Yeniden boyutlandÄ±rma tutamaÃ§larÄ±nÄ±n tÄ±klanabilir olmasÄ±nÄ± saÄŸla */
+.react-flow__node:has(.grup-node-wrapper) .react-flow__node-resizer {
+  pointer-events: all;
+  z-index: 10; /* Resizer'Ä±n her zaman Ã¼stte olmasÄ±nÄ± garantile */
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\GrupNode.tsx ---
+
+import React, { memo } from 'react';
+import { NodeResizer } from '@xyflow/react';
+import './GrupNode.css';
+type GrupNodeProps = {
+  data: { label?: string };
+  selected?: boolean;
+};
+const GrupNode = memo((props: GrupNodeProps) => {
+  const { data, selected } = props;
+
+  return (
+    <>
+      <NodeResizer minWidth={200} minHeight={150} isVisible={selected} />
+      <div className="grup-node-wrapper">
+        <div className="grup-node-header">{data?.label || 'Grup'}</div>
+        {/** Children will be rendered inside by React Flow based on parentId */}
+      </div>
+    </>
+  );
+});
+export default GrupNode;
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\InspectorPanel.tsx ---
+
+import React from 'react';
+import type { AppNode } from '../types/flow';
+
+type Props = {
+  selectedNode: AppNode | null;
+  predecessors: AppNode[];
+  successors: AppNode[];
+  updateNodeLabel: (nodeId: string, label: string) => void;
+  updateNodeDepartment: (nodeId: string, department: string) => void;
+  updateNodeCompletion: (nodeId: string, completion: number) => void;
+  updateNodeDuration: (nodeId: string, duration: number) => void;
+};
+
+export default function InspectorPanel({
+  selectedNode,
+  predecessors,
+  successors,
+  updateNodeLabel,
+  updateNodeDepartment,
+  updateNodeCompletion,
+  updateNodeDuration,
+}: Props) {
+  return (
+    <aside className="inspector-panel">
+      {!selectedNode ? (
+        <>
+          <h3>Detay Paneli</h3>
+          <p>DetaylarÄ± gÃ¶rmek iÃ§in bir dÃ¼ÄŸÃ¼me tÄ±klayÄ±n.</p>
+        </>
+      ) : (
+        <>
+          <h3>DÃ¼ÄŸÃ¼m DetaylarÄ±</h3>
+          <div className="form-group">
+            <label htmlFor="label">Etiket (Montaj AdÄ±)</label>
+            <input
+              type="text"
+              id="label"
+              value={(selectedNode.data as any).label}
+              onChange={(e) => updateNodeLabel(selectedNode.id, (e.target as HTMLInputElement).value)}
+              className="inspector-input"
+            />
+          </div>
+
+          {selectedNode.type !== 'grup' && (
+            <>
+              <div className="form-group">
+                <label htmlFor="department">Departman</label>
+                <select
+                  id="department"
+                  value={(selectedNode.data as any)?.department || ''}
+                  onChange={(e) => updateNodeDepartment(selectedNode.id, (e.target as HTMLSelectElement).value)}
+                  className="inspector-input"
+                >
+                  <option value="">Departman SeÃ§iniz...</option>
+                  <option value="Mekanik">Mekanik</option>
+                  <option value="Elektrik">Elektrik</option>
+                  <option value="AkÄ±ÅŸkan">AkÄ±ÅŸkan</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="duration">SÃ¼re (gÃ¼n)</label>
+                <input
+                  type="number"
+                  id="duration"
+                  min="0"
+                  value={(selectedNode.data as any)?.duration || 0}
+                  onChange={(e) => updateNodeDuration(selectedNode.id, parseFloat((e.target as HTMLInputElement).value))}
+                  className="inspector-input"
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="completion">% TamamlandÄ± (0-100)</label>
+                <input
+                  type="number"
+                  id="completion"
+                  min="0"
+                  max="100"
+                  value={(selectedNode.data as any)?.completion || 0}
+                  onChange={(e) => updateNodeCompletion(selectedNode.id, parseInt((e.target as HTMLInputElement).value, 10))}
+                  className="inspector-input"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Ã–nceler (Bu adÄ±ma gelenler):</label>
+                <ul className="dependency-list">
+                  {predecessors.length > 0 ? (
+                    predecessors.map((node) => (
+                      <li key={node.id}>{(node.data as any)?.label ?? node.id}</li>
+                    ))
+                  ) : (
+                    <li className="empty">Ã–ncel bulunamadÄ±.</li>
+                  )}
+                </ul>
+              </div>
+
+              <div className="form-group">
+                <label>ArdÄ±llar (Bu adÄ±mdan gidenler):</label>
+                <ul className="dependency-list">
+                  {successors.length > 0 ? (
+                    successors.map((node) => (
+                      <li key={node.id}>{(node.data as any)?.label ?? node.id}</li>
+                    ))
+                  ) : (
+                    <li className="empty">ArdÄ±l bulunamadÄ±.</li>
+                  )}
+                </ul>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </aside>
+  );
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Login.css ---
+
+ .login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 90vh; /* EkranÄ± ortalamak iÃ§in */
+  background-color: #f0f2f5;
+}
+
+.login-container form {
+  padding: 2rem;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 400px;
+}
+
+.login-container h2 {
+  text-align: center;
+  color: #333;
+  margin-bottom: 1.5rem;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #555;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.75rem;
+  box-sizing: border-box; /* Ã–nemli: Padding geniÅŸliÄŸi etkilemesin */
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.login-container button {
+  width: 100%;
+  padding: 0.75rem;
+  border: none;
+  border-radius: 4px;
+  background-color: #007bff;
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.login-container button:hover {
+  background-color: #0056b3;
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Login.tsx ---
+
+import React, { useState } from 'react';
+// YENÄ°: 'useNavigate' yerine 'useAuth' hook'unu kullanacaÄŸÄ±z
+import { useAuth } from '../context/AuthContext';
+function Login() {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  // YENÄ°: Context'ten 'login' fonksiyonunu al
+  const { login } = useAuth();
+  // Form gÃ¶nderildiÄŸinde Ã§alÄ±ÅŸacak fonksiyon
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    // TODO: Normalde burada API'ye gidip ÅŸifre kontrolÃ¼ yapÄ±lÄ±r.
+    // Åimdilik ÅŸifreyi kontrol etmeden, 'username' ile giriÅŸ yapÄ±yoruz.
+    // YENÄ°: Context'teki login fonksiyonunu Ã§aÄŸÄ±r
+    login(username);
+    // 'navigate' komutuna gerek kalmadÄ±,
+    // 'login' fonksiyonu (AuthContext.js'de) yÃ¶nlendirmeyi kendi yapÄ±yor.
+  };
+  return (
+    <div className="login-container">
+      <form onSubmit={handleSubmit}>
+        <h2>MontajUI GiriÅŸ</h2>
+
+        <div className="form-group">
+          <label htmlFor="username">KullanÄ±cÄ± AdÄ±</label>
+          <input
+            type="text"
+            id="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="password">Åifre</label>
+          <input
+            type="password"
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+
+        <button type="submit">GiriÅŸ Yap</button>
+      </form>
+    </div>
+  );
+}
+
+export default Login;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Modal.css ---
+
+/* Modal'Ä±n arkasÄ±ndaki koyu renkli tam ekran katman */
+.modal-overlay {
+  position: fixed; /* Ekrana sabitlenir */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6); /* YarÄ± saydam siyah */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000; /* Her ÅŸeyin Ã¼stÃ¼nde olmalÄ± */
+}
+
+/* AsÄ±l iÃ§erik penceresi */
+.modal-content {
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 1000px; /* Pencere geniÅŸliÄŸi */
+  max-height: 90vh; /* EkranÄ±n %90'Ä±ndan yÃ¼ksek olmasÄ±n */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* TaÅŸmalarÄ± engelle (Ã¶zellikle body iÃ§in) */
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.modal-close-button {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  color: #888;
+  cursor: pointer;
+}
+.modal-close-button:hover {
+  color: #333;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  overflow-y: auto; /* Ä°Ã§erik taÅŸarsa scroll Ã§Ä±ksÄ±n */
+
+  /* 3D TUVAL Ä°Ã‡Ä°N Ã–NEMLÄ° */
+  /* 3D tuvalin bu alana sÄ±ÄŸmasÄ± iÃ§in esnek bir yapÄ± kuruyoruz */
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 500px; /* Minimum yÃ¼kseklik verelim */
+}
+
+/* Sprint 7: MBOM EditÃ¶r 3'lÃ¼ Panel DÃ¼zeni */
+.mbom-editor-layout {
+  display: flex;
+  flex-direction: row; /* Paneller yan yana */
+  width: 100%;
+  height: 100%; /* .modal-body'nin min-height: 500px ayarÄ±nÄ± devralÄ±r */
+  flex-grow: 1;
+}
+
+/* Sol ve SaÄŸ Paneller (EBOM ve MBOM Listeleri) */
+.mbom-panel {
+  width: 25%;
+  min-width: 200px;
+  padding: 1rem;
+  background-color: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  overflow-y: auto; /* Ä°Ã§erik taÅŸarsa scroll Ã§Ä±ksÄ±n */
+  display: flex;
+  flex-direction: column;
+}
+
+.mbom-panel.left {
+  border-right: none;
+}
+.mbom-panel.right {
+  border-left: none;
+}
+
+.mbom-panel h3 {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 10px;
+  margin-top: 0;
+}
+
+/* Orta Panel (3D GÃ¶rÃ¼ntÃ¼leyici) */
+.mbom-center-panel {
+  flex-grow: 1; /* Kalan tÃ¼m alanÄ± kapla */
+  background: #f0f0f0;
+  border-top: 1px solid #e0e0e0;
+  border-bottom: 1px solid #e0e0e0;
+  position: relative; /* Canvas'Ä±n dÃ¼zgÃ¼n oturmasÄ± iÃ§in */
+  height: 100%;
+}
+
+/* Sprint 7: Listelerin iÃ§ dolgusunu kaldÄ±ralÄ±m */
+.mbom-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+
+/* Sol Panel: EBOM ElemanlarÄ± */
+.ebom-item {
+  padding: 10px;
+  margin-bottom: 5px;
+  background: #ffffff;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  cursor: grab;
+  font-size: 0.9rem;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.ebom-item:hover {
+  background-color: #f0f8ff; /* AliceBlue */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.ebom-item:active {
+  cursor: grabbing;
+}
+
+/* SaÄŸ Panel: MBOM ElemanlarÄ± */
+.mbom-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 5px;
+  background: #e8f5e9; /* Hafif YeÅŸil */
+  border: 1px solid #a5d6a7;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.mbom-item-remove-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.mbom-item-remove-btn:hover {
+  background: #c82333;
+}
+
+/* SaÄŸ Panel: SÃ¼rÃ¼kleme efekti (Drop Zone) */
+.mbom-panel.right.drag-over {
+  background-color: #e0f2f1; /* Hafif Cyan */
+  border-style: dashed;
+}
+
+/* Sprint 7: Sol panelde seÃ§ilen (vurgulanan) eleman */
+.ebom-item.highlighted {
+  background-color: #fce4ec; /* Hafif Pembe */
+  border-color: #e91e63;
+  font-weight: bold;
+}
+
+/* Sol paneldeki "Vurguyu KaldÄ±r" butonu */
+.mbom-panel .clear-highlight-btn {
+  width: 100%;
+  padding: 8px;
+  margin-top: 15px;
+  border: 1px solid #777;
+  background: #f0f0f0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.mbom-panel .clear-highlight-btn:hover {
+  background: #e0e0e0;
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Modal.tsx ---
+
+import React from 'react';
+
+// Bu bileÅŸen, 'isOpen' true olduÄŸunda 'children' (iÃ§eriÄŸini) gÃ¶steren
+// basit bir modal (popup) oluÅŸturur.
+interface ModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title?: string;
+  children?: React.ReactNode;
+}
+
+function Modal({ isOpen, onClose, title, children }: ModalProps) {
+  if (!isOpen) {
+    return null; // EÄŸer aÃ§Ä±k deÄŸilse, hiÃ§bir ÅŸey render etme
+  }
+
+  return (
+    // 'modal-overlay' tÃ¼m ekranÄ± kaplayarak arkadaki iÃ§eriÄŸe tÄ±klamayÄ± engeller
+    <div className="modal-overlay" onClick={onClose}>
+      {/* 'modal-content' asÄ±l penceredir. TÄ±klamalarÄ±n overlay'e gitmesini engeller */}
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <header className="modal-header">
+          <h2>{title || 'Detay Penceresi'}</h2>
+          <button className="modal-close-button" onClick={onClose}>
+            &times; {/* Ã‡arpÄ± iÅŸareti */}
+          </button>
+        </header>
+        <div className="modal-body">
+          {children} {/* 3D GÃ¶rÃ¼ntÃ¼leyici buraya gelecek */}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Modal;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\ModelViewer.tsx ---
+
+import React, { Suspense, useState, useCallback, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+
+interface HighlightableBoxProps {
+  id: string;
+  position: [number, number, number];
+  highlightedItemId: string | null;
+}
+
+function HighlightableBox({ id, position, highlightedItemId }: HighlightableBoxProps) {
+  const meshRef = useRef<any>(null);
+  const isHighlighted = id === highlightedItemId;
+  const color = isHighlighted ? '#e91e63' : 'royalblue';
+  useFrame((state, delta) => {
+    if (meshRef.current) {
+      meshRef.current.rotation.y += delta * 0.2;
+    }
+  });
+  return (
+    <mesh position={position} ref={meshRef}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial
+        color={color}
+        emissive={isHighlighted ? color : '#000000'}
+        emissiveIntensity={isHighlighted ? 0.5 : 0}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+type EbomItem = { id: string; name: string; parentId: string | null };
+const dummyEBOM: EbomItem[] = [
+  { id: 'ebom-001', name: 'Ana Åasi Grubu', parentId: null },
+  { id: 'ebom-002', name: 'Åasi Alt PlakasÄ±', parentId: 'ebom-001' },
+  { id: 'ebom-003', name: 'Sol Yan Braket', parentId: 'ebom-001' },
+  { id: 'ebom-004', name: 'SaÄŸ Yan Braket', parentId: 'ebom-001' },
+  { id: 'ebom-005', name: 'Kabin Grubu', parentId: null },
+  { id: 'ebom-006', name: 'Kabin KapÄ±sÄ±', parentId: 'ebom-005' },
+  { id: 'ebom-007', name: 'Pencere', parentId: 'ebom-006' },
+];
+function ModelViewer() {
+  const [mbomItems, setMbomItems] = useState<EbomItem[]>([]);
+  const [isDragOver, setDragOver] = useState(false);
+  const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
+
+  const onDragStart = (event: React.DragEvent<HTMLLIElement>, item: EbomItem) => {
+    event.dataTransfer.setData('application/mbom-item', JSON.stringify(item));
+    event.dataTransfer.effectAllowed = 'move';
+  };
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setDragOver(true);
+  }, []);
+  const onDragLeave = useCallback(() => {
+    setDragOver(false);
+  }, []);
+  const onDrop = useCallback((event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragOver(false);
+    const itemJson = event.dataTransfer.getData('application/mbom-item');
+    if (!itemJson) return;
+    const droppedItem = JSON.parse(itemJson) as EbomItem;
+    if (!mbomItems.find(item => item.id === droppedItem.id)) {
+      setMbomItems((prevItems) => [...prevItems, droppedItem]);
+    } else {
+      alert('Bu parÃ§a zaten montaj adÄ±mÄ±na eklenmiÅŸ.');
+    }
+  }, [mbomItems]);
+  const handleRemoveMbomItem = (itemId: string) => {
+    setMbomItems((prevItems) => prevItems.filter(item => item.id !== itemId));
+  };
+  const handleHighlight = (itemId: string) => {
+    setHighlightedItemId((prevId) => (prevId === itemId ? null : itemId));
+  };
+  return (
+    <div className="mbom-editor-layout">
+      <aside className="mbom-panel left">
+        <h3>EBOM AÄŸacÄ±</h3>
+        <ul>
+          {dummyEBOM.map(item => (
+            <li
+              key={item.id}
+              onClick={() => handleHighlight(item.id)}
+              className={`ebom-item ${highlightedItemId === item.id ? 'highlighted' : ''}`}
+              onDragStart={(event) => onDragStart(event, item)}
+              draggable
+            >
+              {item.name}
+            </li>
+          ))}
+        </ul>
+        <button
+          className="clear-highlight-btn"
+          onClick={() => setHighlightedItemId(null)}
+        >
+          Vurguyu KaldÄ±r
+        </button>
+      </aside>
+
+      <div className="mbom-center-panel">
+        <Canvas camera={{ position: [2, 2, 4], fov: 60 }}>
+          <Suspense fallback={null}>
+            <ambientLight intensity={0.5} />
+            <pointLight position={[10, 10, 10]} intensity={1} />
+
+            <HighlightableBox
+              id="ebom-001"
+              position={[-1.5, 0, 0]}
+              highlightedItemId={highlightedItemId}
+            />
+            <HighlightableBox
+              id="ebom-005"
+              position={[1.5, 0, 0]}
+              highlightedItemId={highlightedItemId}
+            />
+            <HighlightableBox
+              id="ebom-007"
+              position={[1.5, 1.2, 0]}
+              highlightedItemId={highlightedItemId}
+            />
+
+            <OrbitControls />
+          </Suspense>
+        </Canvas>
+      </div>
+
+      <aside
+        className={`mbom-panel right ${isDragOver ? 'drag-over' : ''}`}
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+        onDragLeave={onDragLeave}
+      >
+        <h3>Bu AdÄ±ma Ait Malzemeler (MBOM)</h3>
+        <ul>
+          {mbomItems.length === 0 ? (
+            <p style={{ color: '#777', fontSize: '0.9rem' }}>Sol panelden parÃ§a sÃ¼rÃ¼kleyin...</p>
+          ) : (
+            mbomItems.map(item => (
+              <li key={item.id} className="mbom-item">
+                <span>{item.name}</span>
+                <button
+                  className="mbom-item-remove-btn"
+                  onClick={() => handleRemoveMbomItem(item.id)}
+                >
+                  KaldÄ±r
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </aside>
+
+    </div>
+  );
+}
+
+export default ModelViewer;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\NodeEditor.css ---
+
+ .node-editor-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh; /* 100vh: EkranÄ±n tamamÄ±nÄ± kapla */
+}
+
+/* EDGE STYLES (FINAL CORRECTED VERSION)
+*/
+
+/* VARSAYILAN KENAR (OK) GÃ–VDESÄ° */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path {
+  stroke: #0078d4; /* VarsayÄ±lan Mavi */
+  stroke-width: 2px;
+}
+
+/* VARSAYILAN KENAR (OK) UCU */
+.node-editor-container .react-flow-wrapper .react-flow__marker-arrowhead path {
+  fill: #0078d4; /* VarsayÄ±lan Mavi */
+  stroke: none;
+}
+
+/* --- DÃœZELTÄ°LMÄ°Å SEÃ‡Ä°LÄ° KENAR (OK) GÃ–VDESÄ° ---
+  DoÄŸru seÃ§ici: .react-flow__edge.selected .react-flow__edge-path
+*/
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__edge-path {
+  stroke: #ff8c00 !important; /* Turuncu (ve !important) */
+  stroke-width: 3.5px !important;
+  filter: drop-shadow(0 0 4px rgba(255, 140, 0, 0.8));
+}
+
+/* --- DÃœZELTÄ°LMÄ°Å SEÃ‡Ä°LÄ° KENAR (OK) UCU ---
+  DoÄŸru seÃ§ici: .react-flow__edge.selected ...
+*/
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
+  fill: #ff8c00 !important; /* Turuncu (ve !important) */
+  stroke: none;
+}
+
+.editor-container {
+  flex-grow: 1; /* Header dÄ±ÅŸÄ±nda kalan tÃ¼m alanÄ± kapla */
+  display: flex; /* Ä°Ã§erideki sidebar ve wrapper'Ä± yan yana koy */
+  overflow: hidden; /* TaÅŸmalarÄ± engelle */
+}
+
+/* Sol Panel (Sprint 2 ArayÃ¼z TasarÄ±mÄ±) */
+.sidebar {
+  width: 10%;
+  min-width: 250px;
+  padding: 1rem;
+  border-right: 2px solid #e0e0e0;
+  background-color: #f8f9fa;
+  overflow-y: auto; /* Ä°Ã§erik taÅŸarsa scroll Ã§Ä±ksÄ±n */
+}
+
+.sidebar h3 {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 10px;
+}
+
+/* SaÄŸ Taraf - React Flow Tuvalinin sarmalayÄ±cÄ± */
+.react-flow-wrapper {
+  flex-grow: 1; /* Kalan tÃ¼m alanÄ± kapla */
+  height: 100%;
+  background-color: #f0f2f5;
+}
+
+/* React Flow'un kendisine ait */
+.react-flow .react-flow__pane {
+  cursor: grab;
+}
+
+/* SaÄŸdaki Detay Paneli (Inspector) */
+.inspector-panel {
+  width: 15%;
+  min-width: 250px;
+  padding: 1rem;
+  border-left: 2px solid #e0e0e0;
+  background-color: #f8f9fa;
+  overflow-y: auto;
+}
+
+.inspector-panel h3 {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 10px;
+}
+
+/* Sprint 4 - Tamamlanma yÃ¼zdesi input'u iÃ§in stiller */
+.inspector-panel .form-group {
+  margin-top: 1.5rem;
+}
+
+.inspector-panel .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #555;
+}
+
+.inspector-panel .inspector-input {
+  width: 100%;
+  padding: 0.75rem;
+  box-sizing: border-box; /* Ã–nemli */
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+/* Sprint 5 Buton Stilleri */
+.sidebar-button.upload-ebom {
+  background-color: #f39c12; /* NÃ¶tr bir turuncu/sarÄ± */
+  color: #000;
+}
+.sidebar-button.upload-ebom:hover {
+  background-color: #e67e22;
+}
+
+.sidebar-button.upload-3d {
+  background-color: #34495e; /* Koyu gri/mavi */
+}
+.sidebar-button.upload-3d:hover {
+  background-color: #2c3e50;
+}
+
+/* Sidebar'daki genel buton stili */
+.sidebar-button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  color: white;
+  text-align: left;
+}
+
+/* FarklÄ± buton renkleri */
+.sidebar-button.export {
+  background-color: #1e6031; /* MS Project YeÅŸili (YaklaÅŸÄ±k) */
+}
+.sidebar-button.export:hover {
+  background-color: #154222;
+}
+
+.sidebar-button.import {
+  background-color: #0078d4; /* Microsoft Mavisi */
+}
+.sidebar-button.import:hover {
+  background-color: #005a9e;
+}
+
+.sidebar-button.reset {
+  background-color: #dc3545; /* KÄ±rmÄ±zÄ± */
+}
+.sidebar-button.reset:hover {
+  background-color: #c82333;
+}
+
+/* Sol paneldeki sÃ¼rÃ¼kle-bÄ±rak dÃ¼ÄŸÃ¼mleri */
+.dndnode {
+  padding: 10px 15px;
+  margin-bottom: 10px;
+  border: 2px solid #007bff;
+  border-radius: 4px;
+  background: #ffffff;
+  cursor: grab;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.dndnode:active {
+  cursor: grabbing;
+}
+
+/* FarklÄ± node tipleri iÃ§in farklÄ± renkler */
+.dndnode.input {
+  border-color: #28a745; /* YeÅŸil */
+  color: #28a745;
+}
+
+.dndnode.output {
+  border-color: #dc3545; /* KÄ±rmÄ±zÄ± */
+  color: #dc3545;
+}
+
+/* Sprint 7: Ã–ncÃ¼l ve ArdÄ±l Listeleri Stili */
+.dependency-list {
+  list-style-type: none;
+  padding: 0.5rem;
+  margin: 0.25rem 0 0 0;
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  max-height: 150px; /* Listeler Ã§ok uzarsa scroll Ã§Ä±ksÄ±n */
+  overflow-y: auto;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.dependency-list li {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid #eee;
+  font-size: 0.9rem;
+}
+
+.dependency-list li:last-child {
+  border-bottom: none;
+}
+
+/* Liste boÅŸsa gÃ¶sterilecek mesaj */
+.dependency-list li.empty {
+  color: #888;
+  font-style: italic;
+  border-bottom: none;
+}
+
+/* EDGE STYLES
+  (Explicitly define default and selected states with high specificity)
+*/
+
+/* VARSAYILAN KENAR (OK) GÃ–VDESÄ° */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path {
+  stroke: #0078d4; /* VarsayÄ±lan Mavi */
+  stroke-width: 2px;
+}
+
+/* VARSAYILAN KENAR (OK) UCU */
+/* (JS'den kaldÄ±rÄ±lan 'markerEnd.color' yerine geÃ§er) */
+.node-editor-container .react-flow-wrapper .react-flow__marker-arrowhead path {
+  fill: #0078d4; /* VarsayÄ±lan Mavi */
+  stroke: none;
+}
+
+/* SEÃ‡Ä°LÄ° KENAR (OK) GÃ–VDESÄ° */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path.selected {
+  stroke: #ff8c00; /* SeÃ§ilince Turuncu */
+  stroke-width: 3.5px;
+  filter: drop-shadow(0 0 4px rgba(255, 140, 0, 0.8));
+}
+
+/* SEÃ‡Ä°LÄ° KENAR (OK) UCU */
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
+  fill: #ff8c00; /* SeÃ§ilince Turuncu */
+  stroke: none;
+}
+
+/* VARSAYILAN KENAR (OK) STÄ°LÄ° */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path {
+  stroke: #0078d4; /* Microsoft Mavisi */
+  stroke-width: 2px; /* VarsayÄ±lan kalÄ±nlÄ±k */
+}
+
+/* SEÃ‡Ä°LÄ° KENAR (OK) STÄ°LLERÄ° */
+
+/* SeÃ§ili kenarÄ±n (okun) ana Ã§izgisi */
+.node-editor-container .react-flow-wrapper .react-flow__edge-path.selected {
+  /* Not: Kenar rengi ve kalÄ±nlÄ±ÄŸÄ± 'onConnect' iÃ§inde 
+    (style: { stroke: '#0078d4', strokeWidth: 2 }) 
+    veya edge'in kendisinde tanÄ±mlanmÄ±ÅŸ olabilir.
+    Buradaki '' kullanÄ±mÄ±, bu inline stilleri ezmek 
+    iÃ§in gerekebilir, ancak Ã¶nce onsuz deneyelim.
+  */
+  stroke: #00d46a; /* Microsoft Mavisi */
+  stroke-width: 3.5px; /* Ã‡izgiyi daha kalÄ±n yap */
+  /* DÃ¼ÄŸÃ¼mlerdeki box-shadow'a en yakÄ±n efekt olan drop-shadow'u kullanalÄ±m */
+  filter: drop-shadow(0 0 4px rgba(0, 120, 212, 0.8));
+}
+
+/* SeÃ§ili kenarÄ±n ok ucu */
+.node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
+  fill: #00d423; /* Ok ucunun dolgu rengini ana renkle eÅŸleÅŸtir */
+  stroke: none;
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\NodeEditor.tsx ---
+
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ReactFlow, Controls, Background, ConnectionMode, ReactFlowProvider } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+
+import Modal from './Modal';
+import ModelViewer from './ModelViewer';
+import CustomNode from './CustomNode';
+import GrupNode from './GrupNode';
+import useFlowState from '../hooks/useFlowState';
+import useNodeInspector from '../hooks/useNodeInspector';
+import { useFlowInteractions } from '../hooks/useFlowInteractions';
+import { useEditorActions } from '../hooks/useEditorActions';
+import NodeEditorHeader from './NodeEditorHeader';
+import Sidebar from './Sidebar';
+import InspectorPanel from './InspectorPanel';
+
+function NodeEditorContent() {
+  const navigate = useNavigate();
+  const { projectId } = useParams<{ projectId: string }>();
+
+  const {
+    nodes,
+    setNodes,
+    onNodesChange,
+    edges,
+    setEdges,
+    onEdgesChange,
+    reactFlowInstance,
+    setReactFlowInstance,
+    saveFlowToLocalStorage,
+  } = useFlowState(projectId!);
+
+  const {
+    selectedNode,
+    setSelectedNode,
+    predecessors,
+    successors,
+    updateNodeLabel,
+    updateNodeDepartment,
+    updateNodeCompletion,
+    updateNodeDuration,
+  } = useNodeInspector({ nodes, edges, setNodes });
+
+  const nodeTypes = useMemo(
+    () => ({ custom: CustomNode, input: CustomNode, output: CustomNode, default: CustomNode, grup: GrupNode }),
+    []
+  );
+
+  // Highlight children when a group node is selected
+  useEffect(() => {
+    if (selectedNode && (selectedNode as any).type === 'grup') {
+      const selectedGroupId = (selectedNode as any).id;
+      setNodes((nds: any) =>
+        (nds as any).map((n: any) => {
+          if ((n as any).parentId === selectedGroupId) {
+            return { ...n, className: 'parent-selected' };
+          }
+          return { ...n, className: '' };
+        })
+      );
+    } else {
+      setNodes((nds: any) =>
+        (nds as any).map((n: any) => ((n as any).className === 'parent-selected' ? { ...n, className: '' } : n))
+      );
+    }
+  }, [selectedNode, setNodes]);
+
+  const {
+    isViewerOpen,
+    setIsViewerOpen,
+    viewerNode,
+    setViewerNode,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onConnect,
+    onNodeClick,
+    onPaneClick,
+    onNodeDoubleClick,
+    onNodeDrag,
+    onNodeDragStop,
+    onNodesDelete,
+    onEdgesDelete,
+  } = useFlowInteractions({
+    nodes,
+    setNodes,
+    edges,
+    setEdges,
+    reactFlowInstance,
+    setSelectedNode,
+    saveFlowToLocalStorage,
+    nodeTypes,
+  });
+
+  // Helper: Convert day count to MS Project PT duration (8h per day)
+  const convertDaysToDuration = (days: number | undefined | null): string => {
+    const validDays = typeof days === 'number' && days > 0 ? days : 1;
+    const hours = validDays * 8;
+    return `PT${hours}H0M0S`;
+  };
+
+  const [projectName, setProjectName] = useState('Yükleniyor...');
+  useEffect(() => {
+    const projectListKey = 'montajui-projects';
+    const savedProjects = localStorage.getItem(projectListKey);
+    if (savedProjects) {
+      const projects = JSON.parse(savedProjects);
+      const currentProject = projects.find((p: any) => p.ProjeID == projectId);
+      if (currentProject) {
+        setProjectName(currentProject.ProjeAdi);
+      } else {
+        setProjectName('Bilinmeyen Proje');
+      }
+    }
+  }, [projectId]);
+
+  const [csvData, setCsvData] = useState<any[]>([]);
+  const [csvHeaders, setCsvHeaders] = useState<any[]>([]);
+  const csvLinkRef = useRef<any>(null);
+  const reactFlowWrapper = useRef<HTMLDivElement | null>(null);
+  const ebomInputRef = useRef<HTMLInputElement | null>(null);
+  const projectInputRef = useRef<HTMLInputElement | null>(null);
+
+  const { handleImportFromMSProject, handleUploadEBOM, handleUpload3DModel } = useEditorActions({
+    reactFlowInstance,
+    projectId: projectId!,
+  });
+
+  // Task 1: Dynamic XML Project Header
+  const handleExportToMSProject = () => {
+    const projName = projectName || 'MontajUI Projesi';
+
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    const projectDateTime = `${year}-${month}-${day}T08:00:00`;
+
+    // Master Resource (Department) List
+    const resources = [
+      'Mekanik',
+      'Elektrik',
+      'Akışkan',
+      // Add more default resources here if needed
+    ];
+
+    const xmlHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+	<SaveVersion>14</SaveVersion>
+	<Name>${projName}.xml</Name>
+	<Title>${projName}</Title>
+	<CreationDate>${projectDateTime}</CreationDate>
+	<ScheduleFromStart>1</ScheduleFromStart>
+	<StartDate>${projectDateTime}</StartDate>
+	<FinishDate>${projectDateTime}</FinishDate>
+	<CriticalSlackLimit>0</CriticalSlackLimit>
+	<CalendarUID>1</CalendarUID>
+	<DefaultStartTime>08:00:00</DefaultStartTime>
+	<DefaultFinishTime>17:00:00</DefaultFinishTime>
+	<MinutesPerDay>480</MinutesPerDay>
+	<MinutesPerWeek>2400</MinutesPerWeek>
+	<DaysPerMonth>20</DaysPerMonth>
+	<DefaultTaskType>0</DefaultTaskType>
+	<DefaultFixedCostAccrual>3</DefaultFixedCostAccrual>
+	<DefaultStandardRate>0</DefaultStandardRate>
+	<DefaultOvertimeRate>0</DefaultOvertimeRate>
+	<DurationFormat>7</DurationFormat>
+	<WorkFormat>2</WorkFormat>
+	<HonorConstraints>0</HonorConstraints>
+	<InsertedProjectsLikeSummary>1</InsertedProjectsLikeSummary>
+	<MultipleCriticalPaths>0</MultipleCriticalPaths>
+	<NewTasksEffortDriven>0</NewTasksEffortDriven>
+	<NewTasksEstimated>1</NewTasksEstimated>
+	<SplitsInProgressTasks>1</SplitsInProgressTasks>
+	<SpreadActualCost>0</SpreadActualCost>
+	<SpreadPercentComplete>0</SpreadPercentComplete>
+	<TaskUpdatesResource>1</TaskUpdatesResource>
+	<FiscalYearStart>0</FiscalYearStart>
+	<WeekStartDay>1</WeekStartDay>
+	<MoveCompletedEndsBack>0</MoveCompletedEndsBack>
+	<MoveRemainingStartsBack>0</MoveRemainingStartsBack>
+	<MoveRemainingStartsForward>0</MoveRemainingStartsForward>
+	<MoveCompletedEndsForward>0</MoveCompletedEndsForward>
+	<BaselineForEarnedValue>0</BaselineForEarnedValue>
+	<AutoAddNewResourcesAndTasks>1</AutoAddNewResourcesAndTasks>
+	<CurrentDate>${projectDateTime}</CurrentDate>
+	<MicrosoftProjectServerURL>1</MicrosoftProjectServerURL>
+	<Autolink>0</Autolink>
+	<NewTaskStartDate>0</NewTaskStartDate>
+	<NewTasksAreManual>1</NewTasksAreManual>
+	<DefaultTaskEVMethod>0</DefaultTaskEVMethod>
+	<ProjectExternallyEdited>0</ProjectExternallyEdited>
+	<ExtendedCreationDate>1984-01-01T00:00:00</ExtendedCreationDate>
+	<ActualsInSync>0</ActualsInSync>
+	<RemoveFileProperties>0</RemoveFileProperties>
+	<AdminProject>0</AdminProject>
+	<UpdateManuallyScheduledTasksWhenEditingLinks>1</UpdateManuallyScheduledTasksWhenEditingLinks>
+	<KeepTaskOnNearestWorkingTimeWhenMadeAutoScheduled>0</KeepTaskOnNearestWorkingTimeWhenMadeAutoScheduled>
+	<OutlineCodes/>
+	<WBSMasks/>
+	<ExtendedAttributes/>
+`;
+
+    let xmlString = xmlHeader; // Start with the header
+
+    // Generate Dynamic Resource Calendars (UID 3+)
+    let resourceCalendarsXml = "";
+    const baseCalendarUID = 3; // Start from 3 as requested
+
+    resources.forEach((resourceName, index) => {
+      const resourceCalendarUID = baseCalendarUID + index;
+      resourceCalendarsXml += `
+\t\t<Calendar>
+\t\t\t<UID>${resourceCalendarUID}</UID>
+\t\t\t<Name>${resourceName}</Name>
+\t\t\t<IsBaseCalendar>0</IsBaseCalendar>
+\t\t\t<IsBaselineCalendar>0</IsBaselineCalendar>
+\t\t\t<BaseCalendarUID>1</BaseCalendarUID>
+\t\t</Calendar>
+      `;
+    });
+
+    // Append Calendars section
+    xmlString += `
+\t<Calendars>
+${resourceCalendarsXml}
+\t</Calendars>
+    `;
+
+    // --- MAPPINGS ---
+    // Map resource names to UIDs and calendar UIDs
+    const resourceDataMap = new Map<string, { resourceUID: number; calendarUID: number }>();
+    const baseResourceUID = 1; // Standard practice
+
+    resources.forEach((name, index) => {
+      resourceDataMap.set(name, {
+        resourceUID: baseResourceUID + index,
+        calendarUID: baseCalendarUID + index,
+      });
+    });
+
+    // Build Resources section
+    let resourcesXml = `\n\t<Resources>\n`;
+    resources.forEach((resourceName) => {
+      const resourceInfo = resourceDataMap.get(resourceName);
+      if (!resourceInfo) return;
+      const resourceUID = resourceInfo.resourceUID;
+      const resourceID = resourceUID; // match UID
+      const calendarUID = resourceInfo.calendarUID;
+      const initials = resourceName.substring(0, 1).toLowerCase();
+
+      resourcesXml += `
+\t\t<Resource>
+\t\t\t<UID>${resourceUID}</UID>
+\t\t\t<ID>${resourceID}</ID>
+\t\t\t<Name>${resourceName}</Name>
+\t\t\t<Type>1</Type>
+\t\t\t<IsNull>0</IsNull>
+\t\t\t<Initials>${initials}</Initials>
+\t\t\t<WorkGroup>0</WorkGroup>
+\t\t\t<MaxUnits>1.00</MaxUnits>
+\t\t\t<PeakUnits>1.00</PeakUnits>
+\t\t\t<OverAllocated>0</OverAllocated>
+\t\t\t<CanLevel>1</CanLevel>
+\t\t\t<AccrueAt>3</AccrueAt>
+\t\t\t<OvertimeWork>PT0H0M0S</OvertimeWork>
+\t\t\t<ActualWork>PT0H0M0S</ActualWork>
+\t\t\t<ActualOvertimeWork>PT0H0M0S</ActualOvertimeWork>
+\t\t\t<RemainingOvertimeWork>PT0H0M0S</RemainingOvertimeWork>
+\t\t\t<PercentWorkComplete>0</PercentWorkComplete>
+\t\t\t<StandardRate>0</StandardRate>
+\t\t\t<StandardRateFormat>4</StandardRateFormat>
+\t\t\t<Cost>0</Cost>
+\t\t\t<OvertimeRate>0</OvertimeRate>
+\t\t\t<OvertimeRateFormat>4</OvertimeRateFormat>
+\t\t\t<OvertimeCost>0</OvertimeCost>
+\t\t\t<CostPerUse>0</CostPerUse>
+\t\t\t<ActualCost>0</ActualCost>
+\t\t\t<ActualOvertimeCost>0</ActualOvertimeCost>
+\t\t\t<RemainingCost>0</RemainingCost>
+\t\t\t<RemainingOvertimeCost>0</RemainingOvertimeCost>
+\t\t\t<WorkVariance>0.00</WorkVariance>
+\t\t\t<CostVariance>0</CostVariance>
+\t\t\t<SV>0.00</SV>
+\t\t\t<CV>0.00</CV>
+\t\t\t<ACWP>0.00</ACWP>
+\t\t\t<CalendarUID>${calendarUID}</CalendarUID>
+\t\t\t<BCWS>0.00</BCWS>
+\t\t\t<BCWP>0.00</BCWP>
+\t\t\t<IsGeneric>0</IsGeneric>
+\t\t\t<IsInactive>0</IsInactive>
+\t\t\t<IsEnterprise>0</IsEnterprise>
+\t\t\t<BookingType>0</BookingType>
+\t\t\t<CreationDate>${projectDateTime}</CreationDate>
+\t\t\t<IsCostResource>0</IsCostResource>
+\t\t\t<IsBudget>0</IsBudget>
+\t\t</Resource>
+      `;
+    });
+    resourcesXml += `\t</Resources>\n`;
+
+    // Append Resources section before Tasks
+    xmlString += resourcesXml;
+
+    // ===== Tasks generation =====
+    // Map string node IDs to unique integer UIDs starting from 101
+    const nodeUidMap = new Map<string, number>();
+    const baseTaskUID = 101;
+    nodes.forEach((node, index) => {
+      nodeUidMap.set((node as any).id, baseTaskUID + index);
+    });
+
+    let tasksXml = "<Tasks>\n";
+
+    nodes.forEach((node: any, index: number) => {
+      const taskUID = nodeUidMap.get(node.id) ?? baseTaskUID + index;
+      const taskID = index + 1;
+      const taskName = (node?.data?.label as string) || 'İsimsiz Görev';
+      const durationString = convertDaysToDuration(node?.data?.duration);
+
+      // Predecessors: edges targeting this node
+      let predecessorsXml = '';
+      const incomingEdges = edges.filter((edge: any) => edge.target === node.id);
+      incomingEdges.forEach((edge: any) => {
+        const predecessorNodeUID = nodeUidMap.get(edge.source);
+        if (predecessorNodeUID) {
+          predecessorsXml += `
+\t\t\t<PredecessorLink>
+\t\t\t\t<PredecessorUID>${predecessorNodeUID}</PredecessorUID>
+\t\t\t\t<Type>1</Type>
+\t\t\t\t<CrossProject>0</CrossProject>
+\t\t\t\t<LinkLag>0</LinkLag>
+\t\t\t\t<LagFormat>7</LagFormat>
+\t\t\t</PredecessorLink>`;
+        }
+      });
+
+      tasksXml += `
+\t\t<Task>
+\t\t\t<UID>${taskUID}</UID>
+\t\t\t<ID>${taskID}</ID>
+\t\t\t<Name>${taskName}</Name>
+\t\t\t<Active>1</Active>
+\t\t\t<Manual>0</Manual>
+\t\t\t<Type>0</Type>
+\t\t\t<IsNull>0</IsNull>
+\t\t\t<CreateDate>${projectDateTime}</CreateDate>
+\t\t\t<OutlineNumber>${taskID}</OutlineNumber>
+\t\t\t<OutlineLevel>1</OutlineLevel>
+\t\t\t<Priority>500</Priority>
+\t\t\t<Start>${projectDateTime}</Start>
+\t\t\t<Finish>${projectDateTime}</Finish>
+\t\t\t<Duration>${durationString}</Duration>
+\t\t\t<DurationFormat>7</DurationFormat>
+\t\t\t<Work>${durationString}</Work>
+\t\t\t<ResumeValid>0</ResumeValid>
+\t\t\t<EffortDriven>0</EffortDriven>
+\t\t\t<Recurring>0</Recurring>
+\t\t\t<OverAllocated>0</OverAllocated>
+\t\t\t<Estimated>0</Estimated>
+\t\t\t<Milestone>0</Milestone>
+\t\t\t<Summary>0</Summary>
+\t\t\t<DisplayAsSummary>0</DisplayAsSummary>
+\t\t\t<Critical>1</Critical>
+\t\t\t<IsSubproject>0</IsSubproject>
+\t\t\t<IsSubprojectReadOnly>0</IsSubprojectReadOnly>
+\t\t\t<ExternalTask>0</ExternalTask>
+\t\t\t<FreeSlack>0</FreeSlack>
+\t\t\t<TotalSlack>0</TotalSlack>
+\t\t\t<StartSlack>0</StartSlack>
+\t\t\t<FinishSlack>0</FinishSlack>
+\t\t\t<FixedCost>0</FixedCost>
+\t\t\t<FixedCostAccrual>3</FixedCostAccrual>
+\t\t\t<PercentComplete>0</PercentComplete>
+\t\t\t<PercentWorkComplete>0</PercentWorkComplete>
+\t\t\t<ActualDuration>PT0H0M0S</ActualDuration>
+\t\t\t<ActualCost>0</ActualCost>
+\t\t\t<ActualOvertimeCost>0</ActualOvertimeCost>
+\t\t\t<ActualWork>PT0H0M0S</ActualWork>
+\t\t\t<ActualOvertimeWork>PT0H0M0S</ActualOvertimeWork>
+\t\t\t<RegularWork>${durationString}</RegularWork>
+\t\t\t<RemainingDuration>${durationString}</RemainingDuration>
+\t\t\t<RemainingCost>0</RemainingCost>
+\t\t\t<RemainingWork>${durationString}</RemainingWork>
+\t\t\t<RemainingOvertimeCost>0</RemainingOvertimeCost>
+\t\t\t<RemainingOvertimeWork>PT0H0M0S</RemainingOvertimeWork>
+\t\t\t<ACWP>0.00</ACWP>
+\t\t\t<CV>0.00</CV>
+\t\t\t<ConstraintType>0</ConstraintType>
+\t\t\t<CalendarUID>-1</CalendarUID>
+\t\t\t<LevelAssignments>1</LevelAssignments>
+\t\t\t<LevelingCanSplit>1</LevelingCanSplit>
+\t\t\t<LevelingDelay>0</LevelingDelay>
+\t\t\t<LevelingDelayFormat>8</LevelingDelayFormat>
+\t\t\t<IgnoreResourceCalendar>0</IgnoreResourceCalendar>
+\t\t\t<HideBar>0</HideBar>
+\t\t\t<Rollup>0</Rollup>
+\t\t\t<BCWS>0.00</BCWS>
+\t\t\t<BCWP>0.00</BCWP>
+\t\t\t<PhysicalPercentComplete>0</PhysicalPercentComplete>
+\t\t\t<EarnedValueMethod>0</EarnedValueMethod>
+${predecessorsXml}
+\t\t\t<IsPublished>1</IsPublished>
+\t\t\t<CommitmentType>0</CommitmentType>
+\t\t</Task>`;
+    });
+
+    tasksXml += "\t</Tasks>\n";
+
+    // Append tasks to the main XML
+    xmlString += tasksXml;
+
+    // ===== Assignments generation =====
+    let assignmentsXml = `\n\t<Assignments>\n`;
+    let assignmentUIDCounter = 5001;
+
+    nodes.forEach((node: any) => {
+      const department = node?.data?.department as string | undefined;
+      const resourceInfo = department ? resourceDataMap.get(department) : undefined;
+      if (!resourceInfo) return;
+
+      const taskUID = nodeUidMap.get(node.id);
+      if (!taskUID) return;
+
+      const resourceUID = resourceInfo.resourceUID;
+      const durationString = convertDaysToDuration(node?.data?.duration);
+      const currentAssignmentUID = assignmentUIDCounter++;
+
+      assignmentsXml += `
+\t\t<Assignment>
+\t\t\t<UID>${currentAssignmentUID}</UID>
+\t\t\t<TaskUID>${taskUID}</TaskUID>
+\t\t\t<ResourceUID>${resourceUID}</ResourceUID>
+\t\t\t<PercentWorkComplete>0</PercentWorkComplete>
+\t\t\t<ActualCost>0</ActualCost>
+\t\t\t<ActualOvertimeCost>0</ActualOvertimeCost>
+\t\t\t<ActualOvertimeWork>PT0H0M0S</ActualOvertimeWork>
+\t\t\t<ActualWork>PT0H0M0S</ActualWork>
+\t\t\t<ACWP>0.00</ACWP>
+\t\t\t<Confirmed>0</Confirmed>
+\t\t\t<Cost>0</Cost>
+\t\t\t<CostRateTable>0</CostRateTable>
+\t\t\t<RateScale>0</RateScale>
+\t\t\t<CostVariance>0</CostVariance>
+\t\t\t<CV>0.00</CV>
+\t\t\t<Delay>0</Delay>
+\t\t\t<Finish>${projectDateTime}</Finish>
+\t\t\t<FinishVariance>0</FinishVariance>
+\t\t\t<WorkVariance>0.00</WorkVariance>
+\t\t\t<HasFixedRateUnits>1</HasFixedRateUnits>
+\t\t\t<FixedMaterial>0</FixedMaterial>
+\t\t\t<LevelingDelay>0</LevelingDelay>
+\t\t\t<LevelingDelayFormat>7</LevelingDelayFormat>
+\t\t\t<LinkedFields>0</LinkedFields>
+\t\t\t<Milestone>0</Milestone>
+\t\t\t<Overallocated>0</Overallocated>
+\t\t\t<OvertimeCost>0</OvertimeCost>
+\t\t\t<OvertimeWork>PT0H0M0S</OvertimeWork>
+\t\t\t<RegularWork>${durationString}</RegularWork>
+\t\t\t<RemainingCost>0</RemainingCost>
+\t\t\t<RemainingOvertimeCost>0</RemainingOvertimeCost>
+\t\t\t<RemainingOvertimeWork>PT0H0M0S</RemainingOvertimeWork>
+\t\t\t<RemainingWork>${durationString}</RemainingWork>
+\t\t\t<ResponsePending>0</ResponsePending>
+\t\t\t<Start>${projectDateTime}</Start>
+\t\t\t<StartVariance>0</StartVariance>
+\t\t\t<Units>1</Units>
+\t\t\t<UpdateNeeded>0</UpdateNeeded>
+\t\t\t<VAC>0.00</VAC>
+\t\t\t<Work>${durationString}</Work>
+\t\t\t<WorkContour>0</WorkContour>
+\t\t\t<BCWS>0.00</BCWS>
+\t\t\t<BCWP>0.00</BCWP>
+\t\t\t<BookingType>0</BookingType>
+\t\t\t<CreationDate>${projectDateTime}</CreationDate>
+\t\t\t<BudgetCost>0</BudgetCost>
+\t\t\t<BudgetWork>PT0H0M0S</BudgetWork>
+\t\t</Assignment>`;
+    });
+
+    assignmentsXml += "\t</Assignments>\n";
+
+    // Append Assignments and close project
+    xmlString += assignmentsXml;
+    xmlString += "</Project>";
+
+    // Download file
+    const blob = new Blob([xmlString], { type: 'application/xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const fileName = `${projName || 'MontajAkisi'}.xml`;
+    link.setAttribute('download', fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    console.log('XML Export initiated.');
+  };
+
+  return (
+    <div className="node-editor-layout node-editor-container">
+      <NodeEditorHeader projectName={projectName} onBackClick={() => navigate('/projects')} />
+      <div className="editor-container">
+        <Sidebar
+          projectId={projectId!}
+          onDragStart={onDragStart}
+          handleExportToMSProject={handleExportToMSProject}
+          handleImportFromMSProject={handleImportFromMSProject}
+          handleUploadEBOM={handleUploadEBOM}
+          handleUpload3DModel={handleUpload3DModel}
+          csvData={csvData}
+          csvHeaders={csvHeaders}
+          csvLinkRef={csvLinkRef}
+          ebomInputRef={ebomInputRef}
+          projectInputRef={projectInputRef}
+        />
+        <div
+          className="react-flow-wrapper"
+          ref={reactFlowWrapper}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+        >
+          <ReactFlow
+            className="react-flow-wrapper"
+            nodes={nodes as any}
+            edges={edges as any}
+            nodeTypes={nodeTypes}
+            connectionMode={ConnectionMode.Loose}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onInit={setReactFlowInstance as any}
+            fitView
+            onNodeClick={onNodeClick as any}
+            onPaneClick={onPaneClick}
+            onNodeDoubleClick={onNodeDoubleClick as any}
+            onNodeDrag={onNodeDrag as any}
+            onNodeDragStop={onNodeDragStop as any}
+            onNodesDelete={onNodesDelete as any}
+            onEdgesDelete={onEdgesDelete as any}
+          >
+            <Controls />
+            <Background />
+          </ReactFlow>
+        </div>
+        <InspectorPanel
+          selectedNode={selectedNode as any}
+          predecessors={predecessors as any}
+          successors={successors as any}
+          updateNodeLabel={updateNodeLabel}
+          updateNodeDepartment={updateNodeDepartment}
+          updateNodeCompletion={updateNodeCompletion}
+          updateNodeDuration={updateNodeDuration}
+        />
+      </div>
+      <Modal
+        isOpen={isViewerOpen}
+        onClose={() => setIsViewerOpen(false)}
+        title={`3D Görüntüleyici - ${viewerNode?.data?.label || ''}`}
+      >
+        <ModelViewer />
+      </Modal>
+    </div>
+  );
+}
+
+function NodeEditor() {
+  return (
+    <ReactFlowProvider>
+      <NodeEditorContent />
+    </ReactFlowProvider>
+  );
+}
+
+export default NodeEditor;
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\NodeEditorHeader.tsx ---
+
+import React from 'react';
+
+type Props = {
+  projectName: string;
+  onBackClick: () => void;
+};
+
+export default function NodeEditorHeader({ projectName, onBackClick }: Props) {
+  return (
+    <header className="app-header">
+      <h1>Montaj AkÄ±ÅŸ EditÃ¶rÃ¼ (Proje: {projectName})</h1>
+      <button className="logout-button" style={{ backgroundColor: '#6c757d' }} onClick={onBackClick}>
+        Proje Listesine DÃ¶n
+      </button>
+    </header>
+  );
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\ProjectList.css ---
+
+ .project-list-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid #eee;
+  padding-bottom: 1rem;
+}
+
+.app-header h1 {
+  color: #333;
+  margin: 0;
+}
+
+.logout-button {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.logout-button:hover {
+  background-color: #c82333;
+}
+
+.project-list-controls {
+  margin-bottom: 1.5rem;
+}
+
+.create-project-button {
+  background-color: #28a745;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.create-project-button:hover {
+  background-color: #218838;
+}
+
+.project-table {
+  width: 100%;
+  border-collapse: collapse;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.project-table th, .project-table td {
+  border: 1px solid #ddd;
+  padding: 1rem;
+  text-align: left;
+}
+
+.project-table th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+}
+
+.project-table tbody tr:nth-child(even) {
+  background-color: #fdfdfd;
+}
+
+.project-table tbody tr:hover {
+  background-color: #f1f1f1;
+}
+
+.action-button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-right: 5px;
+}
+.action-button:hover {
+  background-color: #0056b3;
+}
+
+.action-button.delete {
+  background-color: #dc3545;
+}
+.action-button.delete:hover {
+  background-color: #c82333;
+}
+
+.action-button.dashboard {
+  background-color: #28a745; /* YeÅŸil (Yeni proje butonuyla aynÄ±) */
+}
+.action-button.dashboard:hover {
+  background-color: #218838;
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\ProjectList.tsx ---
+
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+// 'useNavigate' kaldÄ±rÄ±ldÄ±
+import { useAuth } from '../context/AuthContext'; // YENÄ° Ä°MPORT
+
+// 'dummyProjects' ve 'projectListKey' sabitleri aynÄ± kalabilir...
+const dummyProjects = [
+  { ProjeID: 1, ProjeAdi: 'Proje Alpha', OlusturmaTarihi: '2025-10-01', Olusturan: 'MÃ¼hendislik' },
+  { ProjeID: 2, ProjeAdi: 'Proje Beta', OlusturmaTarihi: '2025-10-05', Olusturan: 'YÃ¶netim' },
+  { ProjeID: 3, ProjeAdi: 'Proje Gamma', OlusturmaTarihi: '2025-10-15', Olusturan: 'MÃ¼hendislik' },
+];
+const projectListKey = 'montajui-projects';
+
+type Project = { ProjeID: number; ProjeAdi: string; OlusturmaTarihi: string; Olusturan: string };
+function ProjectList() {
+  // YENÄ°: Context'ten 'user' (kullanÄ±cÄ± bilgisi) ve 'logout' (Ã§Ä±kÄ±ÅŸ fonksiyonu) al
+  const { user, logout } = useAuth();
+  // 'SIMULATED_CURRENT_USER' SABÄ°TÄ° SÄ°LÄ°NDÄ°.
+
+  // 'projects' state'i ve 'useEffect' (AdÄ±m 22'deki) aynÄ± kalabilir...
+  const [projects, setProjects] = useState<Project[]>(() => {
+    const savedProjects = localStorage.getItem(projectListKey);
+    if (savedProjects) {
+      let parsedProjects: Project[] = JSON.parse(savedProjects);
+      parsedProjects = parsedProjects.map(project => {
+        if (typeof (project as any).Olusturan === 'undefined') {
+          return { ...project, Olusturan: 'Bilinmiyor (Eski Veri)' } as Project;
+        }
+        return project as Project;
+      });
+      return parsedProjects;
+    }
+    return dummyProjects as Project[];
+  });
+  useEffect(() => {
+    localStorage.setItem(projectListKey, JSON.stringify(projects));
+  }, [projects]); 
+
+  // 'handleLogout' fonksiyonu SÄ°LÄ°NDÄ° (Context'teki 'logout' kullanÄ±lacak).
+  // Yeni Proje OluÅŸturma Fonksiyonu (GÃœNCELLENDÄ°)
+  const handleCreateProject = () => {
+    const projectName = window.prompt('Yeni projenin adÄ±nÄ± girin:');
+    if (projectName && user) { // KullanÄ±cÄ± giriÅŸ yapmÄ±ÅŸ mÄ± diye kontrol et
+      const newProject: Project = {
+        ProjeID: Date.now(), 
+        ProjeAdi: projectName,
+        OlusturmaTarihi: new Date().toISOString().split('T')[0],
+        // YENÄ°: 'SIMULATED_CURRENT_USER' yerine 'user.username'
+        Olusturan: user.username 
+      };
+      setProjects([...projects, newProject]);
+    }
+  };
+
+  // Proje Silme Fonksiyonu (DeÄŸiÅŸmedi)
+  const handleDeleteProject = (projectId: number) => {
+    if (window.confirm('Bu projeyi silmek istediÄŸinizden emin misiniz?')) {
+      const updatedProjects = projects.filter(p => p.ProjeID !== projectId);
+      setProjects(updatedProjects);
+    }
+  };
+
+  return (
+    <div className="project-list-container">
+      <header className="app-header">
+        <h1>Projeler</h1>
+        {/* YENÄ°: 'onClick' artÄ±k Context'teki 'logout' fonksiyonunu Ã§aÄŸÄ±rÄ±yor */}
+        <button className="logout-button" onClick={logout}>
+          Ã‡Ä±kÄ±ÅŸ Yap
+        </button>
+      </header>
+
+      <div className="project-list-controls">
+        <button 
+          className="create-project-button"
+          onClick={handleCreateProject}
+        >
+          Yeni Proje OluÅŸtur
+        </button>
+      </div>
+
+      <table className="project-table">
+        <thead>
+          <tr>
+            <th>Proje AdÄ±</th>
+            <th>OluÅŸturma Tarihi</th>
+            <th>OluÅŸturanÄ±n AdÄ±</th>
+            <th>Ä°ÅŸlemler</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map(project => (
+            <tr key={project.ProjeID}>
+              <td>{project.ProjeAdi}</td>
+              <td>{project.OlusturmaTarihi}</td>
+              <td>{project.Olusturan}</td>
+              <td>
+                <Link to={`/dashboard/${project.ProjeID}`}>
+                  <button className="action-button dashboard">Dashboard</button>
+                </Link>
+                <Link to={`/editor/${project.ProjeID}`}>
+                  <button className="action-button">EditÃ¶rde AÃ§</button>
+                </Link>
+                <button 
+                  className="action-button delete"
+                  onClick={() => handleDeleteProject(project.ProjeID)}
+                >
+                  Sil
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default ProjectList;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\components\Sidebar.tsx ---
+
+import React from 'react';
+import { CSVLink } from 'react-csv';
+
+type Props = {
+  projectId: string;
+  onDragStart: (event: React.DragEvent, nodeType: string, nodeLabel: string) => void;
+  handleExportToMSProject: () => void;
+  handleImportFromMSProject: () => void;
+  handleUploadEBOM: () => void;
+  handleUpload3DModel: () => void;
+  csvData: any[];
+  csvHeaders: any[];
+  csvLinkRef: React.RefObject<any>;
+  ebomInputRef: React.RefObject<HTMLInputElement>;
+  projectInputRef: React.RefObject<HTMLInputElement>;
+};
+
+export default function Sidebar({
+  projectId,
+  onDragStart,
+  handleExportToMSProject,
+  handleImportFromMSProject,
+  handleUploadEBOM,
+  handleUpload3DModel,
+  csvData,
+  csvHeaders,
+  csvLinkRef,
+  ebomInputRef,
+  projectInputRef,
+}: Props) {
+  return (
+    <aside className="sidebar">
+      <h3>DÃ¼ÄŸÃ¼m Tipleri</h3>
+      <p>Yeni bir dÃ¼ÄŸÃ¼m eklemek iÃ§in tuvale sÃ¼rÃ¼kleyin:</p>
+
+      <div
+        className="dndnode"
+        onDragStart={(event) => onDragStart(event as any, 'default', 'Montaj AdÄ±mÄ±')}
+        draggable
+      >
+        Montaj AdÄ±mÄ±
+      </div>
+
+      <div
+        className="dndnode"
+        style={{ borderColor: '#555', color: '#555', background: '#f0f0f0' }}
+        onDragStart={(event) => onDragStart(event as any, 'grup', 'Grup')}
+        draggable
+      >
+        Grup (Alt AkÄ±ÅŸ)
+      </div>
+
+      <h3 style={{ marginTop: '20px' }}>Entegrasyon</h3>
+      <button className="sidebar-button export" onClick={handleExportToMSProject}>
+        MS Project'e Aktar (XML)
+      </button>
+      <CSVLink
+        data={csvData}
+        headers={csvHeaders}
+        filename={`montajui_proje_${projectId}.csv`}
+        style={{ display: 'none' }}
+        ref={csvLinkRef}
+        target="_blank"
+      />
+      <button className="sidebar-button import" onClick={handleImportFromMSProject}>
+        MS Project'ten YÃ¼kle
+      </button>
+      <h3 style={{ marginTop: '20px' }}>Faz 2: Veri YÃ¼kleme</h3>
+      <button 
+        className="sidebar-button upload-ebom"
+        onClick={handleUploadEBOM}
+      >
+        EBOM YÃ¼kle (Excel)
+      </button>
+      <button 
+        className="sidebar-button upload-3d"
+        onClick={handleUpload3DModel}
+      >
+        3D Model YÃ¼kle
+      </button>
+
+      {/* Hidden inputs for future uploads if needed */}
+      <input type="file" ref={ebomInputRef} style={{ display: 'none' }} />
+      <input type="file" ref={projectInputRef} style={{ display: 'none' }} />
+    </aside>
+  );
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\context\AuthContext.tsx ---
+
+import React, { createContext, useState, useContext, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+// 1. Context tipi ve oluÅŸturulmasÄ±
+type User = { username: string } | null;
+type AuthContextValue = {
+  user: User;
+  login: (username: string) => void;
+  logout: () => void;
+};
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+// 2. Provider BileÅŸeni (TÃ¼m uygulamayÄ± saracak)
+// Bu bileÅŸen, kullanÄ±cÄ± bilgisini "saÄŸlar"
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<User>(null); // BaÅŸlangÄ±Ã§ta giriÅŸ yapÄ±lmamÄ±ÅŸ
+  const navigate = useNavigate();
+
+  // GiriÅŸ yapma fonksiyonu
+  const login = (username: string) => {
+    // KullanÄ±cÄ± adÄ±nÄ± bir obje olarak state'e kaydet
+    const userData = { username: username };
+    setUser(userData);
+
+    // localStorage'a da kaydedelim ki sayfa yenilenince unutulmasÄ±n (opsiyonel ama iyi)
+    localStorage.setItem('montajui-user', JSON.stringify(userData));
+    // GiriÅŸ yaptÄ±ktan sonra projelere yÃ¶nlendir
+    navigate('/projects');
+  };
+  // Ã‡Ä±kÄ±ÅŸ yapma fonksiyonu
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('montajui-user');
+    navigate('/'); // GiriÅŸ sayfasÄ±na yÃ¶nlendir
+  };
+
+  // Sayfa ilk yÃ¼klendiÄŸinde localStorage'Ä± kontrol et
+  // (Bu kÄ±sÄ±m sayfa yenilendiÄŸinde giriÅŸin kalmasÄ±nÄ± saÄŸlar)
+  useEffect(() => {
+    const storedUser = localStorage.getItem('montajui-user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+  // Bu bilgileri (user, login, logout) alt bileÅŸenlere saÄŸla
+  return (
+    <AuthContext.Provider value={{ user, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+// 3. Kolay kullanÄ±m iÃ§in bir hook
+// ArtÄ±k 'useAuth()' Ã§aÄŸÄ±rdÄ±ÄŸÄ±mÄ±zda context'e eriÅŸebileceÄŸiz
+export const useAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+};
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\hooks\useEditorActions.ts ---
+
+import { useCallback } from 'react';
+import type { ReactFlowInstance } from '@xyflow/react';
+
+type Params = {
+  reactFlowInstance: ReactFlowInstance | null;
+  projectId: string;
+};
+
+export function useEditorActions({ reactFlowInstance, projectId }: Params) {
+
+  const handleExportToMSProject = useCallback(() => {
+    // Placeholder: implement CSV generation and download via react-csv if needed
+    // You can use reactFlowInstance.toObject() to access nodes/edges
+    // and then build CSV rows+headers.
+    // Left intentionally minimal to match current implementation state.
+    console.info('handleExportToMSProject called for project', projectId);
+  }, [reactFlowInstance, projectId]);
+
+  const handleImportFromMSProject = useCallback(() => {
+    // Placeholder: open file input and parse CSV to nodes/edges
+    console.info('handleImportFromMSProject called for project', projectId);
+  }, [projectId]);
+
+  const handleUploadEBOM = useCallback(() => {
+    // Placeholder: open file input to load EBOM Excel
+    console.info('handleUploadEBOM called for project', projectId);
+  }, [projectId]);
+
+  const handleUpload3DModel = useCallback(() => {
+    // Placeholder: open file input to load 3D model
+    console.info('handleUpload3DModel called for project', projectId);
+  }, [projectId]);
+
+  return {
+    handleExportToMSProject,
+    handleImportFromMSProject,
+    handleUploadEBOM,
+    handleUpload3DModel,
+  } as const;
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\hooks\useFlowInteractions.ts ---
+
+import { useState, useCallback, useRef } from 'react';
+import {
+  addEdge,
+  getConnectedEdges,
+  useReactFlow,
+  MarkerType,
+} from '@xyflow/react';
+import type { Edge, Connection, ReactFlowInstance, NodeTypes } from '@xyflow/react';
+import type { AppNode, AppNodeData } from '../types/flow';
+import { v4 as uuidv4 } from 'uuid';
+
+type Params = {
+  nodes: AppNode[];
+  setNodes: React.Dispatch<React.SetStateAction<AppNode[]>>;
+  edges: Edge[];
+  setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
+  reactFlowInstance: ReactFlowInstance<AppNode, Edge> | null;
+  setSelectedNode: (node: AppNode | null) => void;
+  saveFlowToLocalStorage: () => void;
+  nodeTypes: NodeTypes | undefined;
+};
+
+const isPointInBox = (
+  point: { x: number; y: number },
+  box: { x: number; y: number; width: number; height: number }
+) => {
+  return (
+    point.x >= box.x &&
+    point.x <= box.x + box.width &&
+    point.y >= box.y &&
+    point.y <= box.y + box.height
+  );
+};
+
+export function useFlowInteractions({
+  nodes,
+  setNodes,
+  edges,
+  setEdges,
+  reactFlowInstance,
+  setSelectedNode,
+  saveFlowToLocalStorage,
+  nodeTypes,
+}: Params) {
+  const { getIntersectingNodes, screenToFlowPosition } = useReactFlow<AppNode, Edge>();
+  const overlappingNodeRef = useRef<AppNode | null>(null);
+
+  const [draggedNodeType, setDraggedNodeType] = useState<string | null>(null);
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [viewerNode, setViewerNode] = useState<AppNode | null>(null);
+
+  const onConnect = useCallback(
+    (params: Connection) => {
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...params,
+            type: 'smoothstep',
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color:'#0078d4',
+              width: 20,
+              height: 20,
+            },
+          },
+          eds
+        )
+      );
+    },
+    [setEdges]
+  );
+
+  const onDragStart = (event: React.DragEvent, nodeType: string, nodeLabel: string) => {
+    setDraggedNodeType(nodeType);
+    event.dataTransfer.setData('application/reactflow', nodeType);
+    event.dataTransfer.setData('application/label', nodeLabel);
+    event.dataTransfer.effectAllowed = 'move';
+  };
+
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  const onDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+
+      const type = event.dataTransfer.getData('application/reactflow');
+      const label = event.dataTransfer.getData('application/label');
+      if (!type) return;
+
+      const position = screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      });
+
+      let parentId: string | undefined = undefined;
+      let relativePosition = { ...position } as { x: number; y: number };
+
+      const groupNodes = nodes.filter((n: any) => n.type === 'grup');
+      const targetGroup = groupNodes.find((groupNode: any) =>
+        isPointInBox(position, {
+          x: groupNode.position.x,
+          y: groupNode.position.y,
+          width: (groupNode as any).measured?.width || 0,
+          height: (groupNode as any).measured?.height || 0,
+        })
+      );
+      if (targetGroup) {
+        parentId = targetGroup.id;
+        relativePosition = {
+          x: position.x - targetGroup.position.x,
+          y: position.y - targetGroup.position.y,
+        };
+      }
+
+      let newNodeData: AppNodeData;
+      let newNodeId: string;
+
+      if (type === 'grup') {
+        newNodeId = uuidv4();
+        newNodeData = {
+          label: label,
+        };
+        parentId = undefined;
+        relativePosition = position as any;
+      } else {
+        newNodeId = uuidv4();
+        newNodeData = {
+          label: label,
+          completion: 0,
+          department: 'Genel',
+          duration: 0,
+        };
+      }
+
+      const newNode: AppNode = {
+        id: newNodeId as any,
+        type: type as any,
+        position: relativePosition as any,
+        data: newNodeData as any,
+        parentId: parentId as any,
+        style: (type === 'grup') ? { width: 200, height: 150 } : undefined,
+      };
+      setNodes((nds) => nds.concat(newNode as any));
+    },
+    [screenToFlowPosition, setNodes, nodes]
+  );
+
+  const onNodeClick = useCallback((event: any, node: AppNode) => {
+    setSelectedNode(node);
+  }, [setSelectedNode]);
+
+  const onPaneClick = useCallback(() => {
+    setSelectedNode(null);
+  }, [setSelectedNode]);
+
+  const onNodeDoubleClick = useCallback((event: any, node: AppNode) => {
+    if (node?.type === 'grup') {
+      return;
+    }
+    setViewerNode(node);
+    setIsViewerOpen(true);
+  }, []);
+
+  const onNodeDrag: (event: React.MouseEvent, node: AppNode) => void = useCallback(
+    (event, dragNode) => {
+      const overlappingNode = getIntersectingNodes(dragNode)?.find((n) => n.id !== dragNode.id);
+      overlappingNodeRef.current = overlappingNode || null;
+    },
+    [getIntersectingNodes]
+  );
+
+  const onNodeDragStop: (event: React.MouseEvent, node: AppNode) => void = useCallback(
+    (event, dragNode) => {
+      if (dragNode.type === 'grup') {
+        return; // Groups cannot be parented
+      }
+
+      if (!reactFlowInstance) {
+        return;
+      }
+
+      // 1. Find intersection using the correct v12 hook signature
+      //    Pass the current nodes array to avoid stale closure issues
+      const intersectingNodes = getIntersectingNodes(dragNode, true, nodes);
+      
+      // Find the *first* valid group we are intersecting with
+      const nextParentNode = intersectingNodes.find(
+        (n) => n.type === 'grup' && n.id !== dragNode.id
+      );
+
+      const nextParentId = nextParentNode?.id;
+      const previousParentId = dragNode.parentId;
+
+      // 2. Do nothing if the parent hasn't changed
+      if (previousParentId === nextParentId) {
+        overlappingNodeRef.current = null;
+        return;
+      }
+
+      // 3. Get absolute positions from the INTERNAL nodes
+      const internalDragNode = reactFlowInstance.getInternalNode(dragNode.id);
+
+      const dragAbs = (internalDragNode as any)?.internals?.positionAbsolute;
+      if (!internalDragNode || !dragAbs) {
+        console.error("Could not find internal node or its absolute position.");
+        return; // Safety check
+      }
+
+      const dragNodeAbsPos = { ...dragAbs };
+
+      setNodes((nds) => {
+        return nds.map((n) => {
+          if (n.id !== dragNode.id) return n;
+
+          let newPosition: { x: number; y: number };
+
+          if (nextParentNode) {
+            // MOVING INTO A GROUP
+            const internalNextParent = reactFlowInstance.getInternalNode(nextParentNode.id);
+            const nextAbs = (internalNextParent as any)?.internals?.positionAbsolute;
+            
+            if (!internalNextParent || !nextAbs) {
+                 console.error("Could not find internal parent node.");
+                 return n; // Don't change anything if parent is invalid
+            }
+            
+            // New position is the node's absolute pos MINUS the parent's absolute pos
+            newPosition = {
+              x: dragNodeAbsPos.x - nextAbs.x,
+              y: dragNodeAbsPos.y - nextAbs.y,
+            };
+            
+          } else {
+            // MOVING OUT OF A GROUP
+            newPosition = dragNodeAbsPos;
+          }
+
+          return {
+            ...n,
+            parentId: nextParentId, 
+            position: newPosition,
+          };
+        });
+      });
+
+      overlappingNodeRef.current = null;
+      saveFlowToLocalStorage();
+    },
+    // Add 'nodes' to the dependencies to ensure fresh references
+    [reactFlowInstance, setNodes, getIntersectingNodes, saveFlowToLocalStorage, nodes]
+  );
+
+  const onNodesDelete = useCallback((nodesToDelete: AppNode[]) => {
+    const toDeleteIds = new Set<string>(nodesToDelete.map((n) => n.id));
+
+    // Cascade delete: include children of group nodes (and nested)
+    let added = true;
+    while (added) {
+      added = false;
+      for (const n of nodes) {
+        if (n.parentId && toDeleteIds.has(n.parentId)) {
+          if (!toDeleteIds.has(n.id)) {
+            toDeleteIds.add(n.id);
+            added = true;
+          }
+        }
+      }
+    }
+
+    setNodes((nds) => nds.filter((n) => !toDeleteIds.has(n.id)) as AppNode[]);
+    setEdges((eds) => eds.filter((e) => !toDeleteIds.has((e as any).source) && !toDeleteIds.has((e as any).target)));
+  }, [nodes, setNodes, setEdges]);
+
+  const onEdgesDelete = useCallback((edgesToDelete: Edge[]) => {
+    // Ensure edges are removed from state (React Flow usually does this)
+    const ids = new Set(edgesToDelete.map((e) => e.id));
+    setEdges((eds) => eds.filter((e) => !ids.has(e.id)));
+  }, [setEdges]);
+
+  return {
+    draggedNodeType,
+    setDraggedNodeType,
+    isViewerOpen,
+    setIsViewerOpen,
+    viewerNode,
+    setViewerNode,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onConnect,
+    onNodeClick,
+    onPaneClick,
+    onNodeDoubleClick,
+    onNodeDrag,
+    onNodeDragStop,
+    onNodesDelete,
+    onEdgesDelete,
+  } as const;
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\hooks\useFlowState.ts ---
+
+import { useState, useEffect, useCallback } from 'react';
+import {
+    useNodesState,
+    useEdgesState,
+    Edge,
+} from '@xyflow/react';
+import type { AppNode } from '../types/flow';
+
+const useFlowState = (projectId: string) => {
+    const flowKey = `montajui-flow-${projectId}`;
+
+    const getInitialState = (): { nodes: AppNode[], edges: Edge[] } => {
+        const flowState = localStorage.getItem(flowKey);
+        if (flowState) {
+            try {
+                const parsedState = JSON.parse(flowState);
+                return {
+                    nodes: parsedState.nodes || [],
+                    edges: parsedState.edges || [],
+                };
+            } catch (error) {
+                console.error("Error parsing flow state from localStorage:", error);
+                return { nodes: [], edges: [] };
+            }
+        }
+        return { nodes: [], edges: [] };
+    };
+
+    const initialState = getInitialState();
+
+    const [nodes, setNodes, onNodesChange] = useNodesState<AppNode>(initialState.nodes);
+    const [edges, setEdges, onEdgesChange] = useEdgesState(initialState.edges);
+    const [reactFlowInstance, setReactFlowInstance] = useState<any>(null);
+
+    const saveFlowToLocalStorage = useCallback(() => {
+        if (reactFlowInstance) {
+            const flow = reactFlowInstance.toObject();
+            localStorage.setItem(flowKey, JSON.stringify(flow));
+        }
+    }, [reactFlowInstance, flowKey]);
+
+    useEffect(() => {
+        saveFlowToLocalStorage();
+    }, [nodes, edges, saveFlowToLocalStorage]);
+
+    return {
+        nodes,
+        setNodes,
+        onNodesChange,
+        edges,
+        setEdges,
+        onEdgesChange,
+        reactFlowInstance,
+        setReactFlowInstance,
+        saveFlowToLocalStorage,
+    };
+};
+
+export default useFlowState;
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\hooks\useNodeInspector.ts ---
+
+
+import { useState, useMemo, useCallback } from 'react';
+import { Edge } from '@xyflow/react';
+import type { AppNode } from '../types/flow';
+
+const useNodeInspector = ({ nodes, edges, setNodes }: { nodes: AppNode[], edges: Edge[], setNodes: (nodes: AppNode[] | ((nodes: AppNode[]) => AppNode[])) => void }) => {
+    const [selectedNode, setSelectedNode] = useState<AppNode | null>(null);
+
+    const predecessors = useMemo(() => {
+        if (!selectedNode) return [];
+        return edges
+            .filter((edge) => edge.target === selectedNode.id)
+            .map((edge) => nodes.find((node) => node.id === edge.source))
+            .filter((node): node is AppNode => node !== undefined);
+    }, [selectedNode, nodes, edges]);
+
+    const successors = useMemo(() => {
+        if (!selectedNode) return [];
+        return edges
+            .filter((edge) => edge.source === selectedNode.id)
+            .map((edge) => nodes.find((node) => node.id === edge.target))
+            .filter((node): node is AppNode => node !== undefined);
+    }, [selectedNode, nodes, edges]);
+
+    const updateNodeLabel = useCallback((nodeId: string, label: string) => {
+        setNodes((nds) =>
+            nds.map((node) =>
+                node.id === nodeId ? { ...node, data: { ...node.data, label } } : node
+            )
+        );
+    }, [setNodes]);
+
+    const updateNodeDepartment = useCallback((nodeId: string, department: string) => {
+        setNodes((nds) =>
+            nds.map((node) =>
+                node.id === nodeId ? { ...node, data: { ...node.data, department } } : node
+            )
+        );
+    }, [setNodes]);
+
+    const updateNodeCompletion = useCallback((nodeId: string, completion: number) => {
+        setNodes((nds) =>
+            nds.map((node) =>
+                node.id === nodeId ? { ...node, data: { ...node.data, completion } } : node
+            )
+        );
+    }, [setNodes]);
+
+    const updateNodeDuration = useCallback((nodeId: string, duration: number) => {
+        setNodes((nds) =>
+            nds.map((node) =>
+                node.id === nodeId ? { ...node, data: { ...node.data, duration } } : node
+            )
+        );
+    }, [setNodes]);
+
+    return {
+        selectedNode,
+        setSelectedNode,
+        predecessors,
+        successors,
+        updateNodeLabel,
+        updateNodeDepartment,
+        updateNodeCompletion,
+        updateNodeDuration,
+    };
+};
+
+export default useNodeInspector;
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\types\flow.ts ---
+
+import type { Node } from '@xyflow/react';
+
+// App-wide node data shape used in React Flow
+export type AppNodeData = {
+  label: string;
+  completion?: number;
+  department?: string;
+  duration?: number | string;
+};
+
+// Convenience type for nodes with our data
+export type AppNode = Node<AppNodeData>;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\App.css ---
+
+.App {
+  text-align: center;
+}
+
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
+}
+
+.App-header {
+  background-color: #282c34;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * ResizeObserver DÃ¶ngÃ¼ HatasÄ± DÃ¼zeltmesi
+ * 'grup' tipine sahip React Flow dÃ¼ÄŸÃ¼m konteyneri iÃ§in overflow gÃ¶rÃ¼nÃ¼r yapÄ±lÄ±r.
+ * Bu, yeniden boyutlandÄ±rma sÄ±rasÄ±nda oluÅŸan taÅŸmalarÄ±n yeni bir resize tetiklemesini Ã¶nler.
+ */
+.react-flow__node.react-flow__node-grup {
+  /* Yeni strateji: tÃ¼m gÃ¶rsel chrome burada */
+  box-sizing: border-box !important;
+  border: 1px dashed #555 !important;
+  border-radius: 5px !important;
+  background: rgba(0, 120, 212, 0.05) !important;
+  overflow: visible !important;
+  min-width: 200px;
+  min-height: 150px;
+  padding: 0 !important;
+}
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\App.test.tsx ---
+
+import { describe, expect, test } from '@jest/globals';
+describe('smoke', () => {
+  test('true is true', () => {
+    expect(true).toBe(true);
+  });
+});
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\App.tsx ---
+
+import React from 'react';
+// YENÄ°: 'BrowserRouter as Router' import'unu KALIYORUZ
+import { Routes, Route } from 'react-router-dom';
+import './App.css';
+
+// BileÅŸenleri (Component) import edelim
+import Login from './components/Login';
+import ProjectList from './components/ProjectList';
+import NodeEditor from './components/NodeEditor';
+import Dashboard from './components/Dashboard'; 
+
+// Stil dosyalarÄ±nÄ± import edelim
+import './components/Login.css';
+import './components/ProjectList.css'; 
+import './components/NodeEditor.css';
+import './components/Dashboard.css'; 
+import './components/Modal.css';
+function App() {
+  return (
+    // <Router> SARGISINI BURADAN KALDIRDIK
+    <div className="App">
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route path="/projects" element={<ProjectList />} />
+        <Route path="/editor/:projectId" element={<NodeEditor />} /> 
+        <Route path="/dashboard/:projectId" element={<Dashboard />} /> 
+      </Routes>
+    </div>
+    // </Router> SARGISINI BURADAN KALDIRDIK
+  );
+}
+
+export default App;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\index.css ---
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\index.tsx ---
+
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import './index.css';
+import App from './App';
+import { BrowserRouter } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+
+const container = document.getElementById('root') as HTMLElement;
+const root = ReactDOM.createRoot(container);
+root.render(
+  // <React.StrictMode> SARGISINI BURADAN KALDIRDIK
+  <BrowserRouter>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  </BrowserRouter>
+  // </React.StrictMode> SARGISINI BURADAN KALDIRDIK
+);
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\react-app-env.d.ts ---
+
+/// <reference types="react-scripts" />
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\reportWebVitals.ts ---
+
+import type { ReportHandler } from 'web-vitals';
+const reportWebVitals = (onPerfEntry?: ReportHandler) => {
+  if (onPerfEntry && typeof onPerfEntry === 'function') {
+    import('web-vitals').then(({ getCLS, getFID, getFCP, getLCP, getTTFB }) => {
+      getCLS(onPerfEntry);
+      getFID(onPerfEntry);
+      getFCP(onPerfEntry);
+      getLCP(onPerfEntry);
+      getTTFB(onPerfEntry);
+    });
+  }
+};
+
+export default reportWebVitals;
+
+
+--- C:\Users\tvural.REPKON\Desktop\MontajUI\montajui-frontend\src\setupTests.ts ---
+
+// jest-dom adds custom jest matchers for asserting on DOM nodes.
+// allows you to do things like:
+// expect(element).toHaveTextContent(/react/i)
+// learn more: https://github.com/testing-library/jest-dom
+import '@testing-library/jest-dom';
+
+
+Bunlar bizim frontend tarafındaki kodlardır.

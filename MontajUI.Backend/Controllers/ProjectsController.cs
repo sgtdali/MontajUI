@@ -65,7 +65,37 @@ namespace MontajUI.Backend.Controllers
 
             return project;
         }
+        // *** YENİ EKLENEN METOT ***
+        // DELETE: api/projects/5
+        // ProjectList.tsx'in "Sil" butonu için
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteProject(int id)
+        {
+            var project = await _context.Projects.FindAsync(id);
+            if (project == null)
+            {
+                // Proje bulunamazsa 404 Not Found dön
+                return NotFound();
+            }
+
+            // --- İLİŞKİLİ VERİLERİ SİLME (ÖNEMLİ) ---
+            // Bu projeye ait tüm Node'ları ve Edge'leri de silmemiz gerekiyor
+            // Yoksa veritabanı "foreign key constraint" hatası verir.
+            var relatedNodes = await _context.Nodes.Where(n => n.ProjeID == id).ToListAsync();
+            _context.Nodes.RemoveRange(relatedNodes);
+
+            var relatedEdges = await _context.Edges.Where(e => e.ProjeID == id).ToListAsync();
+            _context.Edges.RemoveRange(relatedEdges);
+            // --- İlişkili veri silme sonu ---
+
+            _context.Projects.Remove(project);
+            await _context.SaveChangesAsync();
+
+            // Başarılı silme (204 No Content)
+            return NoContent();
+        }
     }
+    
 
     // POST isteği için basit bir DTO (Data Transfer Object)
     public class ProjectCreateRequest

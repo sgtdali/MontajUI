@@ -1,121 +1,59 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
-import { API_BASE_URL } from '../apiConfig';
-import { jwtDecode } from 'jwt-decode';
-
-interface DecodedToken {
-  nameid: string;
-  sub: string;
-  'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': string;
-  exp: number;
-}
-
-interface User {
-  kullaniciAdi: string;
-  userID: number;
-  rol: string;
-}
-
-interface AuthContextType {
-  user: User | null;
-  login: (kullaniciAdi: string, sifre: string) => Promise<void>;
+import React, { createContext, useState, useContext, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+// 1. Context tipi ve oluşturulması
+type User = { username: string } | null;
+type AuthContextValue = {
+  user: User;
+  login: (username: string) => void;
   logout: () => void;
-  register: (kullaniciAdi: string, sifre: string) => Promise<void>;
-}
+};
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// 2. Provider Bileşeni (Tüm uygulamayı saracak)
+// Bu bileşen, kullanıcı bilgisini "sağlar"
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<User>(null); // Başlangıçta giriş yapılmamış
+  const navigate = useNavigate();
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  // Giriş yapma fonksiyonu
+  const login = (username: string) => {
+    // Kullanıcı adını bir obje olarak state'e kaydet
+    const userData = { username: username };
+    setUser(userData);
 
-  useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      return;
-    }
-
-    try {
-      const decoded = jwtDecode<DecodedToken>(token);
-      const isExpired = decoded.exp * 1000 <= Date.now();
-      if (isExpired) {
-        logout();
-        return;
-      }
-
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      const userRole = decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
-      const userId = Number.parseInt(decoded.nameid, 10);
-
-      setUser({
-        kullaniciAdi: decoded.sub,
-        userID: userId,
-        rol: userRole
-      });
-    } catch (error) {
-      console.error('Token decode hatası:', error);
-      logout();
-    }
-  }, []);
-
-  const login = async (kullaniciAdi: string, sifre: string) => {
-    try {
-      const response = await axios.post(`${API_BASE_URL}/api/auth/login`, {
-        kullaniciAdi,
-        sifre
-      });
-
-      const { token } = response.data;
-      localStorage.setItem('authToken', token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-      const decoded = jwtDecode<DecodedToken>(token);
-      const userRole = decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
-      const userId = Number.parseInt(decoded.nameid, 10);
-
-      setUser({
-        kullaniciAdi: decoded.sub,
-        userID: userId,
-        rol: userRole
-      });
-    } catch (error) {
-      console.error('Giriş hatası:', error);
-      throw new Error('Geçersiz kullanıcı adı veya şifre.');
-    }
+    // localStorage'a da kaydedelim ki sayfa yenilenince unutulmasın (opsiyonel ama iyi)
+    localStorage.setItem('montajui-user', JSON.stringify(userData));
+    // Giriş yaptıktan sonra projelere yönlendir
+    navigate('/projects');
   };
-
-  const register = async (kullaniciAdi: string, sifre: string) => {
-    try {
-      await axios.post(`${API_BASE_URL}/api/auth/register`, {
-        kullaniciAdi,
-        sifre
-      });
-
-      console.log('Yeni kullanıcı başarıyla oluşturuldu.');
-      alert('Yeni kullanıcı oluşturuldu!');
-    } catch (error) {
-      console.error('Kayıt hatası:', error);
-      throw new Error('Kullanıcı adı zaten alınmış veya yetkiniz yok.');
-    }
-  };
-
+  // Çıkış yapma fonksiyonu
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('authToken');
-    delete axios.defaults.headers.common['Authorization'];
+    localStorage.removeItem('montajui-user');
+    navigate('/'); // Giriş sayfasına yönlendir
   };
 
+  // Sayfa ilk yüklendiğinde localStorage'ı kontrol et
+  // (Bu kısım sayfa yenilendiğinde girişin kalmasını sağlar)
+  useEffect(() => {
+    const storedUser = localStorage.getItem('montajui-user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+  // Bu bilgileri (user, login, logout) alt bileşenlere sağla
   return (
-    <AuthContext.Provider value={{ user, login, logout, register }}>
+    <AuthContext.Provider value={{ user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
+// 3. Kolay kullanım için bir hook
+// Artık 'useAuth()' çağırdığımızda context'e erişebileceğiz
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
 };
+
