@@ -1,4 +1,4 @@
-﻿// src/components/NodeEditor.tsx
+﻿﻿// src/components/NodeEditor.tsx
 import React, { useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ReactFlow, Background, Controls, MiniMap, ReactFlowProvider } from "@xyflow/react";
