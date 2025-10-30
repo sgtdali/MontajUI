@@ -4,3 +4,12 @@ GET {{MontajUI.Backend_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+### YENİ KULLANICI (ADMIN) OLUŞTURMA
+# @name registerAdmin
+POST {{MontajUI.Backend_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "kullaniciAdi": "admin",
+  "sifre": "admin"
+}
