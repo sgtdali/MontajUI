@@ -2,36 +2,31 @@ import type { Node, Edge } from '@xyflow/react';
 
 // === FRONTEND TYPES (React Flow) ===
 
-// App-wide node data shape used in React Flow
-// Bu, sizin 'stabil' versiyondaki orijinal tanımınızdı.
 export type AppNodeData = {
   label: string;
   completion?: number;
   department?: string;
   duration?: number | string;
+  parentNodeId?: string | null;
 };
 
-// React Flow için Node tipi (Frontend)
 export type AppNode = Node<AppNodeData, 'custom' | 'grup' | 'input' | 'output' | 'default'>;
 
-// React Flow için Edge tipi (Frontend)
 export type AppEdge = Edge;
 
 // === BACKEND TYPES (Veritabanı Modelleri) ===
-// Bunlar FlowController.cs'deki Node.cs ve Edge.cs ile eşleşir
 
-// Backend'den gelen Node modeline karşılık gelen tip
 export interface BackendNode {
   nodeID: string;
   projeID: number;
-  tip: string; // 'custom', 'grup', 'input', 'output', 'default'
-  nodeAdi: string; // React Flow 'label' ile eşleşecek
+  tip: string;
+  nodeAdi: string;
   x_Pozisyonu: number;
   y_Pozisyonu: number;
-  dataJson: string; // AppNodeData'nın (duration, completion vb.) JSON string hali
+  parentNodeId: string | null;
+  dataJson: string;
 }
 
-// Backend'den gelen Edge modeline karşılık gelen tip
 export interface BackendEdge {
   edgeID: string;
   projeID: number;
@@ -39,66 +34,63 @@ export interface BackendEdge {
   hedefNodeID: string;
 }
 
-// Backend API'sinden (GetFlow) dönen tüm verinin şekli
 export interface FlowDataResponse {
   nodes: BackendNode[];
   edges: BackendEdge[];
 }
 
-// Backend API'sine (SaveFlow) gönderilecek verinin şekli
 export interface FlowDataPayload {
   nodes: BackendNode[];
   edges: BackendEdge[];
 }
 
+// === TÜR DÖNÜŞÜM FONKSİYONLARI ===
 
-// === TİP DÖNÜŞÜM FONKSİYONLARI ===
-
-/**
- * Backend'den gelen Node modelini React Flow'un anlayacağı AppNode modeline çevirir.
- */
 export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
   let nodeData: AppNodeData;
+
   try {
-    // DataJson'ı parse et, eğer boşsa veya hatalıysa varsayılan bir obje kullan
     nodeData = beNode.dataJson ? JSON.parse(beNode.dataJson) : { label: beNode.nodeAdi };
   } catch (error) {
     console.warn(`Node ${beNode.nodeID} için DataJson parse edilemedi:`, beNode.dataJson, error);
     nodeData = { label: beNode.nodeAdi };
   }
 
-  // Backend'in nodeAdi'sini her zaman data.label'a eşitle
   nodeData.label = beNode.nodeAdi;
+  nodeData.parentNodeId = beNode.parentNodeId ?? null;
 
-  return {
+  const mappedNode = {
     id: beNode.nodeID,
-    type: beNode.tip || 'custom', // Tip boşsa varsayılan 'custom'
+    type: beNode.tip || 'custom',
     position: { x: beNode.x_Pozisyonu, y: beNode.y_Pozisyonu },
+    parentNode: beNode.parentNodeId ?? undefined,
     data: nodeData,
-  };
+  } as AppNode;
+
+  (mappedNode as any).parentId = beNode.parentNodeId ?? undefined;
+
+  return mappedNode;
 };
 
-/**
- * React Flow'daki AppNode modelini Backend'e gönderilecek BackendNode modeline çevirir.
- */
 export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): BackendNode => {
-  // data içindeki 'label'ı ayır, geri kalanını JSON'a çevir
-  const { label, ...restData } = feNode.data;
-  
+  const { label, parentNodeId: dataParentNodeId, ...restData } = feNode.data;
+  const parentNodeId =
+    (feNode as any).parentId !== undefined
+      ? (feNode as any).parentId
+      : dataParentNodeId ?? null;
+
   return {
     nodeID: feNode.id,
-    projeID: projeID,
+    projeID,
     tip: feNode.type || 'custom',
-    nodeAdi: label, // Ana node adı olarak data.label'ı kullan
+    nodeAdi: label,
     x_Pozisyonu: feNode.position.x,
     y_Pozisyonu: feNode.position.y,
-    dataJson: JSON.stringify(restData), // Kalan datayı (duration, completion vb.) JSON string olarak kaydet
+    parentNodeId,
+    dataJson: JSON.stringify(restData),
   };
 };
 
-/**
- * Backend'den gelen Edge modelini React Flow'un anlayacağı AppEdge modeline çevirir.
- */
 export const mapBackendEdgeToFrontend = (beEdge: BackendEdge): AppEdge => {
   return {
     id: beEdge.edgeID,
@@ -107,13 +99,10 @@ export const mapBackendEdgeToFrontend = (beEdge: BackendEdge): AppEdge => {
   };
 };
 
-/**
- * React Flow'daki AppEdge modelini Backend'e gönderilecek BackendEdge modeline çevirir.
- */
 export const mapFrontendEdgeToBackend = (feEdge: AppEdge, projeID: number): BackendEdge => {
   return {
     edgeID: feEdge.id,
-    projeID: projeID,
+    projeID,
     kaynakNodeID: feEdge.source,
     hedefNodeID: feEdge.target,
   };

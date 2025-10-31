@@ -1,33 +1,69 @@
-import React from 'react';
+import React from "react";
+import type { BreadcrumbItem } from "../hooks/useFlowState";
 
-type Props = {
+type NodeEditorHeaderProps = {
   projectName: string;
   onBackClick: () => void;
-  onSaveClick: () => void; // YENİ: Kaydetme fonksiyonu için prop
+  onSaveClick: () => void;
+  breadcrumbItems: BreadcrumbItem[];
+  onBreadcrumbClick: (id: string | null) => void;
 };
 
-export default function NodeEditorHeader({ projectName, onBackClick, onSaveClick }: Props) {
+const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
+  projectName,
+  onBackClick,
+  onSaveClick,
+  breadcrumbItems,
+  onBreadcrumbClick,
+}) => {
   return (
-    <header className="app-header">
-      <h1>Montaj Akış Editörü (Proje: {projectName})</h1>
-      <div>
-        {/* YENİ: Kaydet Butonu */}
-        <button 
-          className="logout-button" 
-          style={{ backgroundColor: '#007bff', marginRight: '10px' }} 
-          onClick={onSaveClick}
+    <header className="node-editor-header">
+      <div className="header-left">
+        <button
+          type="button"
+          onClick={onBackClick}
+          className="header-button back-button"
         >
-          Kaydet
+          &lt; Projeler
         </button>
 
-        <button 
-          className="logout-button" 
-          style={{ backgroundColor: '#6c757d' }} 
-          onClick={onBackClick}
+        <nav className="breadcrumb-nav" aria-label="Montaj konumu">
+          {breadcrumbItems.map((item, index) => {
+            const isLast = index === breadcrumbItems.length - 1;
+            const label = index === 0 ? projectName : item.label;
+            const key = item.id ?? "root";
+
+            return (
+              <span key={key} className="breadcrumb-segment">
+                {index > 0 && <span className="breadcrumb-separator">/</span>}
+                {isLast ? (
+                  <span className="breadcrumb-label active">{label}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="breadcrumb-button"
+                    onClick={() => onBreadcrumbClick(item.id)}
+                  >
+                    {label}
+                  </button>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="header-right">
+        <button
+          type="button"
+          onClick={onSaveClick}
+          className="header-button save-button"
         >
-          Proje Listesine Dön
+          Kaydet
         </button>
       </div>
     </header>
   );
-}
+};
+
+export default NodeEditorHeader;

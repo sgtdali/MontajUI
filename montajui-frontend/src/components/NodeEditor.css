@@ -1,4 +1,106 @@
- .node-editor-layout {
+/* === NODE EDITOR HEADER STYLES (EKLENECEK) === */
+
+.node-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-button.back-button {
+  background: none;
+  border: 1px solid #ccc;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.header-button.back-button:hover {
+  background-color: #f4f4f4;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+}
+
+.breadcrumb-segment {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumb-separator {
+  margin: 0 8px;
+  color: #999;
+  font-size: 14px;
+  user-select: none;
+}
+
+.breadcrumb-button {
+  background: none;
+  border: none;
+  color: #007bff;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.breadcrumb-button:hover {
+  background-color: #f0f0f0;
+  text-decoration: none;
+}
+
+.breadcrumb-label.active {
+  color: #333;
+  font-weight: 600;
+  padding: 4px 8px;
+  font-size: 16px;
+}
+
+.header-right {
+  display: flex;
+}
+
+.header-button.save-button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.header-button.save-button:hover {
+  background-color: #0056b3;
+  box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+}
+
+/* === MEVCUT STİLLER (DOKUNMA) === */
+
+.node-editor-layout {
   display: flex;
   flex-direction: column;
   height: 100vh; /* 100vh: Ekranın tamamını kapla */
@@ -105,21 +207,6 @@
 }
 
 /* Sprint 5 Buton Stilleri */
-.sidebar-button.upload-ebom {
-  background-color: #f39c12; /* Nötr bir turuncu/sarı */
-  color: #000;
-}
-.sidebar-button.upload-ebom:hover {
-  background-color: #e67e22;
-}
-
-.sidebar-button.upload-3d {
-  background-color: #34495e; /* Koyu gri/mavi */
-}
-.sidebar-button.upload-3d:hover {
-  background-color: #2c3e50;
-}
-
 /* Sidebar'daki genel buton stili */
 .sidebar-button {
   width: 100%;

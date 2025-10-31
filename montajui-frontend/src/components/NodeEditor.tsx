@@ -1,10 +1,9 @@
-﻿import React, { useMemo, useRef, useState, useEffect } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ReactFlow,
   Background,
   Controls,
-  MiniMap,
   ReactFlowProvider,
   ReactFlowInstance,
   NodeTypes,
@@ -25,8 +24,6 @@ import InspectorPanel from "./InspectorPanel";
 import NodeEditorHeader from "./NodeEditorHeader";
 import CustomNode from "./CustomNode";
 import GrupNode from "./GrupNode";
-import Modal from "./Modal";
-import ModelViewer from "./ModelViewer";
 import type { AppNode } from "../types/flow";
 
 function NodeEditorContent() {
@@ -34,10 +31,17 @@ function NodeEditorContent() {
   const { projectId } = useParams<{ projectId: string }>();
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
 
-  const [rfInstance, setRfInstance] = useState<ReactFlowInstance<AppNode, Edge> | null>(null);
+  const [rfInstance, setRfInstance] =
+    useState<ReactFlowInstance<AppNode, Edge> | null>(null);
 
   const nodeTypes: NodeTypes = useMemo(
-    () => ({ custom: CustomNode, input: CustomNode, output: CustomNode, default: CustomNode, grup: GrupNode }),
+    () => ({
+      custom: CustomNode,
+      input: CustomNode,
+      output: CustomNode,
+      default: CustomNode,
+      grup: GrupNode,
+    }),
     []
   );
 
@@ -51,6 +55,12 @@ function NodeEditorContent() {
     isLoading,
     error,
     saveFlowToBackend,
+    setReactFlowInstance,
+    currentParentId,
+    drillDown,
+    navigateToParent,
+    breadcrumbStack,
+    projectName,
   } = useFlowState(projectId);
 
   const {
@@ -65,9 +75,6 @@ function NodeEditorContent() {
   } = useNodeInspector({ nodes, edges, setNodes });
 
   const {
-    isViewerOpen,
-    setIsViewerOpen,
-    viewerNode,
     onDragStart,
     onDragOver,
     onDrop,
@@ -86,17 +93,17 @@ function NodeEditorContent() {
     setEdges,
     reactFlowInstance: rfInstance,
     setSelectedNode,
-    saveFlowToBackend,
     nodeTypes,
+    currentParentId,
+    drillDown,
   });
 
   const {
     onAddNode,
     onAddGroupNode,
     onExportXML,
+    handleExportToMSProject,
     handleImportFromMSProject,
-    handleUploadEBOM,
-    handleUpload3DModel,
   } = useEditorActions({
     reactFlowInstance: rfInstance,
     projectId: projectId!,
@@ -106,45 +113,38 @@ function NodeEditorContent() {
   const [csvData, setCsvData] = useState<any[]>([]);
   const [csvHeaders, setCsvHeaders] = useState<any[]>([]);
   const csvLinkRef = useRef<any>(null);
-  const ebomInputRef = useRef<HTMLInputElement | null>(null);
-  const projectInputRef = useRef<HTMLInputElement | null>(null);
-
-  const [projectName, setProjectName] = useState('Yükleniyor...');
-  useEffect(() => {
-    const projectListKey = 'montajui-projects';
-    const savedProjects = localStorage.getItem(projectListKey);
-    if (savedProjects) {
-      const projects = JSON.parse(savedProjects);
-      const currentProject = projects.find((p: any) => p.ProjeID == projectId);
-      if (currentProject) {
-        setProjectName(currentProject.ProjeAdi);
-      } else {
-        setProjectName(`Proje ${projectId}`);
-      }
-    } else {
-      setProjectName(`Proje ${projectId}`);
-    }
-  }, [projectId]);
 
   const onBackClick = () => navigate("/");
 
   const onInit = (instance: ReactFlowInstance<AppNode, Edge>) => {
     setRfInstance(instance);
+    setReactFlowInstance(instance);
   };
 
   if (isLoading) {
-    return <div className="node-editor-layout node-editor-container">Proje yükleniyor...</div>;
+    return (
+      <div className="node-editor-layout node-editor-container">
+        Proje yükleniyor...
+      </div>
+    );
   }
+
   if (error) {
-    return <div className="node-editor-layout node-editor-container error">{error}</div>;
+    return (
+      <div className="node-editor-layout node-editor-container error">
+        {error}
+      </div>
+    );
   }
 
   return (
     <div className="node-editor-layout node-editor-container">
       <NodeEditorHeader
-        projectName={projectName}
         onBackClick={onBackClick}
         onSaveClick={saveFlowToBackend}
+        breadcrumbItems={breadcrumbStack}
+        projectName={projectName}
+        onBreadcrumbClick={navigateToParent}
       />
 
       <div className="editor-container">
@@ -154,15 +154,11 @@ function NodeEditorContent() {
           onAddNode={onAddNode}
           onAddGroupNode={onAddGroupNode}
           onExportXML={onExportXML}
-          handleExportToMSProject={onExportXML}
+          handleExportToMSProject={handleExportToMSProject}
           handleImportFromMSProject={handleImportFromMSProject}
-          handleUploadEBOM={handleUploadEBOM}
-          handleUpload3DModel={handleUpload3DModel}
           csvData={csvData}
           csvHeaders={csvHeaders}
           csvLinkRef={csvLinkRef}
-          ebomInputRef={ebomInputRef}
-          projectInputRef={projectInputRef}
         />
 
         <div
@@ -204,14 +200,6 @@ function NodeEditorContent() {
           updateNodeDuration={updateNodeDuration}
         />
       </div>
-
-      <Modal
-        isOpen={isViewerOpen}
-        onClose={() => setIsViewerOpen(false)}
-        title={`3D Görüntüleyici - ${viewerNode?.data?.label || ''}`}
-      >
-        <ModelViewer />
-      </Modal>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -23,6 +24,14 @@ namespace MontajUI.Backend.Models
         
         [Column(TypeName = "decimal(18, 2)")]
         public decimal Y_Pozisyonu { get; set; }
+
+        [StringLength(50)]
+        public string? ParentNodeId { get; set; }
+
+        [ForeignKey("ParentNodeId")]
+        public virtual Node? ParentNode { get; set; }
+
+        public virtual ICollection<Node> ChildNodes { get; set; } = new List<Node>();
 
         // Navigation property
         [ForeignKey("ProjeID")]

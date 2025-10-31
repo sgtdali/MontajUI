@@ -24,8 +24,9 @@ type Params = {
   setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
   reactFlowInstance: ReactFlowInstance<AppNode, Edge> | null;
   setSelectedNode: (node: AppNode | null) => void;
-  saveFlowToBackend: () => void; // Kayıt fonksiyonu
   nodeTypes: NodeTypes | undefined;
+  currentParentId: string | null;
+  drillDown: (nodeId: string, label: string) => void;
 };
 
 // "Çalışan" koddaki 'isPointInBox' (Adım 10.2'de düzeltilen haliyle)
@@ -48,8 +49,9 @@ export const useFlowInteractions = ({
   setEdges,
   reactFlowInstance,
   setSelectedNode,
-  saveFlowToBackend,
   nodeTypes,
+  currentParentId,
+  drillDown,
 }: Params) => {
   const {
     screenToFlowPosition,
@@ -60,8 +62,6 @@ export const useFlowInteractions = ({
   
   const overlappingNodeRef = useRef<Node | null>(null);
   const [draggedNodeType, setDraggedNodeType] = useState<string | null>(null);
-  const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const [viewerNode, setViewerNode] = useState<Node | null>(null);
 
   const onConnect = useCallback(
     (params: Connection) => {
@@ -139,25 +139,25 @@ export const useFlowInteractions = ({
               y: position.y - targetGroupAbsPos.y,
             };
         }
-      }
-
-      let newNodeData: AppNodeData;
-      let newNodeId: string;
-
-      if (type === 'grup') {
-        newNodeId = uuidv4();
-        newNodeData = { label: label };
-        parentId = undefined;
-        relativePosition = position as any;
       } else {
-        newNodeId = uuidv4();
-        newNodeData = {
-          label: label,
-          completion: 0,
-          department: 'Genel',
-          duration: 0,
-        };
+        parentId = currentParentId ?? undefined;
       }
+
+      const newNodeId = uuidv4();
+      const baseData: AppNodeData =
+        type === 'grup'
+          ? { label: label }
+          : {
+              label: label,
+              completion: 0,
+              department: 'Genel',
+              duration: 0,
+            };
+
+      const newNodeData: AppNodeData = {
+        ...baseData,
+        parentNodeId: parentId ?? null,
+      };
 
       const newNode: AppNode = {
         id: newNodeId as any,
@@ -169,7 +169,7 @@ export const useFlowInteractions = ({
       };
       setNodes((nds) => nds.concat(newNode as any));
     },
-    [screenToFlowPosition, setNodes, nodes, reactFlowInstance]
+    [screenToFlowPosition, setNodes, nodes, reactFlowInstance, currentParentId]
   );
 
   const onNodeClick = useCallback((event: any, node: AppNode) => {
@@ -181,12 +181,10 @@ export const useFlowInteractions = ({
   }, [setSelectedNode]);
 
   const onNodeDoubleClick = useCallback((event: any, node: AppNode) => {
-    if (node?.type === 'grup') {
-      return;
-    }
-    setViewerNode(node);
-    setIsViewerOpen(true);
-  }, []);
+    event.preventDefault();
+    event.stopPropagation();
+    drillDown(node.id, node.data?.label ?? node.id);
+  }, [drillDown]);
 
   // "ÇALIŞAN" KODDAKİ onNodeDrag (Zıplamayan)
   const onNodeDrag = useCallback(
@@ -289,19 +287,20 @@ export const useFlowInteractions = ({
           
           return {
             ...n,
-            parentId: nextParentId, 
+            parentId: nextParentId ?? undefined,
+            data: {
+              ...n.data,
+              parentNodeId: nextParentId ?? null,
+            },
             position: newPosition,
           };
         });
       });
 
       overlappingNodeRef.current = null;
-      // *** SADECE BU SATIR DEĞİŞTİ ***
-      saveFlowToBackend(); 
-      // saveFlowToLocalStorage(); (Orijinal)
     },
-    // 'getNode' yerine 'reactFlowInstance' (ve 'setNodes', 'saveFlowToBackend')
-    [reactFlowInstance, setNodes, saveFlowToBackend] 
+    // 'getNode' yerine 'reactFlowInstance' (ve 'setNodes')
+    [reactFlowInstance, setNodes] 
   );
 
   // "Çalışan" koddaki onNodesDelete
@@ -320,10 +319,6 @@ export const useFlowInteractions = ({
   return {
     draggedNodeType,
     setDraggedNodeType,
-    isViewerOpen,
-    setIsViewerOpen,
-    viewerNode,
-    setViewerNode,
     onDragStart,
     onDragOver,
     onDrop,

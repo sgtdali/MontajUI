@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using MontajUI.Backend.Models; // Model namespace'imizi ekliyoruz
+using MontajUI.Backend.Models;
 
 namespace MontajUI.Backend.Data
 {
@@ -10,7 +10,6 @@ namespace MontajUI.Backend.Data
         {
         }
 
-        // Modellerimizi veritabanı tabloları (DbSet) olarak tanımlıyoruz
         public DbSet<Project> Projects { get; set; }
         public DbSet<Node> Nodes { get; set; }
         public DbSet<Edge> Edges { get; set; }
@@ -20,9 +19,11 @@ namespace MontajUI.Backend.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Gerekirse burada ek ayarlar (ilişkiler, anahtarlar) yapılabilir
-            // EF Core çoğu şeyi zaten otomatik olarak anlayacaktır.
+            modelBuilder.Entity<Node>()
+                .HasOne(n => n.ParentNode)
+                .WithMany(n => n.ChildNodes)
+                .HasForeignKey(n => n.ParentNodeId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
         }
     }
 }
-

@@ -59,6 +59,10 @@ namespace MontajUI.Backend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ParentNodeId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<int>("ProjeID")
                         .HasColumnType("int");
 
@@ -74,6 +78,8 @@ namespace MontajUI.Backend.Migrations
                         .HasColumnType("decimal(18, 2)");
 
                     b.HasKey("NodeID");
+
+                    b.HasIndex("ParentNodeId");
 
                     b.HasIndex("ProjeID");
 
@@ -141,13 +147,24 @@ namespace MontajUI.Backend.Migrations
 
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
+                    b.HasOne("MontajUI.Backend.Models.Node", "ParentNode")
+                        .WithMany("ChildNodes")
+                        .HasForeignKey("ParentNodeId");
+
                     b.HasOne("MontajUI.Backend.Models.Project", "Project")
                         .WithMany("Nodes")
                         .HasForeignKey("ProjeID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("ParentNode");
+
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
+                {
+                    b.Navigation("ChildNodes");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Project", b =>
