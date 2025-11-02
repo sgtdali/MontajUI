@@ -42,6 +42,34 @@ const isPointInBox = (
   );
 };
 
+const ensureParentBeforeChild = <T extends Node>(
+  nodesList: T[],
+  childId: string,
+  parentId?: string | null
+) => {
+  if (!parentId) {
+    return nodesList;
+  }
+
+  const parentIndex = nodesList.findIndex((n) => n.id === parentId);
+  const childIndex = nodesList.findIndex((n) => n.id === childId);
+
+  if (parentIndex === -1 || childIndex === -1 || parentIndex < childIndex) {
+    return nodesList;
+  }
+
+  const updatedNodes = [...nodesList];
+  const [childNode] = updatedNodes.splice(childIndex, 1);
+  const newParentIndex = updatedNodes.findIndex((n) => n.id === parentId);
+
+  if (!childNode || newParentIndex === -1) {
+    return nodesList;
+  }
+
+  updatedNodes.splice(newParentIndex + 1, 0, childNode);
+  return updatedNodes;
+};
+
 export const useFlowInteractions = ({
   nodes,
   setNodes,
@@ -265,7 +293,7 @@ export const useFlowInteractions = ({
       const dragNodeAbsPos = (internalDragNode as any).internals.positionAbsolute as XYPosition;
 
       setNodes((nds) => {
-        return nds.map((n) => {
+        const nextNodes = nds.map((n) => {
           if (n.id !== node.id) return n;
           
           let newPosition: XYPosition;
@@ -295,6 +323,8 @@ export const useFlowInteractions = ({
             position: newPosition,
           };
         });
+
+        return ensureParentBeforeChild(nextNodes, node.id, nextParentId);
       });
 
       overlappingNodeRef.current = null;
