@@ -8,8 +8,6 @@ type Props = {
     nodeType: string,
     nodeLabel: string
   ) => void;
-  onAddNode: () => void;
-  onAddGroupNode: () => void;
   onExportXML: () => void;
   handleExportToMSProject: () => void;
   handleImportFromMSProject: (file: File) => void;
@@ -21,8 +19,6 @@ type Props = {
 const Sidebar: React.FC<Props> = ({
   projectId,
   onDragStart,
-  onAddNode,
-  onAddGroupNode,
   onExportXML,
   handleExportToMSProject,
   handleImportFromMSProject,
@@ -47,17 +43,17 @@ const Sidebar: React.FC<Props> = ({
 
   return (
     <aside className="sidebar">
-      <h3>Düğüm Tipleri</h3>
-      <p>Yeni bir düğüm eklemek için tuvale sürükleyin:</p>
+      <h3>Dugum Tipleri</h3>
+      <p>Yeni bir dugum eklemek icin tuvale surukleyin:</p>
 
       <div
         className="dndnode"
         onDragStart={(event) =>
-          onDragStart(event as any, "default", "Montaj Adımı")
+          onDragStart(event as any, "default", "Montaj Adimi")
         }
         draggable
       >
-        Montaj Adımı
+        Montaj Adimi
       </div>
 
       <div
@@ -66,22 +62,15 @@ const Sidebar: React.FC<Props> = ({
         onDragStart={(event) => onDragStart(event as any, "grup", "Grup")}
         draggable
       >
-        Grup (Alt Akış)
+        Grup (Alt Akis)
       </div>
-
-      <button className="sidebar-button" onClick={onAddNode}>
-        + Yeni Montaj Adımı
-      </button>
-      <button className="sidebar-button" onClick={onAddGroupNode}>
-        + Yeni Grup
-      </button>
 
       <h3 style={{ marginTop: "20px" }}>Entegrasyon</h3>
       <button className="sidebar-button export" onClick={handleExportToMSProject}>
-        MS Project&apos;e Aktar (MPP)
+        MS Project'e Aktar (MPP)
       </button>
       <button className="sidebar-button export" onClick={onExportXML}>
-        MS Project&apos;e Aktar (XML)
+        MS Project'e Aktar (XML)
       </button>
       <CSVLink
         data={csvData}
@@ -92,7 +81,7 @@ const Sidebar: React.FC<Props> = ({
         target="_blank"
       />
       <button className="sidebar-button import" onClick={triggerImport}>
-        MS Project&apos;ten Yükle
+        MS Project'ten Yukle
       </button>
       <input
         ref={importInputRef}
@@ -106,4 +95,3 @@ const Sidebar: React.FC<Props> = ({
 };
 
 export default Sidebar;
-

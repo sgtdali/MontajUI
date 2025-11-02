@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+﻿import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   useNodesState,
   useEdgesState,
@@ -18,6 +18,7 @@ import {
   type FlowDataPayload,
 } from '../types/flow';
 import apiClient from '../apiConfig';
+import type { AxiosError } from 'axios';
 
 const ROOT_PARENT_ID: string | null = null;
 const ROOT_CACHE_KEY = 'root';
@@ -73,7 +74,7 @@ const useFlowState = (projectId: string | undefined) => {
 
       if (!projectIdNum) {
         setIsLoading(false);
-        setError("Geçersiz Proje ID'si.");
+        setError("GeÃ§ersiz Proje ID'si.");
         return;
       }
 
@@ -96,8 +97,8 @@ const useFlowState = (projectId: string | undefined) => {
         }));
         setIsInitialLoad(true);
       } catch (err) {
-        console.error('Akış verisi yüklenirken hata oluştu:', err);
-        setError("Proje verisi yüklenemedi. Lütfen API'nin çalıştığından emin olun.");
+        console.error('AkÄ±ÅŸ verisi yÃ¼klenirken hata oluÅŸtu:', err);
+        setError("Proje verisi yÃ¼klenemedi. LÃ¼tfen API'nin Ã§alÄ±ÅŸtÄ±ÄŸÄ±ndan emin olun.");
       } finally {
         setIsLoading(false);
       }
@@ -120,45 +121,138 @@ const useFlowState = (projectId: string | undefined) => {
 
   const saveFlowToBackend = useCallback(async () => {
     if (!projectIdNum) {
-      console.error('Geçersiz proje ID\'si');
-      setError('Geçersiz Proje ID\'si. Kayıt yapılamadı.');
+      console.error("Gecersiz proje ID'si");
+      setError('Gecersiz Proje ID\'si. Kayit yapilamadi.');
       return;
     }
 
     if (!reactFlowInstance) {
-      console.warn('React Flow instance henüz hazır değil. Kayıt yapılamadı.');
+      console.warn('React Flow instance henuz hazir degil. Kayit yapilamadi.');
       return;
     }
 
-    const currentNodes = reactFlowInstance.getNodes();
-    const currentEdges = reactFlowInstance.getEdges();
+    const cloneNode = (node: AppNode): AppNode => ({
+      ...node,
+      data: node.data ? { ...node.data } : node.data,
+    });
 
-    const payload: FlowDataPayload = {
-      nodes: currentNodes.map((node) =>
-        mapFrontendNodeToBackend(node as AppNode, projectIdNum)
-      ),
-      edges: currentEdges.map((edge) =>
-        mapFrontendEdgeToBackend(edge, projectIdNum)
-      ),
+    const cloneEdge = (edge: AppEdge): AppEdge => ({
+      ...edge,
+    });
+
+    const makeCacheKey = (parentId: string | null) =>
+      parentId ?? ROOT_CACHE_KEY;
+
+    const aggregatedNodes = new Map<string, AppNode>();
+    const aggregatedEdges = new Map<string, AppEdge>();
+    const parentDataMap = new Map<
+      string,
+      { nodes: AppNode[]; edges: AppEdge[] }
+    >();
+
+    const includeData = (nodesList: AppNode[], edgesList: AppEdge[]) => {
+      nodesList.forEach((node) => aggregatedNodes.set(node.id, node));
+      edgesList.forEach((edge) => aggregatedEdges.set(edge.id, edge));
     };
 
+    const queue: Array<string | null> = [ROOT_PARENT_ID];
+    const processedKeys = new Set<string>();
+
     try {
+      while (queue.length > 0) {
+        const parentId = queue.shift() ?? ROOT_PARENT_ID;
+        const cacheKey = makeCacheKey(parentId);
+        if (processedKeys.has(cacheKey)) {
+          continue;
+        }
+        processedKeys.add(cacheKey);
+
+        let dataForParent: { nodes: AppNode[]; edges: AppEdge[] };
+
+        if (parentId === currentParentId) {
+          const currentNodes = (reactFlowInstance.getNodes() ?? []) as AppNode[];
+          const currentEdges = (reactFlowInstance.getEdges() ?? []) as AppEdge[];
+          dataForParent = {
+            nodes: currentNodes.map(cloneNode),
+            edges: currentEdges.map(cloneEdge),
+          };
+        } else if (flowCache[cacheKey]) {
+          dataForParent = {
+            nodes: flowCache[cacheKey].nodes.map(cloneNode),
+            edges: flowCache[cacheKey].edges.map(cloneEdge),
+          };
+        } else {
+          const response = await apiClient.get<FlowDataResponse>(
+            `/api/flow/${projectIdNum}?parentNodeId=${parentId || ''}`
+          );
+          const fetchedNodes = response.data.nodes.map(mapBackendNodeToFrontend);
+          const fetchedEdges = response.data.edges.map(mapBackendEdgeToFrontend);
+          dataForParent = {
+            nodes: fetchedNodes.map(cloneNode),
+            edges: fetchedEdges.map(cloneEdge),
+          };
+        }
+
+        parentDataMap.set(cacheKey, dataForParent);
+        includeData(dataForParent.nodes, dataForParent.edges);
+
+        dataForParent.nodes
+          .filter((node) => node.type === 'grup')
+          .forEach((groupNode) => {
+            const childKey = makeCacheKey(groupNode.id);
+            if (!processedKeys.has(childKey)) {
+              queue.push(groupNode.id);
+            }
+          });
+      }
+
+      Object.entries(flowCache).forEach(([cacheKey, data]) => {
+        if (!parentDataMap.has(cacheKey)) {
+          const clonedNodes = data.nodes.map(cloneNode);
+          const clonedEdges = data.edges.map(cloneEdge);
+          parentDataMap.set(cacheKey, {
+            nodes: clonedNodes,
+            edges: clonedEdges,
+          });
+          includeData(clonedNodes, clonedEdges);
+        }
+      });
+
+      const payload: FlowDataPayload = {
+        nodes: Array.from(aggregatedNodes.values()).map((node) =>
+          mapFrontendNodeToBackend(node, projectIdNum)
+        ),
+        edges: Array.from(aggregatedEdges.values()).map((edge) =>
+          mapFrontendEdgeToBackend(edge, projectIdNum)
+        ),
+      };
+
       setError(null);
       await apiClient.post(`/api/flow/${projectIdNum}`, payload);
-      alert('Proje başarıyla kaydedildi!');
+      alert('Proje basariyla kaydedildi!');
 
-      const cacheKey = currentParentId ?? ROOT_CACHE_KEY;
-      setFlowCache((prev) => {
-        const newCache = { ...prev };
-        delete newCache[cacheKey];
-        return newCache;
-      });
+      setFlowCache(Object.fromEntries(parentDataMap));
     } catch (err) {
-      console.error('Akış verisi kaydedilirken hata oluştu:', err);
-      setError('Proje kaydedilemedi. Lütfen API bağlantınızı kontrol edin.');
+      const axiosErr = err as AxiosError<any>;
+      const status = axiosErr.response?.status;
+      const responseMessage =
+        axiosErr.response?.data?.message ||
+        axiosErr.response?.data?.Message ||
+        axiosErr.response?.data?.error;
+      console.error(
+        'Akis verisi kaydedilirken hata olustu:',
+        status,
+        responseMessage,
+        err
+      );
+      setError(
+        responseMessage ||
+          (axiosErr.message
+            ? `Kayit sirasinda hata: ${axiosErr.message}`
+            : 'Proje kaydedilemedi. Lutfen API baglantinizi kontrol edin.')
+      );
     }
-  }, [projectIdNum, reactFlowInstance, currentParentId]);
-
+  }, [projectIdNum, reactFlowInstance, currentParentId, flowCache, setFlowCache]);
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => {
       internalOnNodesChange(changes as NodeChange<AppNode>[]);

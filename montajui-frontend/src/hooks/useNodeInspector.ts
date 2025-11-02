@@ -1,69 +1,125 @@
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Edge } from '@xyflow/react';
 import type { AppNode } from '../types/flow';
 
-const useNodeInspector = ({ nodes, edges, setNodes }: { nodes: AppNode[], edges: Edge[], setNodes: (nodes: AppNode[] | ((nodes: AppNode[]) => AppNode[])) => void }) => {
-    const [selectedNode, setSelectedNode] = useState<AppNode | null>(null);
+const useNodeInspector = ({
+  nodes,
+  edges,
+  setNodes,
+}: {
+  nodes: AppNode[];
+  edges: Edge[];
+  setNodes: (
+    nodes: AppNode[] | ((nodes: AppNode[]) => AppNode[])
+  ) => void;
+}) => {
+  const [selectedNode, setSelectedNode] = useState<AppNode | null>(null);
 
-    const predecessors = useMemo(() => {
-        if (!selectedNode) return [];
-        return edges
-            .filter((edge) => edge.target === selectedNode.id)
-            .map((edge) => nodes.find((node) => node.id === edge.source))
-            .filter((node): node is AppNode => node !== undefined);
-    }, [selectedNode, nodes, edges]);
+  const predecessors = useMemo(() => {
+    if (!selectedNode) return [];
+    return edges
+      .filter((edge) => edge.target === selectedNode.id)
+      .map((edge) => nodes.find((node) => node.id === edge.source))
+      .filter((node): node is AppNode => node !== undefined);
+  }, [selectedNode, nodes, edges]);
 
-    const successors = useMemo(() => {
-        if (!selectedNode) return [];
-        return edges
-            .filter((edge) => edge.source === selectedNode.id)
-            .map((edge) => nodes.find((node) => node.id === edge.target))
-            .filter((node): node is AppNode => node !== undefined);
-    }, [selectedNode, nodes, edges]);
+  const successors = useMemo(() => {
+    if (!selectedNode) return [];
+    return edges
+      .filter((edge) => edge.source === selectedNode.id)
+      .map((edge) => nodes.find((node) => node.id === edge.target))
+      .filter((node): node is AppNode => node !== undefined);
+  }, [selectedNode, nodes, edges]);
 
-    const updateNodeLabel = useCallback((nodeId: string, label: string) => {
-        setNodes((nds) =>
-            nds.map((node) =>
-                node.id === nodeId ? { ...node, data: { ...node.data, label } } : node
-            )
+  const applyNodeUpdate = useCallback(
+    (nodeId: string, mutate: (node: AppNode) => AppNode) => {
+      let updatedNode: AppNode | null = null;
+      setNodes((nds) =>
+        nds.map((node) => {
+          if (node.id !== nodeId) {
+            return node;
+          }
+          const nextNode = mutate(node);
+          updatedNode = nextNode;
+          return nextNode;
+        })
+      );
+      if (updatedNode) {
+        setSelectedNode((prev) =>
+          prev && prev.id === nodeId ? updatedNode : prev
         );
-    }, [setNodes]);
+      }
+    },
+    [setNodes, setSelectedNode]
+  );
 
-    const updateNodeDepartment = useCallback((nodeId: string, department: string) => {
-        setNodes((nds) =>
-            nds.map((node) =>
-                node.id === nodeId ? { ...node, data: { ...node.data, department } } : node
-            )
-        );
-    }, [setNodes]);
+  const updateNodeLabel = useCallback(
+    (nodeId: string, label: string) => {
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, label },
+      }));
+    },
+    [applyNodeUpdate]
+  );
 
-    const updateNodeCompletion = useCallback((nodeId: string, completion: number) => {
-        setNodes((nds) =>
-            nds.map((node) =>
-                node.id === nodeId ? { ...node, data: { ...node.data, completion } } : node
-            )
-        );
-    }, [setNodes]);
+  const updateNodeDepartment = useCallback(
+    (nodeId: string, department: string) => {
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, department },
+      }));
+    },
+    [applyNodeUpdate]
+  );
 
-    const updateNodeDuration = useCallback((nodeId: string, duration: number) => {
-        setNodes((nds) =>
-            nds.map((node) =>
-                node.id === nodeId ? { ...node, data: { ...node.data, duration } } : node
-            )
-        );
-    }, [setNodes]);
+  const updateNodeCompletion = useCallback(
+    (nodeId: string, completion: number) => {
+      const safeCompletion = Number.isNaN(completion) ? 0 : completion;
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, completion: safeCompletion },
+      }));
+    },
+    [applyNodeUpdate]
+  );
 
-    return {
-        selectedNode,
-        setSelectedNode,
-        predecessors,
-        successors,
-        updateNodeLabel,
-        updateNodeDepartment,
-        updateNodeCompletion,
-        updateNodeDuration,
-    };
+  const updateNodeDuration = useCallback(
+    (nodeId: string, duration: number) => {
+      const safeDuration = Number.isNaN(duration) ? 0 : duration;
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, duration: safeDuration },
+      }));
+    },
+    [applyNodeUpdate]
+  );
+
+  useEffect(() => {
+    if (!selectedNode) {
+      return;
+    }
+    const latest = nodes.find((node) => node.id === selectedNode.id);
+    if (!latest) {
+      setSelectedNode(null);
+      return;
+    }
+    if (latest !== selectedNode) {
+      setSelectedNode(latest);
+    }
+  }, [nodes, selectedNode]);
+
+  return {
+    selectedNode,
+    setSelectedNode,
+    predecessors,
+    successors,
+    updateNodeLabel,
+    updateNodeDepartment,
+    updateNodeCompletion,
+    updateNodeDuration,
+  };
 };
 
 export default useNodeInspector;

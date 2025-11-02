@@ -25,6 +25,8 @@ namespace MontajUI.Backend.Models
         [Column(TypeName = "decimal(18, 2)")]
         public decimal Y_Pozisyonu { get; set; }
 
+        public string? DataJson { get; set; }
+
         [StringLength(50)]
         public string? ParentNodeId { get; set; }
 

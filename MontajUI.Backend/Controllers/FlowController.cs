@@ -8,10 +8,28 @@ using System.Threading.Tasks;
 
 namespace MontajUI.Backend.Controllers
 {
+    public class NodeDto
+    {
+        public string NodeID { get; set; } = null!;
+        public string Tip { get; set; } = null!;
+        public string NodeAdi { get; set; } = null!;
+        public decimal X_Pozisyonu { get; set; }
+        public decimal Y_Pozisyonu { get; set; }
+        public string? ParentNodeId { get; set; }
+        public string? DataJson { get; set; }
+    }
+
+    public class EdgeDto
+    {
+        public string EdgeID { get; set; } = null!;
+        public string KaynakNodeID { get; set; } = null!;
+        public string HedefNodeID { get; set; } = null!;
+    }
+
     public class FlowDataDto
     {
-        public List<Node> Nodes { get; set; } = new List<Node>();
-        public List<Edge> Edges { get; set; } = new List<Edge>();
+        public List<NodeDto> Nodes { get; set; } = new List<NodeDto>();
+        public List<EdgeDto> Edges { get; set; } = new List<EdgeDto>();
     }
 
     [Route("api/[controller]")]
@@ -44,8 +62,22 @@ namespace MontajUI.Backend.Controllers
 
             var flowData = new FlowDataDto
             {
-                Nodes = nodes,
-                Edges = edges
+                Nodes = nodes.Select(n => new NodeDto
+                {
+                    NodeID = n.NodeID,
+                    Tip = n.Tip,
+                    NodeAdi = n.NodeAdi,
+                    X_Pozisyonu = n.X_Pozisyonu,
+                    Y_Pozisyonu = n.Y_Pozisyonu,
+                    ParentNodeId = n.ParentNodeId,
+                    DataJson = n.DataJson
+                }).ToList(),
+                Edges = edges.Select(e => new EdgeDto
+                {
+                    EdgeID = e.EdgeID,
+                    KaynakNodeID = e.KaynakNodeID,
+                    HedefNodeID = e.HedefNodeID
+                }).ToList()
             };
 
             return Ok(flowData);
@@ -64,48 +96,65 @@ namespace MontajUI.Backend.Controllers
                 return NotFound("Proje bulunamadı.");
             }
 
-            var currentParentId = flowData.Nodes.FirstOrDefault()?.ParentNodeId;
+            var nodeIds = flowData.Nodes.Select(n => n.NodeID).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var edgeIds = flowData.Edges.Select(e => e.EdgeID).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var nodesToDelete = project.Nodes
-                .Where(n => n.ParentNodeId == currentParentId)
-                .Where(n => !flowData.Nodes.Any(nNew => nNew.NodeID == n.NodeID))
+                .Where(n => !nodeIds.Contains(n.NodeID))
                 .ToList();
             _context.Nodes.RemoveRange(nodesToDelete);
 
-            foreach (var newNode in flowData.Nodes)
+            foreach (var nodeDto in flowData.Nodes)
             {
-                var existingNode = project.Nodes.FirstOrDefault(n => n.NodeID == newNode.NodeID);
+                var existingNode = project.Nodes.FirstOrDefault(n => n.NodeID == nodeDto.NodeID);
                 if (existingNode != null)
                 {
-                    existingNode.NodeAdi = newNode.NodeAdi;
-                    existingNode.Tip = newNode.Tip;
-                    existingNode.X_Pozisyonu = newNode.X_Pozisyonu;
-                    existingNode.Y_Pozisyonu = newNode.Y_Pozisyonu;
-                    existingNode.ParentNodeId = newNode.ParentNodeId;
+                    existingNode.NodeAdi = nodeDto.NodeAdi;
+                    existingNode.Tip = nodeDto.Tip;
+                    existingNode.X_Pozisyonu = nodeDto.X_Pozisyonu;
+                    existingNode.Y_Pozisyonu = nodeDto.Y_Pozisyonu;
+                    existingNode.ParentNodeId = nodeDto.ParentNodeId;
+                    existingNode.DataJson = nodeDto.DataJson;
                 }
                 else
                 {
-                    newNode.ProjeID = projectId;
+                    var newNode = new Node
+                    {
+                        NodeID = nodeDto.NodeID,
+                        ProjeID = projectId,
+                        Tip = nodeDto.Tip,
+                        NodeAdi = nodeDto.NodeAdi,
+                        X_Pozisyonu = nodeDto.X_Pozisyonu,
+                        Y_Pozisyonu = nodeDto.Y_Pozisyonu,
+                        ParentNodeId = nodeDto.ParentNodeId,
+                        DataJson = nodeDto.DataJson
+                    };
                     _context.Nodes.Add(newNode);
                 }
             }
 
             var edgesToDelete = project.Edges
-                .Where(e => !flowData.Edges.Any(eNew => eNew.EdgeID == e.EdgeID))
+                .Where(e => !edgeIds.Contains(e.EdgeID))
                 .ToList();
             _context.Edges.RemoveRange(edgesToDelete);
 
-            foreach (var newEdge in flowData.Edges)
+            foreach (var edgeDto in flowData.Edges)
             {
-                var existingEdge = project.Edges.FirstOrDefault(e => e.EdgeID == newEdge.EdgeID);
+                var existingEdge = project.Edges.FirstOrDefault(e => e.EdgeID == edgeDto.EdgeID);
                 if (existingEdge != null)
                 {
-                    existingEdge.KaynakNodeID = newEdge.KaynakNodeID;
-                    existingEdge.HedefNodeID = newEdge.HedefNodeID;
+                    existingEdge.KaynakNodeID = edgeDto.KaynakNodeID;
+                    existingEdge.HedefNodeID = edgeDto.HedefNodeID;
                 }
                 else
                 {
-                    newEdge.ProjeID = projectId;
+                    var newEdge = new Edge
+                    {
+                        EdgeID = edgeDto.EdgeID,
+                        ProjeID = projectId,
+                        KaynakNodeID = edgeDto.KaynakNodeID,
+                        HedefNodeID = edgeDto.HedefNodeID
+                    };
                     _context.Edges.Add(newEdge);
                 }
             }

@@ -54,6 +54,9 @@ namespace MontajUI.Backend.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("DataJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("NodeAdi")
                         .IsRequired()
                         .HasMaxLength(100)

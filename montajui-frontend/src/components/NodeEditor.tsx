@@ -99,8 +99,6 @@ function NodeEditorContent() {
   });
 
   const {
-    onAddNode,
-    onAddGroupNode,
     onExportXML,
     handleExportToMSProject,
     handleImportFromMSProject,
@@ -151,8 +149,6 @@ function NodeEditorContent() {
         <Sidebar
           projectId={projectId!}
           onDragStart={onDragStart}
-          onAddNode={onAddNode}
-          onAddGroupNode={onAddGroupNode}
           onExportXML={onExportXML}
           handleExportToMSProject={handleExportToMSProject}
           handleImportFromMSProject={handleImportFromMSProject}
