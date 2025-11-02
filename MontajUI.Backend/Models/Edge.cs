@@ -20,6 +20,8 @@ namespace MontajUI.Backend.Models
         [StringLength(50)]
         public string HedefNodeID { get; set; } = null!; // Target node ID
 
+        public string? DataJson { get; set; }
+
         // Navigation property
         [ForeignKey("ProjeID")]
         public virtual Project Project { get; set; } = null!;

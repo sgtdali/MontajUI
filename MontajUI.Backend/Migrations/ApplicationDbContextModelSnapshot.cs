@@ -28,6 +28,9 @@ namespace MontajUI.Backend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("DataJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("HedefNodeID")
                         .IsRequired()
                         .HasMaxLength(50)

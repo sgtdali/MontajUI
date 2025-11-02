@@ -24,6 +24,7 @@ namespace MontajUI.Backend.Controllers
         public string EdgeID { get; set; } = null!;
         public string KaynakNodeID { get; set; } = null!;
         public string HedefNodeID { get; set; } = null!;
+        public string? DataJson { get; set; }
     }
 
     public class FlowDataDto
@@ -52,9 +53,15 @@ namespace MontajUI.Backend.Controllers
                 return NotFound("Proje bulunamadı.");
             }
 
-            var nodes = await _context.Nodes
-                .Where(n => n.ProjeID == projectId && n.ParentNodeId == parentNodeId)
-                .ToListAsync();
+            IQueryable<Node> nodeQuery = _context.Nodes
+                .Where(n => n.ProjeID == projectId);
+
+            if (!string.IsNullOrEmpty(parentNodeId))
+            {
+                nodeQuery = nodeQuery.Where(n => n.ParentNodeId == parentNodeId);
+            }
+
+            var nodes = await nodeQuery.ToListAsync();
 
             var edges = await _context.Edges
                 .Where(e => e.ProjeID == projectId)
@@ -76,7 +83,8 @@ namespace MontajUI.Backend.Controllers
                 {
                     EdgeID = e.EdgeID,
                     KaynakNodeID = e.KaynakNodeID,
-                    HedefNodeID = e.HedefNodeID
+                    HedefNodeID = e.HedefNodeID,
+                    DataJson = e.DataJson
                 }).ToList()
             };
 
@@ -145,6 +153,7 @@ namespace MontajUI.Backend.Controllers
                 {
                     existingEdge.KaynakNodeID = edgeDto.KaynakNodeID;
                     existingEdge.HedefNodeID = edgeDto.HedefNodeID;
+                    existingEdge.DataJson = edgeDto.DataJson;
                 }
                 else
                 {
@@ -153,7 +162,8 @@ namespace MontajUI.Backend.Controllers
                         EdgeID = edgeDto.EdgeID,
                         ProjeID = projectId,
                         KaynakNodeID = edgeDto.KaynakNodeID,
-                        HedefNodeID = edgeDto.HedefNodeID
+                        HedefNodeID = edgeDto.HedefNodeID,
+                        DataJson = edgeDto.DataJson
                     };
                     _context.Edges.Add(newEdge);
                 }

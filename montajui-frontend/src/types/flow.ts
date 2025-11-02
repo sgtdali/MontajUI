@@ -32,6 +32,7 @@ export interface BackendEdge {
   projeID: number;
   kaynakNodeID: string;
   hedefNodeID: string;
+  dataJson?: string | null;
 }
 
 export interface FlowDataResponse {
@@ -47,37 +48,102 @@ export interface FlowDataPayload {
 // === TÜR DÖNÜŞÜM FONKSİYONLARI ===
 
 export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
-  let nodeData: AppNodeData;
+  let parsed: any = {};
 
-  try {
-    nodeData = beNode.dataJson ? JSON.parse(beNode.dataJson) : { label: beNode.nodeAdi };
-  } catch (error) {
-    console.warn(`Node ${beNode.nodeID} için DataJson parse edilemedi:`, beNode.dataJson, error);
-    nodeData = { label: beNode.nodeAdi };
+  if (beNode.dataJson) {
+    try {
+      parsed = JSON.parse(beNode.dataJson);
+    } catch (error) {
+      console.warn(
+        `Node ${beNode.nodeID} için DataJson parse edilemedi:`,
+        beNode.dataJson,
+        error
+      );
+      parsed = {};
+    }
   }
 
-  nodeData.label = beNode.nodeAdi;
-  nodeData.parentNodeId = beNode.parentNodeId ?? null;
+  const parsedData =
+    parsed && typeof parsed === 'object' && 'data' in parsed
+      ? parsed.data ?? {}
+      : parsed ?? {};
 
-  const mappedNode = {
+  const nodeData: AppNodeData = {
+    ...(parsedData as AppNodeData),
+    label: beNode.nodeAdi,
+    parentNodeId: beNode.parentNodeId ?? null,
+  };
+
+  const mappedNode: AppNode = {
     id: beNode.nodeID,
     type: beNode.tip || 'custom',
-    position: { x: beNode.x_Pozisyonu, y: beNode.y_Pozisyonu },
-    parentNode: beNode.parentNodeId ?? undefined,
+    position: {
+      x: Number(beNode.x_Pozisyonu),
+      y: Number(beNode.y_Pozisyonu),
+    },
     data: nodeData,
-  } as AppNode;
+  };
 
   (mappedNode as any).parentId = beNode.parentNodeId ?? undefined;
+  (mappedNode as any).parentNode = beNode.parentNodeId ?? undefined;
+
+  if (parsed && typeof parsed === 'object') {
+    if (parsed.style) {
+      mappedNode.style = parsed.style;
+    }
+    if (parsed.className) {
+      mappedNode.className = parsed.className;
+    }
+    if (parsed.draggable !== undefined) {
+      mappedNode.draggable = parsed.draggable;
+    }
+    if (parsed.selectable !== undefined) {
+      mappedNode.selectable = parsed.selectable;
+    }
+    if (parsed.extent) {
+      (mappedNode as any).extent = parsed.extent;
+    }
+    if (parsed.hidden !== undefined) {
+      (mappedNode as any).hidden = parsed.hidden;
+    }
+  }
 
   return mappedNode;
 };
 
 export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): BackendNode => {
-  const { label, parentNodeId: dataParentNodeId, ...restData } = feNode.data;
+  const { label, parentNodeId: dataParentNodeId, ...restData } = feNode.data ?? {};
   const parentNodeId =
     (feNode as any).parentId !== undefined
       ? (feNode as any).parentId
       : dataParentNodeId ?? null;
+
+  const extras: Record<string, unknown> = {};
+
+  if (Object.keys(restData).length > 0) {
+    extras.data = restData;
+  }
+  if (feNode.style) {
+    extras.style = feNode.style;
+  }
+  if (feNode.className) {
+    extras.className = feNode.className;
+  }
+  if (feNode.draggable !== undefined) {
+    extras.draggable = feNode.draggable;
+  }
+  if (feNode.selectable !== undefined) {
+    extras.selectable = feNode.selectable;
+  }
+  if ((feNode as any).extent !== undefined) {
+    extras.extent = (feNode as any).extent;
+  }
+  if ((feNode as any).hidden !== undefined) {
+    extras.hidden = (feNode as any).hidden;
+  }
+
+  const dataJson =
+    Object.keys(extras).length > 0 ? JSON.stringify(extras) : null;
 
   return {
     nodeID: feNode.id,
@@ -87,23 +153,51 @@ export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): Back
     x_Pozisyonu: feNode.position.x,
     y_Pozisyonu: feNode.position.y,
     parentNodeId,
-    dataJson: JSON.stringify(restData),
+    dataJson,
   };
 };
 
 export const mapBackendEdgeToFrontend = (beEdge: BackendEdge): AppEdge => {
+  let extra: Partial<AppEdge> = {};
+  if (beEdge.dataJson) {
+    try {
+      extra = JSON.parse(beEdge.dataJson);
+    } catch (error) {
+      console.warn(`Edge ${beEdge.edgeID} için DataJson parse edilemedi:`, beEdge.dataJson, error);
+    }
+  }
+
   return {
     id: beEdge.edgeID,
     source: beEdge.kaynakNodeID,
     target: beEdge.hedefNodeID,
-  };
+    ...extra,
+  } as AppEdge;
 };
 
 export const mapFrontendEdgeToBackend = (feEdge: AppEdge, projeID: number): BackendEdge => {
+  const extra: Record<string, unknown> = {};
+
+  if (feEdge.type) extra.type = feEdge.type;
+  if (feEdge.markerEnd) extra.markerEnd = feEdge.markerEnd;
+  if (feEdge.markerStart) extra.markerStart = feEdge.markerStart;
+  if (feEdge.style) extra.style = feEdge.style;
+  if (feEdge.animated !== undefined) extra.animated = feEdge.animated;
+  if (feEdge.label !== undefined) extra.label = feEdge.label;
+  if (feEdge.data !== undefined) extra.data = feEdge.data;
+  if (feEdge.sourceHandle !== undefined)
+    extra.sourceHandle = feEdge.sourceHandle;
+  if (feEdge.targetHandle !== undefined)
+    extra.targetHandle = feEdge.targetHandle;
+  if (feEdge.className) extra.className = feEdge.className;
+
+  const serializedExtras = JSON.stringify(extra);
+
   return {
     edgeID: feEdge.id,
     projeID,
     kaynakNodeID: feEdge.source,
     hedefNodeID: feEdge.target,
+    dataJson: serializedExtras,
   };
 };
