@@ -35,6 +35,11 @@
   color: #333;
 }
 
+.react-flow__node.parent-selected .grup-node-wrapper {
+  border: 2px solid #0078d4;
+  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+}
+
 /* Tıklama olaylarının Grup Başlığı tarafından yakalanmasını sağla */
 .react-flow__node:has(.grup-node-wrapper) .grup-node-header {
   pointer-events: all;

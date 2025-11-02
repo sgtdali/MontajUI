@@ -70,6 +70,98 @@ const ensureParentBeforeChild = <T extends Node>(
   return updatedNodes;
 };
 
+// Prevent nesting a node inside its own descendant chain
+const wouldCreateCycle = (
+  nodesList: Node[],
+  movingId: string,
+  candidateParentId?: string | null
+) => {
+  if (!candidateParentId) {
+    return false;
+  }
+
+  if (candidateParentId === movingId) {
+    return true;
+  }
+
+  const lookup = new Map(nodesList.map((n) => [n.id, n.parentId ?? null]));
+
+  let current: string | null | undefined = candidateParentId;
+  while (current) {
+    if (current === movingId) {
+      return true;
+    }
+    current = lookup.get(current) ?? null;
+  }
+
+  return false;
+};
+
+const applyParentSelectionClass = <T extends Node>(
+  nodesList: T[],
+  selectedParentId?: string | null
+) => {
+  const targetId = selectedParentId ?? null;
+
+  let highlightIds: Set<string> | null = null;
+  if (targetId) {
+    const childrenByParent = new Map<string, string[]>();
+    nodesList.forEach((node) => {
+      const parentId = node.parentId ?? null;
+      if (!parentId) return;
+      const bucket = childrenByParent.get(parentId);
+      if (bucket) {
+        bucket.push(node.id);
+      } else {
+        childrenByParent.set(parentId, [node.id]);
+      }
+    });
+
+    const stack: string[] = [targetId];
+    highlightIds = new Set<string>();
+    while (stack.length) {
+      const current = stack.pop()!;
+      const children = childrenByParent.get(current);
+      if (!children) continue;
+
+      for (const childId of children) {
+        if (!highlightIds.has(childId)) {
+          highlightIds.add(childId);
+          stack.push(childId);
+        }
+      }
+    }
+  }
+
+  let hasChanges = false;
+
+  const updatedNodes = nodesList.map((node) => {
+    const existingClasses = (node.className ?? '')
+      .split(/\s+/)
+      .filter((cls) => cls && cls !== 'parent-selected');
+
+    const shouldHighlight = highlightIds?.has(node.id) ?? false;
+
+    const nextClasses = shouldHighlight
+      ? [...existingClasses, 'parent-selected'].join(' ')
+      : existingClasses.join(' ');
+
+    const normalizedClassName = nextClasses || undefined;
+
+    if (normalizedClassName === node.className) {
+      return node;
+    }
+
+    hasChanges = true;
+    return {
+      ...node,
+      className: normalizedClassName,
+    };
+  }) as T[];
+
+  return hasChanges ? updatedNodes : nodesList;
+};
+
 export const useFlowInteractions = ({
   nodes,
   setNodes,
@@ -89,7 +181,18 @@ export const useFlowInteractions = ({
   } = useReactFlow<AppNode, Edge>();
   
   const overlappingNodeRef = useRef<Node | null>(null);
+  const selectedGroupIdRef = useRef<string | null>(null);
   const [draggedNodeType, setDraggedNodeType] = useState<string | null>(null);
+
+  const updateParentSelection = useCallback(
+    (parentId?: string | null) => {
+      selectedGroupIdRef.current = parentId ?? null;
+      setNodes((nds) =>
+        applyParentSelectionClass(nds, selectedGroupIdRef.current)
+      );
+    },
+    [setNodes]
+  );
 
   const onConnect = useCallback(
     (params: Connection) => {
@@ -195,18 +298,35 @@ export const useFlowInteractions = ({
         parentId: parentId as any,
         style: (type === 'grup') ? { width: 200, height: 150 } : undefined,
       };
-      setNodes((nds) => nds.concat(newNode as any));
+      setNodes((nds) => {
+        const nextNodes = nds.concat(newNode as any);
+        const orderedNodes = ensureParentBeforeChild(
+          nextNodes,
+          newNode.id as string,
+          parentId
+        );
+        return applyParentSelectionClass(
+          orderedNodes,
+          selectedGroupIdRef.current
+        );
+      });
     },
     [screenToFlowPosition, setNodes, nodes, reactFlowInstance, currentParentId]
   );
 
   const onNodeClick = useCallback((event: any, node: AppNode) => {
     setSelectedNode(node);
-  }, [setSelectedNode]);
+    if (node.type === 'grup') {
+      updateParentSelection(node.id);
+    } else {
+      updateParentSelection(null);
+    }
+  }, [setSelectedNode, updateParentSelection]);
 
   const onPaneClick = useCallback(() => {
     setSelectedNode(null);
-  }, [setSelectedNode]);
+    updateParentSelection(null);
+  }, [setSelectedNode, updateParentSelection]);
 
   const onNodeDoubleClick = useCallback((event: any, node: AppNode) => {
     event.preventDefault();
@@ -270,7 +390,8 @@ export const useFlowInteractions = ({
   // "ÇALIŞAN" KODDAKİ onNodeDragStop (Zıplamayan)
   const onNodeDragStop = useCallback(
     (event: any, node: Node) => {
-      if (node.type === 'grup') {
+      if (!reactFlowInstance) {
+        overlappingNodeRef.current = null;
         return;
       }
 
@@ -278,7 +399,13 @@ export const useFlowInteractions = ({
       const nextParentId = overlappingNode?.id;
       const previousParentId = node.parentId;
 
-      if (previousParentId === nextParentId || !reactFlowInstance) {
+      if (previousParentId === nextParentId) {
+        overlappingNodeRef.current = null;
+        return;
+      }
+
+      if (wouldCreateCycle(reactFlowInstance.getNodes(), node.id, nextParentId)) {
+        console.warn('Invalid parent: node cannot be moved into its own descendant.');
         overlappingNodeRef.current = null;
         return;
       }
@@ -324,12 +451,19 @@ export const useFlowInteractions = ({
           };
         });
 
-        return ensureParentBeforeChild(nextNodes, node.id, nextParentId);
+        const reordered = ensureParentBeforeChild(
+          nextNodes,
+          node.id,
+          nextParentId
+        );
+        return applyParentSelectionClass(
+          reordered,
+          selectedGroupIdRef.current
+        );
       });
 
       overlappingNodeRef.current = null;
     },
-    // 'getNode' yerine 'reactFlowInstance' (ve 'setNodes')
     [reactFlowInstance, setNodes] 
   );
 
