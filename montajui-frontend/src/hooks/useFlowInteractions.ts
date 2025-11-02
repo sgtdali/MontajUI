@@ -97,6 +97,44 @@ const wouldCreateCycle = (
   return false;
 };
 
+const buildDepthMap = (nodesList: Node[]) => {
+  const lookup = new Map(nodesList.map((node) => [node.id, node]));
+  const depthCache = new Map<string, number>();
+
+  const computeDepth = (
+    node: Node | undefined,
+    trail: Set<string> = new Set()
+  ): number => {
+    if (!node) {
+      return 0;
+    }
+
+    const cached = depthCache.get(node.id);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    if (trail.has(node.id)) {
+      depthCache.set(node.id, 0);
+      return 0;
+    }
+
+    trail.add(node.id);
+    const parentId = node.parentId;
+    const parent = parentId ? lookup.get(parentId) : undefined;
+    const depth = parent ? computeDepth(parent, trail) + 1 : 0;
+    trail.delete(node.id);
+    depthCache.set(node.id, depth);
+    return depth;
+  };
+
+  nodesList.forEach((node) => {
+    computeDepth(node);
+  });
+
+  return depthCache;
+};
+
 const applyParentSelectionClass = <T extends Node>(
   nodesList: T[],
   selectedParentId?: string | null
@@ -245,31 +283,55 @@ export const useFlowInteractions = ({
       let parentId: string | undefined = undefined;
       let relativePosition = { ...position } as { x: number; y: number };
       const groupNodes = nodes.filter((n: any) => n.type === 'grup');
-      
-      const targetGroup = groupNodes.find((groupNode: any) => {
-          const internalGroupNode = reactFlowInstance.getInternalNode(groupNode.id);
-          if (!internalGroupNode || !(internalGroupNode as any).internals) return false;
-          const absPos = (internalGroupNode as any).internals.positionAbsolute;
-          const measured = (internalGroupNode as any).measured;
-          if(!absPos || !measured) return false;
-          return isPointInBox(position, {
-              x: absPos.x,
-              y: absPos.y,
-              width: measured.width || 0,
-              height: measured.height || 0,
-          });
+
+      const depthMap = buildDepthMap(nodes as Node[]);
+      const candidateGroups: {
+        node: AppNode;
+        depth: number;
+        absPos: XYPosition;
+      }[] = [];
+
+      groupNodes.forEach((groupNode: AppNode) => {
+        const internalGroupNode = reactFlowInstance.getInternalNode(groupNode.id);
+        if (!internalGroupNode || !(internalGroupNode as any).internals) return;
+        const absPos = (internalGroupNode as any).internals.positionAbsolute;
+        const measured = (internalGroupNode as any).measured;
+        if (!absPos || !measured) return;
+        if (
+          !isPointInBox(position, {
+            x: absPos.x,
+            y: absPos.y,
+            width: measured.width || 0,
+            height: measured.height || 0,
+          })
+        ) {
+          return;
+        }
+
+        candidateGroups.push({
+          node: groupNode,
+          depth: depthMap.get(groupNode.id) ?? 0,
+          absPos,
+        });
       });
 
-      if (targetGroup) {
-        const internalTargetGroup = reactFlowInstance.getInternalNode(targetGroup.id);
-        const targetGroupAbsPos = (internalTargetGroup as any)?.internals?.positionAbsolute;
-        if (targetGroupAbsPos) {
-            parentId = targetGroup.id;
-            relativePosition = {
-              x: position.x - targetGroupAbsPos.x,
-              y: position.y - targetGroupAbsPos.y,
-            };
+      const targetGroupEntry = candidateGroups.reduce<{
+        node: AppNode;
+        depth: number;
+        absPos: XYPosition;
+      } | null>((best, current) => {
+        if (!best || current.depth >= best.depth) {
+          return current;
         }
+        return best;
+      }, null);
+
+      if (targetGroupEntry) {
+        parentId = targetGroupEntry.node.id;
+        relativePosition = {
+          x: position.x - targetGroupEntry.absPos.x,
+          y: position.y - targetGroupEntry.absPos.y,
+        };
       } else {
         parentId = currentParentId ?? undefined;
       }
@@ -353,36 +415,74 @@ export const useFlowInteractions = ({
          return; // (reading 'x') hatasını önle
       }
 
-      const overlappingNode = allNodes
-        .filter((n) => n.type === 'grup' && n.id !== node.id)
-        .find((n) => {
-          const internalGroupNode = reactFlowInstance.getInternalNode(n.id);
-          if (!internalGroupNode || !(internalGroupNode as any).internals?.positionAbsolute || !n.measured) {
-            return false;
+      const depthMap = buildDepthMap(allNodes as Node[]);
+      const nodeLookup = new Map(allNodes.map((n) => [n.id, n]));
+
+      const nodeRect = {
+        x: (internalDragNode as any).internals.positionAbsolute.x,
+        y: (internalDragNode as any).internals.positionAbsolute.y,
+        width: node.measured.width,
+        height: node.measured.height,
+      };
+
+      const candidateGroups: Array<{ node: Node; depth: number }> = [];
+
+      allNodes.forEach((candidate) => {
+        if (candidate.type !== 'grup' || candidate.id === node.id) {
+          return;
+        }
+
+        let ancestorId = candidate.parentId ?? null;
+        while (ancestorId) {
+          if (ancestorId === node.id) {
+            return;
           }
-          
-          const nodeRect = {
-            x: (internalDragNode as any).internals.positionAbsolute.x,
-            y: (internalDragNode as any).internals.positionAbsolute.y,
-            width: node.measured.width,
-            height: node.measured.height,
-          };
-          const groupRect = {
-            x: (internalGroupNode as any).internals.positionAbsolute.x,
-            y: (internalGroupNode as any).internals.positionAbsolute.y,
-            width: n.measured.width,
-            height: n.measured.height,
-          };
+          ancestorId = nodeLookup.get(ancestorId)?.parentId ?? null;
+        }
 
-          return (
-            nodeRect.x < groupRect.x + groupRect.width &&
-            nodeRect.x + nodeRect.width > groupRect.x &&
-            nodeRect.y < groupRect.y + groupRect.height &&
-            nodeRect.y + nodeRect.height > groupRect.y
-          );
+        const internalGroupNode = reactFlowInstance.getInternalNode(candidate.id);
+        if (
+          !internalGroupNode ||
+          !(internalGroupNode as any).internals?.positionAbsolute ||
+          !candidate.measured
+        ) {
+          return;
+        }
+
+        const groupRect = {
+          x: (internalGroupNode as any).internals.positionAbsolute.x,
+          y: (internalGroupNode as any).internals.positionAbsolute.y,
+          width: candidate.measured.width,
+          height: candidate.measured.height,
+        };
+
+        const intersects =
+          nodeRect.x < groupRect.x + groupRect.width &&
+          nodeRect.x + nodeRect.width > groupRect.x &&
+          nodeRect.y < groupRect.y + groupRect.height &&
+          nodeRect.y + nodeRect.height > groupRect.y;
+
+        if (!intersects) {
+          return;
+        }
+
+        candidateGroups.push({
+          node: candidate,
+          depth: depthMap.get(candidate.id) ?? 0,
         });
+      });
 
-      overlappingNodeRef.current = overlappingNode || null;
+      const bestMatch = candidateGroups.reduce<{
+        node: Node;
+        depth: number;
+      } | null>((best, current) => {
+        if (!best || current.depth >= best.depth) {
+          return current;
+        }
+        return best;
+      }, null);
+
+      overlappingNodeRef.current = bestMatch?.node ?? null;
     },
     [reactFlowInstance] // Bağımlılık 'nodes' değil, 'reactFlowInstance' olmalı
   );
