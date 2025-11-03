@@ -103,8 +103,19 @@ namespace MontajUI.Backend.Migrations
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("OlusturanKullanici")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ProjeAdi")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("SonDuzenlemeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SonDuzenleyenKullanici")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 

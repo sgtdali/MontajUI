@@ -20,6 +20,48 @@ import {
 import apiClient from '../apiConfig';
 import type { AxiosError } from 'axios';
 
+const sortNodesByHierarchy = (nodes: AppNode[]): AppNode[] => {
+  const indexMap = new Map(nodes.map((node, index) => [node.id, index]));
+  const depthCache = new Map<string, number>();
+
+  const getParentId = (node: AppNode) =>
+    (node as unknown as { parentId?: string | null }).parentId ?? null;
+
+  const computeDepth = (node: AppNode | undefined, visited = new Set<string>()): number => {
+    if (!node) {
+      return 0;
+    }
+
+    if (depthCache.has(node.id)) {
+      return depthCache.get(node.id)!;
+    }
+
+    if (visited.has(node.id)) {
+      depthCache.set(node.id, 0);
+      return 0;
+    }
+
+    visited.add(node.id);
+    const parentId = getParentId(node);
+    const parentNode = parentId ? nodes.find((n) => n.id === parentId) : undefined;
+    const depth = parentNode ? computeDepth(parentNode, visited) + 1 : 0;
+    visited.delete(node.id);
+    depthCache.set(node.id, depth);
+    return depth;
+  };
+
+  return [...nodes].sort((a, b) => {
+    const depthA = computeDepth(a);
+    const depthB = computeDepth(b);
+    if (depthA !== depthB) {
+      return depthA - depthB;
+    }
+    const indexA = indexMap.get(a.id) ?? 0;
+    const indexB = indexMap.get(b.id) ?? 0;
+    return indexA - indexB;
+  });
+};
+
 const ROOT_PARENT_ID: string | null = null;
 const ROOT_CACHE_KEY = 'root';
 
@@ -66,7 +108,7 @@ const useFlowState = (projectId: string | undefined) => {
 
       if (flowCache[cacheKey]) {
         const { nodes: cachedNodes, edges: cachedEdges } = flowCache[cacheKey];
-        setNodes(cachedNodes);
+        setNodes(sortNodesByHierarchy(cachedNodes));
         setEdges(cachedEdges);
         setIsInitialLoad(true);
         return;
@@ -82,11 +124,12 @@ const useFlowState = (projectId: string | undefined) => {
       setError(null);
 
       try {
+        const query = parentId ? `?parentNodeId=${encodeURIComponent(parentId)}` : '';
         const response = await apiClient.get<FlowDataResponse>(
-          `/api/flow/${projectIdNum}?parentNodeId=${parentId || ''}`
+          `/api/flow/${projectIdNum}${query}`
         );
         const data = response.data;
-        const flowNodes = data.nodes.map(mapBackendNodeToFrontend);
+        const flowNodes = sortNodesByHierarchy(data.nodes.map(mapBackendNodeToFrontend));
         const flowEdges = data.edges.map(mapBackendEdgeToFrontend);
 
         setNodes(flowNodes);
@@ -182,8 +225,11 @@ const useFlowState = (projectId: string | undefined) => {
             edges: flowCache[cacheKey].edges.map(cloneEdge),
           };
         } else {
+          const childQuery = parentId
+            ? `?parentNodeId=${encodeURIComponent(parentId)}`
+            : '';
           const response = await apiClient.get<FlowDataResponse>(
-            `/api/flow/${projectIdNum}?parentNodeId=${parentId || ''}`
+            `/api/flow/${projectIdNum}${childQuery}`
           );
           const fetchedNodes = response.data.nodes.map(mapBackendNodeToFrontend);
           const fetchedEdges = response.data.edges.map(mapBackendEdgeToFrontend);

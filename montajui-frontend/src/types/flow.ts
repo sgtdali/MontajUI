@@ -90,7 +90,15 @@ export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
 
   if (parsed && typeof parsed === 'object') {
     if (parsed.style) {
-      mappedNode.style = parsed.style;
+      const styleObject = parsed.style as Record<string, unknown>;
+      mappedNode.style = { ...styleObject };
+      const { width, height } = styleObject as { width?: number; height?: number };
+      if (typeof width === 'number') {
+        (mappedNode as any).width = width;
+      }
+      if (typeof height === 'number') {
+        (mappedNode as any).height = height;
+      }
     }
     if (parsed.className) {
       mappedNode.className = parsed.className;
@@ -113,19 +121,38 @@ export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
 };
 
 export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): BackendNode => {
-  const { label, parentNodeId: dataParentNodeId, ...restData } = feNode.data ?? {};
+  const {
+    label,
+    parentNodeId: dataParentNodeId,
+    imagePath,
+    ...restData
+  } = feNode.data ?? {};
   const parentNodeId =
     (feNode as any).parentId !== undefined
       ? (feNode as any).parentId
       : dataParentNodeId ?? null;
 
   const extras: Record<string, unknown> = {};
+  const dataExtras: Record<string, unknown> = { ...restData };
 
-  if (Object.keys(restData).length > 0) {
-    extras.data = restData;
+  if (imagePath !== undefined) {
+    dataExtras.imagePath = imagePath;
   }
-  if (feNode.style) {
-    extras.style = feNode.style;
+
+  if (Object.keys(dataExtras).length > 0) {
+    extras.data = dataExtras;
+  }
+  const styleExtras: Record<string, unknown> = feNode.style
+    ? { ...feNode.style }
+    : {};
+  if (feNode.width !== undefined) {
+    styleExtras.width = feNode.width;
+  }
+  if (feNode.height !== undefined) {
+    styleExtras.height = feNode.height;
+  }
+  if (Object.keys(styleExtras).length > 0) {
+    extras.style = styleExtras;
   }
   if (feNode.className) {
     extras.className = feNode.className;

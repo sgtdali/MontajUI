@@ -5,6 +5,18 @@ import App from './App';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 
+if (typeof window !== 'undefined') {
+  const suppressResizeObserverErrors = (event: ErrorEvent) => {
+    if (
+      event?.message === 'ResizeObserver loop completed with undelivered notifications.' ||
+      event?.message === 'ResizeObserver loop limit exceeded'
+    ) {
+      event.stopImmediatePropagation();
+    }
+  };
+  window.addEventListener('error', suppressResizeObserverErrors);
+}
+
 const container = document.getElementById('root') as HTMLElement;
 const root = ReactDOM.createRoot(container);
 root.render(
@@ -16,4 +28,3 @@ root.render(
   </BrowserRouter>
   // </React.StrictMode> SARGISINI BURADAN KALDIRDIK
 );
-

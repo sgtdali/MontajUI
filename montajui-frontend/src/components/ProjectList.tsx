@@ -8,7 +8,37 @@ type Project = {
   projeID: number;
   projeAdi: string;
   olusturmaTarihi: string;
+  olusturanKullanici: string;
+  sonDuzenlemeTarihi: string;
+  sonDuzenleyenKullanici: string;
 };
+
+type ProjectApi = {
+  projeID: number;
+  projeAdi: string;
+  olusturmaTarihi: string;
+  olusturanKullanici?: string | null;
+  sonDuzenlemeTarihi?: string | null;
+  sonDuzenleyenKullanici?: string | null;
+};
+
+const formatDate = (value: string) =>
+  value ? new Date(value).toLocaleDateString('tr-TR') : '-';
+
+const formatDateTime = (value: string | null | undefined) =>
+  value ? new Date(value).toLocaleString('tr-TR') : '-';
+
+const formatUser = (value: string | null | undefined) =>
+  value && value.trim().length > 0 ? value : '-';
+
+const mapProject = (project: ProjectApi): Project => ({
+  projeID: project.projeID,
+  projeAdi: project.projeAdi,
+  olusturmaTarihi: formatDate(project.olusturmaTarihi),
+  olusturanKullanici: formatUser(project.olusturanKullanici),
+  sonDuzenlemeTarihi: formatDateTime(project.sonDuzenlemeTarihi),
+  sonDuzenleyenKullanici: formatUser(project.sonDuzenleyenKullanici),
+});
 
 const ProjectList: React.FC = () => {
   const { user, logout } = useAuth();
@@ -22,11 +52,8 @@ const ProjectList: React.FC = () => {
       try {
         setIsLoading(true);
         setError(null);
-        const response = await apiClient.get<Project[]>('/api/projects');
-        const formatted = response.data.map((project) => ({
-          ...project,
-          olusturmaTarihi: new Date(project.olusturmaTarihi).toLocaleDateString('tr-TR'),
-        }));
+        const response = await apiClient.get<ProjectApi[]>('/api/projects');
+        const formatted = response.data.map(mapProject);
         setProjects(formatted);
       } catch (err) {
         console.error('Projeler yuklenirken hata:', err);
@@ -45,17 +72,11 @@ const ProjectList: React.FC = () => {
       return;
     }
 
-    const payload = {
-      projeAdi: projectName,
-      olusturmaTarihi: new Date().toISOString(),
-    };
-
     try {
-      const response = await apiClient.post<Project>('/api/projects', payload);
-      const created = {
-        ...response.data,
-        olusturmaTarihi: new Date(response.data.olusturmaTarihi).toLocaleDateString('tr-TR'),
-      };
+      const response = await apiClient.post<ProjectApi>('/api/projects', {
+        projeAdi: projectName,
+      });
+      const created = mapProject(response.data);
       setProjects((prev) => [...prev, created]);
     } catch (err) {
       console.error('Proje olusturulurken hata:', err);
@@ -127,19 +148,25 @@ const ProjectList: React.FC = () => {
           <tr>
             <th>Proje Adi</th>
             <th>Olusturma Tarihi</th>
+            <th>Olusturan Kullanici</th>
+            <th>Son Duzenleme Tarihi</th>
+            <th>Son Duzenleyen</th>
             <th>Islemler</th>
           </tr>
         </thead>
         <tbody>
           {projects.length === 0 ? (
             <tr>
-              <td colSpan={3}>Gosterilecek proje bulunamadi.</td>
+              <td colSpan={6}>Gosterilecek proje bulunamadi.</td>
             </tr>
           ) : (
             projects.map((project) => (
               <tr key={project.projeID}>
                 <td>{project.projeAdi}</td>
                 <td>{project.olusturmaTarihi}</td>
+                <td>{project.olusturanKullanici}</td>
+                <td>{project.sonDuzenlemeTarihi}</td>
+                <td>{project.sonDuzenleyenKullanici}</td>
                 <td>
                   <Link to={`/dashboard/${project.projeID}`}>
                     <button className="action-button dashboard" type="button">

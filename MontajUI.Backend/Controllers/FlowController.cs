@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MontajUI.Backend.Data;
 using MontajUI.Backend.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace MontajUI.Backend.Controllers
@@ -35,6 +39,7 @@ namespace MontajUI.Backend.Controllers
 
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class FlowController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -42,6 +47,13 @@ namespace MontajUI.Backend.Controllers
         public FlowController(ApplicationDbContext context)
         {
             _context = context;
+        }
+
+        private string? GetCurrentUsername()
+        {
+            return User?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                   ?? User?.FindFirst(ClaimTypes.Name)?.Value
+                   ?? User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         }
 
         [HttpGet("{projectId}")]
@@ -53,19 +65,32 @@ namespace MontajUI.Backend.Controllers
                 return NotFound("Proje bulunamadı.");
             }
 
-            IQueryable<Node> nodeQuery = _context.Nodes
-                .Where(n => n.ProjeID == projectId);
+            var normalizedParentId = string.IsNullOrWhiteSpace(parentNodeId)
+                ? null
+                : parentNodeId;
 
-            if (!string.IsNullOrEmpty(parentNodeId))
+            List<Node> nodes;
+            if (normalizedParentId is null)
             {
-                nodeQuery = nodeQuery.Where(n => n.ParentNodeId == parentNodeId);
+                nodes = await _context.Nodes
+                    .Where(n => n.ProjeID == projectId)
+                    .ToListAsync();
             }
-
-            var nodes = await nodeQuery.ToListAsync();
+            else
+            {
+                nodes = await _context.Nodes
+                    .Where(n => n.ProjeID == projectId && n.ParentNodeId == normalizedParentId)
+                    .ToListAsync();
+            }
+            var nodeIds = nodes.Select(n => n.NodeID).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var edges = await _context.Edges
                 .Where(e => e.ProjeID == projectId)
                 .ToListAsync();
+
+            edges = edges
+                .Where(e => nodeIds.Contains(e.KaynakNodeID) && nodeIds.Contains(e.HedefNodeID))
+                .ToList();
 
             var flowData = new FlowDataDto
             {
@@ -166,6 +191,17 @@ namespace MontajUI.Backend.Controllers
                         DataJson = edgeDto.DataJson
                     };
                     _context.Edges.Add(newEdge);
+                }
+            }
+
+            var username = GetCurrentUsername();
+            project.SonDuzenlemeTarihi = DateTime.UtcNow;
+            if (!string.IsNullOrEmpty(username))
+            {
+                project.SonDuzenleyenKullanici = username;
+                if (string.IsNullOrEmpty(project.OlusturanKullanici))
+                {
+                    project.OlusturanKullanici = username;
                 }
             }
 
