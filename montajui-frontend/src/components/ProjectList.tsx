@@ -1,159 +1,158 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import apiClient from '../apiConfig'; // API istemcisini import et
-import './ProjectList.css'; // Stil dosyası (varsa)
+import apiClient from '../apiConfig';
+import './ProjectList.css';
 
-// Backend'den gelen Project modeline uygun tip tanımı
-// 'Olusturan' alanı backend modelinde (Project.cs) olmadığı için kaldırıldı.
 type Project = {
   projeID: number;
   projeAdi: string;
-  olusturmaTarihi: string; // API'den string (ISO 8601) olarak gelebilir
+  olusturmaTarihi: string;
 };
 
-function ProjectList() {
+const ProjectList: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Verileri API'den çekme
   useEffect(() => {
     const fetchProjects = async () => {
       try {
         setIsLoading(true);
         setError(null);
-        // API'ye GET isteği at
         const response = await apiClient.get<Project[]>('/api/projects');
-        
-        // Gelen verideki tarihleri formatla
-        const formattedProjects = response.data.map(p => ({
-            ...p,
-            olusturmaTarihi: new Date(p.olusturmaTarihi).toLocaleDateString('tr-TR') // Tarihi lokal formata çevir
+        const formatted = response.data.map((project) => ({
+          ...project,
+          olusturmaTarihi: new Date(project.olusturmaTarihi).toLocaleDateString('tr-TR'),
         }));
-        setProjects(formattedProjects);
+        setProjects(formatted);
       } catch (err) {
-        console.error("Projeler yüklenirken hata:", err);
-        setError("Projeler yüklenemedi. API bağlantınızı veya backend'in çalıştığını kontrol edin.");
+        console.error('Projeler yuklenirken hata:', err);
+        setError('Projeler yuklenemedi. Baglanti veya backend durumunu kontrol edin.');
       } finally {
         setIsLoading(false);
       }
     };
 
-    // 'localStorage' veya 'dummyProjects' kullanımı kaldırıldı.
-    // Sadece API'den veri çek.
     fetchProjects();
-  }, []); // Sadece bileşen yüklendiğinde bir kez çalışır
+  }, []);
 
-  // Yeni Proje Oluşturma (API ile)
   const handleCreateProject = async () => {
-    const projectName = window.prompt('Yeni projenin adını girin:');
-    if (projectName && user) { // Proje adı ve kullanıcı varsa
-      
-      // API'ye gönderilecek yeni proje nesnesi
-      const newProjectPayload = {
-        projeAdi: projectName,
-        // OlusturmaTarihi backend tarafından otomatik atanmalı (DateTime.UtcNow)
-        // Backend'de [Required] olduğu için buradan gönderiyoruz:
-        olusturmaTarihi: new Date().toISOString()
+    const projectName = window.prompt('Yeni projenin adini girin:');
+    if (!projectName || !user) {
+      return;
+    }
+
+    const payload = {
+      projeAdi: projectName,
+      olusturmaTarihi: new Date().toISOString(),
+    };
+
+    try {
+      const response = await apiClient.post<Project>('/api/projects', payload);
+      const created = {
+        ...response.data,
+        olusturmaTarihi: new Date(response.data.olusturmaTarihi).toLocaleDateString('tr-TR'),
       };
-
-      try {
-        // API'ye POST isteği at
-        const response = await apiClient.post<Project>('/api/projects', newProjectPayload);
-        
-        // Dönen projeyi (ID'si atanmış ve tarihi formatlanmış olarak) state'e ekle
-        const createdProject = {
-            ...response.data,
-            olusturmaTarihi: new Date(response.data.olusturmaTarihi).toLocaleDateString('tr-TR')
-        };
-        setProjects([...projects, createdProject]);
-
-      } catch (err) {
-        console.error("Proje oluşturulurken hata:", err);
-        setError("Proje oluşturulamadı.");
-      }
+      setProjects((prev) => [...prev, created]);
+    } catch (err) {
+      console.error('Proje olusturulurken hata:', err);
+      setError('Proje olusturulamadi.');
     }
   };
 
-  // Proje Silme (API ile)
   const handleDeleteProject = async (projectId: number) => {
-    if (window.confirm('Bu projeyi silmek istediğinizden emin misiniz?')) {
-      try {
-        // API'ye DELETE isteği at
-        await apiClient.delete(`/api/projects/${projectId}`);
-        
-        // Projeyi state'ten kaldır
-        const updatedProjects = projects.filter(p => p.projeID !== projectId);
-        setProjects(updatedProjects);
-      } catch (err) {
-        console.error("Proje silinirken hata:", err);
-        setError("Proje silinemedi.");
-      }
+    if (!window.confirm('Bu projeyi silmek istediginizden emin misiniz?')) {
+      return;
+    }
+
+    try {
+      await apiClient.delete(`/api/projects/${projectId}`);
+      setProjects((prev) => prev.filter((project) => project.projeID !== projectId));
+    } catch (err) {
+      console.error('Proje silinirken hata:', err);
+      setError('Proje silinemedi.');
     }
   };
 
-  // Yüklenme durumu
   if (isLoading) {
-    return <div className="project-list-container"><h1>Projeler Yükleniyor...</h1></div>;
+    return (
+      <div className="project-list-container">
+        <h1>Projeler Yukleniyor...</h1>
+      </div>
+    );
   }
 
   return (
     <div className="project-list-container">
       <header className="app-header">
         <h1>Projeler</h1>
-        {user && (
-            <span style={{ color: 'white', marginRight: '20px' }}>
-                Hoş geldin, {user.username}
-            </span>
-        )}
-        <button className="logout-button" onClick={logout}>
-          Çıkış Yap
-        </button>
+        <div className="header-actions">
+          {user && (
+            <>
+              <span className="welcome-text">Hos geldin, {user.username}</span>
+              {user.role === 'Admin' && (
+                <button
+                  type="button"
+                  className="admin-button"
+                  onClick={() => navigate('/admin')}
+                >
+                  Admin Panel
+                </button>
+              )}
+            </>
+          )}
+          <button type="button" className="logout-button" onClick={logout}>
+            Cikis Yap
+          </button>
+        </div>
       </header>
 
       <div className="project-list-controls">
-        <button 
-          className="create-project-button"
-          onClick={handleCreateProject}
-        >
-          Yeni Proje Oluştur
+        <button type="button" className="create-project-button" onClick={handleCreateProject}>
+          Yeni Proje Olustur
         </button>
       </div>
 
-      {/* Hata mesajı alanı */}
-      {error && <div className="error-message" style={{ color: 'red', margin: '10px 0' }}>{error}</div>}
+      {error && (
+        <div className="error-message" style={{ color: 'red', margin: '10px 0' }} role="alert">
+          {error}
+        </div>
+      )}
 
       <table className="project-table">
         <thead>
           <tr>
-            <th>Proje Adı</th>
-            <th>Oluşturma Tarihi</th>
-            {/* 'Oluşturan' sütunu kaldırıldı */}
-            <th>İşlemler</th>
+            <th>Proje Adi</th>
+            <th>Olusturma Tarihi</th>
+            <th>Islemler</th>
           </tr>
         </thead>
         <tbody>
-          {/* Proje yoksa mesaj göster */}
-          {projects.length === 0 && !isLoading ? (
-             <tr>
-                <td colSpan={3}>Gösterilecek proje bulunamadı.</td>
-             </tr>
+          {projects.length === 0 ? (
+            <tr>
+              <td colSpan={3}>Gosterilecek proje bulunamadi.</td>
+            </tr>
           ) : (
-            projects.map(project => (
+            projects.map((project) => (
               <tr key={project.projeID}>
                 <td>{project.projeAdi}</td>
                 <td>{project.olusturmaTarihi}</td>
-                {/* 'Olusturan' verisi kaldırıldı */}
                 <td>
                   <Link to={`/dashboard/${project.projeID}`}>
-                    <button className="action-button dashboard">Dashboard</button>
+                    <button className="action-button dashboard" type="button">
+                      Dashboard
+                    </button>
                   </Link>
                   <Link to={`/editor/${project.projeID}`}>
-                    <button className="action-button">Editörde Aç</button>
+                    <button className="action-button" type="button">
+                      Editoru Ac
+                    </button>
                   </Link>
-                  <button 
+                  <button
+                    type="button"
                     className="action-button delete"
                     onClick={() => handleDeleteProject(project.projeID)}
                   >
@@ -167,6 +166,6 @@ function ProjectList() {
       </table>
     </div>
   );
-}
+};
 
 export default ProjectList;

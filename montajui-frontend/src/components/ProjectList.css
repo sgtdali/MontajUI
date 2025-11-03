@@ -1,4 +1,4 @@
- .project-list-container {
+.project-list-container {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
@@ -17,6 +17,31 @@
 .app-header h1 {
   color: #333;
   margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.welcome-text {
+  color: #343a40;
+  font-weight: 600;
+}
+
+.admin-button {
+  background-color: #343a40;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-button:hover {
+  background-color: #23272b;
 }
 
 .logout-button {
@@ -56,7 +81,8 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
-.project-table th, .project-table td {
+.project-table th,
+.project-table td {
   border: 1px solid #ddd;
   padding: 1rem;
   text-align: left;
@@ -96,9 +122,8 @@
 }
 
 .action-button.dashboard {
-  background-color: #28a745; /* Yeşil (Yeni proje butonuyla aynı) */
+  background-color: #28a745;
 }
 .action-button.dashboard:hover {
   background-color: #218838;
 }
-

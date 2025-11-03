@@ -1,0 +1,101 @@
+.admin-panel-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 3rem 1rem;
+}
+
+.admin-panel-card {
+  width: 100%;
+  max-width: 540px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  padding: 2rem;
+}
+
+.admin-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.admin-panel-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  color: #343a40;
+}
+
+.admin-panel-back-button {
+  background-color: #6c757d;
+  color: #ffffff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-panel-back-button:hover {
+  background-color: #5a6268;
+}
+
+.admin-panel-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-panel-form h2 {
+  margin: 0 0 0.5rem 0;
+  color: #495057;
+}
+
+.admin-panel-form label {
+  font-weight: 600;
+  color: #495057;
+}
+
+.admin-panel-form input {
+  padding: 0.75rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.admin-panel-form button[type='submit'] {
+  margin-top: 0.5rem;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-panel-form button[type='submit']:hover {
+  background-color: #0062cc;
+}
+
+.admin-panel-form button[type='submit']:disabled {
+  background-color: #6c757d;
+  cursor: not-allowed;
+}
+
+.admin-panel-alert {
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.admin-panel-alert.success {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.admin-panel-alert.error {
+  background-color: #f8d7da;
+  color: #721c24;
+}

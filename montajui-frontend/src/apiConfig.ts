@@ -1,6 +1,10 @@
-import axios from 'axios';
+import axios, { AxiosHeaders } from 'axios';
+import {
+  AUTH_STORAGE_KEY,
+  TOKEN_STORAGE_KEY,
+  UNAUTHORIZED_EVENT,
+} from './constants/auth';
 
-// Backend'in çalıştığı adresi (MontajUI.Backend/Properties/launchSettings.json dosyasından alındı)
 const API_BASE_URL = 'http://localhost:5041';
 
 const apiClient = axios.create({
@@ -10,27 +14,31 @@ const apiClient = axios.create({
   },
 });
 
-/*
- * NOT: Gelecekte, kullanıcı girişi (Login) işlemi yaptıktan sonra
- * alacağımız JWT token'ı her API isteğine otomatik olarak eklemek için
- * aşağıdaki "interceptor" (önleyici) bloğunu aktif hale getireceğiz.
- * Şimdilik yorum satırı olarak kalabilir.
- */
-/*
 apiClient.interceptors.request.use(
   (config) => {
-    // 'token' anahtarını, AuthContext'te kullandığınız anahtarla (örn. 'authToken') değiştirin
-    const token = localStorage.getItem('token'); 
-    
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      const headers = config.headers
+        ? AxiosHeaders.from(config.headers)
+        : new AxiosHeaders();
+      headers.set('Authorization', `Bearer ${token}`);
+      config.headers = headers;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error),
 );
-*/
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401) {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
+    return Promise.reject(error);
+  },
+);
 
 export default apiClient;

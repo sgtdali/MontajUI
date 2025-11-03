@@ -1,53 +1,62 @@
 import React, { useState } from 'react';
-// YENİ: 'useNavigate' yerine 'useAuth' hook'unu kullanacağız
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-function Login() {
+
+const Login: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  // YENİ: Context'ten 'login' fonksiyonunu al
-  const { login } = useAuth();
-  // Form gönderildiğinde çalışacak fonksiyon
-  const handleSubmit = (event: React.FormEvent) => {
+  const { login, user, isAuthenticating, authError, isAuthReady } = useAuth();
+
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    // TODO: Normalde burada API'ye gidip şifre kontrolü yapılır.
-    // Şimdilik şifreyi kontrol etmeden, 'username' ile giriş yapıyoruz.
-    // YENİ: Context'teki login fonksiyonunu çağır
-    login(username);
-    // 'navigate' komutuna gerek kalmadı,
-    // 'login' fonksiyonu (AuthContext.js'de) yönlendirmeyi kendi yapıyor.
+    await login(username.trim(), password);
   };
+
+  if (isAuthReady && user) {
+    return <Navigate to="/projects" replace />;
+  }
+
   return (
     <div className="login-container">
       <form onSubmit={handleSubmit}>
-        <h2>MontajUI Giriş</h2>
+        <h2>MontajUI Giris</h2>
+
+        {authError && (
+          <div className="error-message" role="alert">
+            {authError}
+          </div>
+        )}
 
         <div className="form-group">
-          <label htmlFor="username">Kullanıcı Adı</label>
+          <label htmlFor="username">Kullanici Adi</label>
           <input
             type="text"
             id="username"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username"
             required
           />
         </div>
 
         <div className="form-group">
-          <label htmlFor="password">Şifre</label>
+          <label htmlFor="password">Sifre</label>
           <input
             type="password"
             id="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
             required
           />
         </div>
 
-        <button type="submit">Giriş Yap</button>
+        <button type="submit" disabled={isAuthenticating}>
+          {isAuthenticating ? 'Giris yapiliyor...' : 'Giris Yap'}
+        </button>
       </form>
     </div>
   );
-}
+};
 
 export default Login;
-

@@ -112,7 +112,7 @@ function NodeEditorContent() {
   const [csvHeaders, setCsvHeaders] = useState<any[]>([]);
   const csvLinkRef = useRef<any>(null);
 
-  const onBackClick = () => navigate("/");
+  const onBackClick = () => navigate("/projects");
 
   const onInit = (instance: ReactFlowInstance<AppNode, Edge>) => {
     setRfInstance(instance);
