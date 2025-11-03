@@ -301,6 +301,49 @@
   border-bottom: none;
 }
 
+.inspector-image-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.inspector-image-preview img {
+  max-width: 100%;
+  max-height: 180px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid #ddd;
+}
+
+.inspector-button {
+  align-self: flex-start;
+  background-color: #dc3545;
+  color: #fff;
+  border: none;
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.inspector-button:hover {
+  background-color: #c82333;
+}
+
+.inspector-image-status {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.inspector-image-error {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: #dc3545;
+}
+
 /* EDGE STYLES
   (Explicitly define default and selected states with high specificity)
 */

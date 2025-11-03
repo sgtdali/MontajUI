@@ -5,7 +5,7 @@ import {
   UNAUTHORIZED_EVENT,
 } from './constants/auth';
 
-const API_BASE_URL = 'http://localhost:5041';
+export const API_BASE_URL = 'http://localhost:5041';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

@@ -72,6 +72,7 @@ function NodeEditorContent() {
     updateNodeDepartment,
     updateNodeCompletion,
     updateNodeDuration,
+    updateNodeImage,
   } = useNodeInspector({ nodes, edges, setNodes });
 
   const {
@@ -194,6 +195,7 @@ function NodeEditorContent() {
           updateNodeDepartment={updateNodeDepartment}
           updateNodeCompletion={updateNodeCompletion}
           updateNodeDuration={updateNodeDuration}
+          updateNodeImage={updateNodeImage}
         />
       </div>
     </div>

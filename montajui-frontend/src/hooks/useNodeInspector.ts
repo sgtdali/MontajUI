@@ -96,6 +96,24 @@ const useNodeInspector = ({
     [applyNodeUpdate]
   );
 
+  const updateNodeImage = useCallback(
+    (nodeId: string, imagePath: string | null) => {
+      applyNodeUpdate(nodeId, (node) => {
+        const nextData = { ...node.data };
+        if (imagePath) {
+          nextData.imagePath = imagePath;
+        } else {
+          delete (nextData as any).imagePath;
+        }
+        return {
+          ...node,
+          data: nextData,
+        };
+      });
+    },
+    [applyNodeUpdate],
+  );
+
   useEffect(() => {
     if (!selectedNode) {
       return;
@@ -119,6 +137,7 @@ const useNodeInspector = ({
     updateNodeDepartment,
     updateNodeCompletion,
     updateNodeDuration,
+    updateNodeImage,
   };
 };
 

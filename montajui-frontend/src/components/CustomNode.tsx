@@ -1,12 +1,14 @@
 import React, { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import './CustomNode.css';
+import { resolveMediaUrl } from '../api/media';
 
 type CustomNodeData = {
   label: string;
   completion?: number;
   department?: string;
   duration?: number | string;
+  imagePath?: string | null;
 };
 
 type CustomNodeProps = { data: CustomNodeData; isConnectable?: boolean };
@@ -21,7 +23,7 @@ const CustomNode = memo((props: CustomNodeProps) => {
         return 'node-mekanik';
       case 'Elektrik':
         return 'node-elektrik';
-      case 'Akışkan':
+      case 'Ak��Ykan':
         return 'node-akiskan';
       default:
         return '';
@@ -29,6 +31,7 @@ const CustomNode = memo((props: CustomNodeProps) => {
   };
 
   const departmentClass = getDepartmentClass(data?.department);
+  const imageUrl = resolveMediaUrl(data?.imagePath ?? undefined);
 
   return (
     <div className={`custom-node-wrapper ${departmentClass}`}>
@@ -37,17 +40,26 @@ const CustomNode = memo((props: CustomNodeProps) => {
       <Handle type={'both' as any} position={Position.Bottom} id="bottom" isConnectable={isConnectable} />
       <Handle type={'both' as any} position={Position.Left} id="left" isConnectable={isConnectable} />
 
-      {/* Node İçeriği */}
-      <div style={{ textAlign: 'center' }}>
-        <div>{data?.label}</div>
+      <div className="custom-node-content">
+        <div className="custom-node-title">{data?.label}</div>
         {data?.department && (
-          <div style={{ fontSize: '10px', color: '#555', marginTop: '3px' }}>
+          <div className="custom-node-meta">
             Departman: {data.department}
           </div>
         )}
         {(data?.duration !== undefined && data?.duration !== null) && (
-          <div style={{ fontSize: '10px', color: '#555', marginTop: '2px' }}>
-            Süre: {data.duration} {Number(data.duration) === 1 ? 'gün' : 'gün'}
+          <div className="custom-node-meta">
+            Sure: {data.duration} {Number(data.duration) === 1 ? 'gun' : 'gun'}
+          </div>
+        )}
+        {typeof data?.completion === 'number' && !Number.isNaN(data.completion) && (
+          <div className="custom-node-meta">
+            Tamamlanma: {data.completion}%
+          </div>
+        )}
+        {imageUrl && (
+          <div className="custom-node-image">
+            <img src={imageUrl} alt={data?.label ?? 'Node'} />
           </div>
         )}
       </div>
@@ -56,4 +68,3 @@ const CustomNode = memo((props: CustomNodeProps) => {
 });
 
 export default CustomNode;
-

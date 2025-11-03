@@ -8,6 +8,7 @@ export type AppNodeData = {
   department?: string;
   duration?: number | string;
   parentNodeId?: string | null;
+  imagePath?: string | null;
 };
 
 export type AppNode = Node<AppNodeData, 'custom' | 'grup' | 'input' | 'output' | 'default'>;

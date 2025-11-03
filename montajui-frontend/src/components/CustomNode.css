@@ -18,6 +18,35 @@
   min-width: 150px;
 }
 
+.custom-node-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.custom-node-title {
+  font-weight: 600;
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.custom-node-meta {
+  font-size: 10px;
+  color: #555;
+}
+
+.custom-node-image {
+  margin-top: 6px;
+}
+
+.custom-node-image img {
+  max-width: 100%;
+  max-height: 80px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
 .custom-node-wrapper .react-flow__handle {
   width: 8px;
   height: 8px;

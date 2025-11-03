@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import type { AppNode } from "../types/flow";
+import { uploadNodeImage, resolveMediaUrl } from "../api/media";
 
 type Props = {
   selectedNode: AppNode | null;
@@ -9,6 +10,7 @@ type Props = {
   updateNodeDepartment: (nodeId: string, department: string) => void;
   updateNodeCompletion: (nodeId: string, completion: number) => void;
   updateNodeDuration: (nodeId: string, duration: number) => void;
+  updateNodeImage: (nodeId: string, imagePath: string | null) => void;
 };
 
 export default function InspectorPanel({
@@ -19,11 +21,49 @@ export default function InspectorPanel({
   updateNodeDepartment,
   updateNodeCompletion,
   updateNodeDuration,
+  updateNodeImage,
 }: Props) {
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+
   const nodeLabel =
     (selectedNode?.data as any)?.label !== undefined
       ? (selectedNode?.data as any)?.label
       : "";
+
+  const imagePath = (selectedNode?.data as any)?.imagePath ?? null;
+  const imageUrl = resolveMediaUrl(imagePath);
+
+  const handleImageChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (!selectedNode) {
+      return;
+    }
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    setImageError(null);
+    setIsUploadingImage(true);
+    try {
+      const response = await uploadNodeImage(file);
+      updateNodeImage(selectedNode.id, response.relativePath);
+    } catch (error) {
+      console.error("Node resmi yuklenemedi:", error);
+      setImageError("Resim yuklenemedi. Lutfen tekrar deneyin.");
+    } finally {
+      setIsUploadingImage(false);
+      event.target.value = "";
+    }
+  };
+
+  const handleRemoveImage = () => {
+    if (!selectedNode) {
+      return;
+    }
+    updateNodeImage(selectedNode.id, null);
+  };
 
   return (
     <aside className="inspector-panel">
@@ -98,6 +138,35 @@ export default function InspectorPanel({
                   }
                   className="inspector-input"
                 />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="node-image">Resim</label>
+                {imageUrl && (
+                  <div className="inspector-image-preview">
+                    <img src={imageUrl} alt="Node" />
+                    <button
+                      type="button"
+                      className="inspector-button"
+                      onClick={handleRemoveImage}
+                    >
+                      Resmi Kaldir
+                    </button>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  id="node-image"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  disabled={isUploadingImage}
+                />
+                {isUploadingImage && (
+                  <div className="inspector-image-status">Yukleniyor...</div>
+                )}
+                {imageError && (
+                  <div className="inspector-image-error">{imageError}</div>
+                )}
               </div>
 
               <div className="form-group">
