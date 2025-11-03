@@ -61,6 +61,11 @@ function NodeEditorContent() {
     navigateToParent,
     breadcrumbStack,
     projectName,
+    isCriticalPathEnabled,
+    setIsCriticalPathEnabled,
+    criticalNodeIds,
+    criticalEdgeIds,
+    criticalPathError,
   } = useFlowState(projectId);
 
   const {
@@ -113,6 +118,50 @@ function NodeEditorContent() {
   const [csvHeaders, setCsvHeaders] = useState<any[]>([]);
   const csvLinkRef = useRef<any>(null);
 
+  const displayNodes = useMemo(() => {
+    if (!isCriticalPathEnabled || criticalNodeIds.size === 0) {
+      return nodes;
+    }
+    return nodes.map((node) => {
+      if (!criticalNodeIds.has(node.id)) {
+        return node;
+      }
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          __isCritical: true,
+        },
+      };
+    });
+  }, [nodes, isCriticalPathEnabled, criticalNodeIds]);
+
+  const displayEdges = useMemo(() => {
+    if (
+      !isCriticalPathEnabled ||
+      (criticalNodeIds.size === 0 && criticalEdgeIds.size === 0)
+    ) {
+      return edges;
+    }
+    return edges.map((edge) => {
+      const isCritical = criticalEdgeIds.has(edge.id);
+      return {
+        ...edge,
+        className: `${edge.className ?? ''} ${
+          isCritical ? 'critical-edge' : 'edge-dim'
+        }`.trim(),
+        style: {
+          ...(edge.style ?? {}),
+          stroke: isCritical
+            ? '#d9534f'
+            : edge.style?.stroke ?? '#c3c8cf',
+          strokeWidth: isCritical ? 3 : edge.style?.strokeWidth ?? 1.5,
+        },
+        animated: isCritical ? true : edge.animated,
+      };
+    });
+  }, [edges, isCriticalPathEnabled, criticalEdgeIds, criticalNodeIds]);
+
   const onBackClick = () => navigate("/projects");
 
   const onInit = (instance: ReactFlowInstance<AppNode, Edge>) => {
@@ -144,7 +193,15 @@ function NodeEditorContent() {
         breadcrumbItems={breadcrumbStack}
         projectName={projectName}
         onBreadcrumbClick={navigateToParent}
+        isCriticalPathEnabled={isCriticalPathEnabled}
+        onToggleCriticalPath={(value) => setIsCriticalPathEnabled(value)}
       />
+
+      {isCriticalPathEnabled && criticalPathError && (
+        <div className="critical-path-error" role="alert">
+          {criticalPathError}
+        </div>
+      )}
 
       <div className="editor-container">
         <Sidebar
@@ -165,8 +222,8 @@ function NodeEditorContent() {
           onDrop={onDrop}
         >
           <ReactFlow
-            nodes={nodes}
-            edges={edges}
+            nodes={displayNodes}
+            edges={displayEdges}
             nodeTypes={nodeTypes}
             connectionMode={ConnectionMode.Loose}
             onNodesChange={onNodesChange}

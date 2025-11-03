@@ -9,6 +9,7 @@ type CustomNodeData = {
   department?: string;
   duration?: number | string;
   imagePath?: string | null;
+  __isCritical?: boolean;
 };
 
 type CustomNodeProps = { data: CustomNodeData; isConnectable?: boolean };
@@ -23,7 +24,7 @@ const CustomNode = memo((props: CustomNodeProps) => {
         return 'node-mekanik';
       case 'Elektrik':
         return 'node-elektrik';
-      case 'Ak��Ykan':
+      case 'Akışkan':
         return 'node-akiskan';
       default:
         return '';
@@ -31,10 +32,15 @@ const CustomNode = memo((props: CustomNodeProps) => {
   };
 
   const departmentClass = getDepartmentClass(data?.department);
+  const isCritical = Boolean(data?.__isCritical);
+  const wrapperClasses = ['custom-node-wrapper', departmentClass];
+  if (isCritical) {
+    wrapperClasses.push('critical');
+  }
   const imageUrl = resolveMediaUrl(data?.imagePath ?? undefined);
 
   return (
-    <div className={`custom-node-wrapper ${departmentClass}`}>
+    <div className={wrapperClasses.filter(Boolean).join(' ')}>
       <Handle type={'both' as any} position={Position.Top} id="top" isConnectable={isConnectable} />
       <Handle type={'both' as any} position={Position.Right} id="right" isConnectable={isConnectable} />
       <Handle type={'both' as any} position={Position.Bottom} id="bottom" isConnectable={isConnectable} />

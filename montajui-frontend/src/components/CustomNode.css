@@ -118,3 +118,13 @@
   background-color: #f8d7da; /* Açık Kırmızı */
   border-color: #d9534f;
 }
+
+.custom-node-wrapper.critical {
+  border-color: #d9534f;
+  box-shadow: 0 0 12px rgba(217, 83, 79, 0.35);
+}
+
+.custom-node-wrapper.critical .custom-node-title {
+  color: #d9534f;
+}
+

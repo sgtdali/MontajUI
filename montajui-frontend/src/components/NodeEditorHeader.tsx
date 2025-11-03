@@ -7,6 +7,8 @@ type NodeEditorHeaderProps = {
   onSaveClick: () => void;
   breadcrumbItems: BreadcrumbItem[];
   onBreadcrumbClick: (id: string | null) => void;
+  isCriticalPathEnabled: boolean;
+  onToggleCriticalPath: (enabled: boolean) => void;
 };
 
 const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
@@ -15,6 +17,8 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
   onSaveClick,
   breadcrumbItems,
   onBreadcrumbClick,
+  isCriticalPathEnabled,
+  onToggleCriticalPath,
 }) => {
   return (
     <header className="node-editor-header">
@@ -54,6 +58,14 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
       </div>
 
       <div className="header-right">
+        <label className="critical-toggle">
+          <input
+            type="checkbox"
+            checked={isCriticalPathEnabled}
+            onChange={(event) => onToggleCriticalPath(event.target.checked)}
+          />
+          <span>Kritik yolu göster</span>
+        </label>
         <button
           type="button"
           onClick={onSaveClick}

@@ -9,6 +9,7 @@ export type AppNodeData = {
   duration?: number | string;
   parentNodeId?: string | null;
   imagePath?: string | null;
+  __isCritical?: boolean;
 };
 
 export type AppNode = Node<AppNodeData, 'custom' | 'grup' | 'input' | 'output' | 'default'>;
@@ -125,6 +126,7 @@ export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): Back
     label,
     parentNodeId: dataParentNodeId,
     imagePath,
+    __isCritical: _isCriticalIgnored,
     ...restData
   } = feNode.data ?? {};
   const parentNodeId =
