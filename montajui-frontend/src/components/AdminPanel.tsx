@@ -305,13 +305,22 @@ const AdminPanel: React.FC = () => {
       <div className="admin-panel-card">
         <div className="admin-panel-header">
           <h1>Admin Panel</h1>
-          <button
-            type="button"
-            className="admin-panel-back-button"
-            onClick={() => navigate('/projects')}
-          >
-            Projelere Don
-          </button>
+          <div className="admin-panel-header-actions">
+            <button
+              type="button"
+              className="admin-panel-back-button"
+              onClick={() => navigate('/home')}
+            >
+              Ana Navigasyon
+            </button>
+            <button
+              type="button"
+              className="admin-panel-secondary-button"
+              onClick={() => navigate('/projects')}
+            >
+              Projelere Dön
+            </button>
+          </div>
         </div>
 
         {statusMessage && (

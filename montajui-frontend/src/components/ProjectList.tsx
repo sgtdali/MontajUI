@@ -41,7 +41,7 @@ const mapProject = (project: ProjectApi): Project => ({
 });
 
 const ProjectList: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -111,22 +111,21 @@ const ProjectList: React.FC = () => {
       <header className="app-header">
         <h1>Projeler</h1>
         <div className="header-actions">
-          {user && (
-            <>
-              <span className="welcome-text">Hos geldin, {user.username}</span>
-              {user.role === 'Admin' && (
-                <button
-                  type="button"
-                  className="admin-button"
-                  onClick={() => navigate('/admin')}
-                >
-                  Admin Panel
-                </button>
-              )}
-            </>
+          {user?.role === 'Admin' && (
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => navigate('/admin')}
+            >
+              Admin Panel
+            </button>
           )}
-          <button type="button" className="logout-button" onClick={logout}>
-            Cikis Yap
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => navigate('/home')}
+          >
+            Ana Navigasyon
           </button>
         </div>
       </header>

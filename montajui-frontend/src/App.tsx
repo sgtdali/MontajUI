@@ -8,6 +8,10 @@ import NodeEditor from './components/NodeEditor';
 import Dashboard from './components/Dashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminPanel from './components/AdminPanel';
+import MainNavigation from './components/MainNavigation';
+import EquipmentList from './components/EquipmentList';
+import InstructionPanel from './components/InstructionPanel';
+import InstructionDesignerDemo from './components/InstructionDesignerDemo';
 
 import './components/Login.css';
 import './components/ProjectList.css';
@@ -15,6 +19,10 @@ import './components/NodeEditor.css';
 import './components/Dashboard.css';
 import './components/Modal.css';
 import './components/AdminPanel.css';
+import './components/MainNavigation.css';
+import './components/EquipmentList.css';
+import './components/InstructionPanel.css';
+import './components/InstructionDesignerDemo.css';
 
 function App() {
   return (
@@ -22,7 +30,11 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route element={<ProtectedRoute />}>
+          <Route path="/home" element={<MainNavigation />} />
           <Route path="/projects" element={<ProjectList />} />
+          <Route path="/equipment" element={<EquipmentList />} />
+          <Route path="/instructions" element={<InstructionPanel />} />
+          <Route path="/instruction-designer" element={<InstructionDesignerDemo />} />
           <Route path="/editor/:projectId" element={<NodeEditor />} />
           <Route path="/dashboard/:projectId" element={<Dashboard />} />
         </Route>

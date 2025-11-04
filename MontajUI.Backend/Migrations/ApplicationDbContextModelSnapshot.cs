@@ -51,6 +51,67 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Edges");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentItem", b =>
+                {
+                    b.Property<int>("EquipmentItemID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EquipmentItemID"));
+
+                    b.Property<string>("KalemNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("KalemTanim")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OlcuAciklama")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SiraNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("EquipmentItemID");
+
+                    b.ToTable("EquipmentItems");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Instruction", b =>
+                {
+                    b.Property<int>("InstructionID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InstructionID"));
+
+                    b.Property<string>("Olusturan")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TalimatAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TalimatNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("InstructionID");
+
+                    b.ToTable("Instructions");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
                     b.Property<string>("NodeID")
@@ -100,12 +161,12 @@ namespace MontajUI.Backend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjeID"));
 
-                    b.Property<DateTime>("OlusturmaTarihi")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("OlusturanKullanici")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ProjeAdi")
                         .IsRequired()

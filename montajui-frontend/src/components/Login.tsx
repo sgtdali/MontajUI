@@ -13,7 +13,7 @@ const Login: React.FC = () => {
   };
 
   if (isAuthReady && user) {
-    return <Navigate to="/projects" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   return (

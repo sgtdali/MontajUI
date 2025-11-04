@@ -14,6 +14,8 @@ namespace MontajUI.Backend.Data
         public DbSet<Node> Nodes { get; set; }
         public DbSet<Edge> Edges { get; set; }
         public DbSet<User> Users { get; set; }
+        public DbSet<EquipmentItem> EquipmentItems { get; set; }
+        public DbSet<Instruction> Instructions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
