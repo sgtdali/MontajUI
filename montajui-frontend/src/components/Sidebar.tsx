@@ -8,7 +8,6 @@ type Props = {
     nodeType: string,
     nodeLabel: string
   ) => void;
-  onExportXML: () => void;
   handleExportToMSProject: () => void;
   handleImportFromMSProject: (file: File) => void;
   csvData: any[];
@@ -19,7 +18,6 @@ type Props = {
 const Sidebar: React.FC<Props> = ({
   projectId,
   onDragStart,
-  onExportXML,
   handleExportToMSProject,
   handleImportFromMSProject,
   csvData,
@@ -67,9 +65,6 @@ const Sidebar: React.FC<Props> = ({
 
       <h3 style={{ marginTop: "20px" }}>Entegrasyon</h3>
       <button className="sidebar-button export" onClick={handleExportToMSProject}>
-        MS Project'e Aktar (MPP)
-      </button>
-      <button className="sidebar-button export" onClick={onExportXML}>
         MS Project'e Aktar (XML)
       </button>
       <CSVLink

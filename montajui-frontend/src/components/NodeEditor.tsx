@@ -104,14 +104,11 @@ function NodeEditorContent() {
     drillDown,
   });
 
-  const {
-    onExportXML,
-    handleExportToMSProject,
-    handleImportFromMSProject,
-  } = useEditorActions({
+  const { handleExportToMSProject, handleImportFromMSProject } = useEditorActions({
     reactFlowInstance: rfInstance,
     projectId: projectId!,
     setNodes,
+    projectName,
   });
 
   const [csvData, setCsvData] = useState<any[]>([]);
@@ -207,7 +204,6 @@ function NodeEditorContent() {
         <Sidebar
           projectId={projectId!}
           onDragStart={onDragStart}
-          onExportXML={onExportXML}
           handleExportToMSProject={handleExportToMSProject}
           handleImportFromMSProject={handleImportFromMSProject}
           csvData={csvData}

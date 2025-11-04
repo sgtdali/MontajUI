@@ -5,7 +5,9 @@ using Microsoft.IdentityModel.Tokens;
 using MontajUI.Backend.Data;
 using MontajUI.Backend.Models;
 using System;
+using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
@@ -24,6 +26,23 @@ namespace MontajUI.Backend.Controllers
     {
         public string KullaniciAdi { get; set; } = null!;
         public string Sifre { get; set; } = null!;
+    }
+
+    public class UserSummaryDto
+    {
+        public int UserID { get; set; }
+        public string KullaniciAdi { get; set; } = null!;
+        public string Rol { get; set; } = null!;
+    }
+
+    public class UpdateUserRoleRequest
+    {
+        public string Rol { get; set; } = null!;
+    }
+
+    public class ResetUserPasswordRequest
+    {
+        public string YeniSifre { get; set; } = null!;
     }
     
     public class AuthResponse
@@ -104,6 +123,108 @@ namespace MontajUI.Backend.Controllers
                 KullaniciAdi = user.KullaniciAdi,
                 UserID = user.UserID
             });
+        }
+
+        // GET: api/auth/users
+        [Authorize(Roles = "Admin")]
+        [HttpGet("users")]
+        public async Task<ActionResult<IEnumerable<UserSummaryDto>>> GetUsers()
+        {
+            var users = await _context.Users
+                .AsNoTracking()
+                .OrderBy(u => u.KullaniciAdi)
+                .Select(u => new UserSummaryDto
+                {
+                    UserID = u.UserID,
+                    KullaniciAdi = u.KullaniciAdi,
+                    Rol = u.Rol
+                })
+                .ToListAsync();
+
+            return Ok(users);
+        }
+
+        // DELETE: api/auth/users/{id}
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("users/{id:int}")]
+        public async Task<IActionResult> DeleteUser(int id)
+        {
+            var currentUserIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.NameId)
+                ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (currentUserIdClaim != null && int.TryParse(currentUserIdClaim, out var currentUserId) && currentUserId == id)
+            {
+                return BadRequest("Yonetici kendi hesabini silemez.");
+            }
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            _context.Users.Remove(user);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // PUT: api/auth/users/{id}/password
+        [Authorize(Roles = "Admin")]
+        [HttpPut("users/{id:int}/password")]
+        public async Task<IActionResult> ResetPassword(int id, ResetUserPasswordRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.YeniSifre))
+            {
+                return BadRequest("Yeni sifre bos olamaz.");
+            }
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            user.SifreHash = BCryptNet.HashPassword(request.YeniSifre);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        private static readonly HashSet<string> AllowedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Admin",
+            "User"
+        };
+
+        // PUT: api/auth/users/{id}/role
+        [Authorize(Roles = "Admin")]
+        [HttpPut("users/{id:int}/role")]
+        public async Task<IActionResult> UpdateRole(int id, UpdateUserRoleRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Rol))
+            {
+                return BadRequest("Rol bos olamaz.");
+            }
+
+            if (!AllowedRoles.Contains(request.Rol))
+            {
+                return BadRequest("Gecersiz rol.");
+            }
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            string normalizedRole = AllowedRoles.First(role =>
+                role.Equals(request.Rol, StringComparison.OrdinalIgnoreCase));
+
+            user.Rol = normalizedRole;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
 
         private string GenerateJwtToken(User user)
