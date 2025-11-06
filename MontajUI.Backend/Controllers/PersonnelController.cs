@@ -273,6 +273,70 @@ namespace MontajUI.Backend.Controllers
             return CreatedAtAction(nameof(GetPersonnel), new { id = newPersonnel.PersonnelId }, response);
         }
 
+        [HttpPost("bulk")]
+        public async Task<ActionResult<IEnumerable<PersonnelDetailResponse>>> BulkCreatePersonnel(
+            [FromBody] IEnumerable<PersonnelRequest> requests)
+        {
+            if (requests == null)
+            {
+                return BadRequest("Request body cannot be empty.");
+            }
+
+            var requestList = requests.ToList();
+            if (requestList.Count == 0)
+            {
+                return BadRequest("At least one personnel entry must be provided.");
+            }
+
+            var invalid = requestList
+                .Select((req, index) => new { Request = req, Index = index })
+                .FirstOrDefault(x => string.IsNullOrWhiteSpace(x.Request.FullName));
+
+            if (invalid != null)
+            {
+                return BadRequest($"Full name is required for record at index {invalid.Index}.");
+            }
+
+            var createdAt = DateTime.UtcNow;
+            var newPersonnelList = requestList.Select(request => new Personnel
+            {
+                FullName = request.FullName.Trim(),
+                Department = request.Department?.Trim(),
+                Role = request.Role?.Trim(),
+                TeamOrProject = request.TeamOrProject?.Trim(),
+                EmploymentStatus = string.IsNullOrWhiteSpace(request.EmploymentStatus)
+                    ? "Active"
+                    : request.EmploymentStatus.Trim(),
+                Skills = request.Skills?.Trim(),
+                Notes = request.Notes?.Trim(),
+                PrimaryLocation = request.PrimaryLocation?.Trim(),
+                CurrentProject = request.CurrentProject?.Trim(),
+                CreatedAt = createdAt
+            }).ToList();
+
+            _context.Personnel.AddRange(newPersonnelList);
+            await _context.SaveChangesAsync();
+
+            var response = newPersonnelList.Select(person => new PersonnelDetailResponse
+            {
+                PersonnelId = person.PersonnelId,
+                FullName = person.FullName,
+                Department = person.Department,
+                Role = person.Role,
+                TeamOrProject = person.TeamOrProject,
+                EmploymentStatus = person.EmploymentStatus,
+                PrimaryLocation = person.PrimaryLocation,
+                CurrentProject = person.CurrentProject,
+                Skills = person.Skills,
+                Notes = person.Notes,
+                CreatedAt = person.CreatedAt,
+                UpdatedAt = person.UpdatedAt,
+                RecentAssignments = Array.Empty<PersonnelAssignmentPreview>()
+            }).ToList();
+
+            return Ok(response);
+        }
+
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdatePersonnel(int id, [FromBody] PersonnelRequest request)
         {

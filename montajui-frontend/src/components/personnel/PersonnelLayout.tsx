@@ -49,11 +49,11 @@ const PersonnelLayout: React.FC<PersonnelLayoutProps> = ({ children }) => {
       </header>
 
       <nav className="personnel-module-tabs" aria-label="Personel alt menusu">
-        <NavLink to="/personnel/calendar" className={({ isActive }) => (isActive ? 'active' : '')}>
-          Takvim
-        </NavLink>
         <NavLink to="/personnel/list" className={({ isActive }) => (isActive ? 'active' : '')}>
           Genel Liste
+        </NavLink>
+        <NavLink to="/personnel/calendar" className={({ isActive }) => (isActive ? 'active' : '')}>
+          Takvim
         </NavLink>
         <button
           type="button"

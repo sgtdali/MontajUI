@@ -13,6 +13,8 @@ type PersonnelFilterBarProps = {
   showLocationField?: boolean;
   projectOptions?: string[];
   locationOptions?: string[];
+  showDateRange?: boolean;
+  showStatusPicker?: boolean;
 };
 
 const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
@@ -22,6 +24,8 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
   showLocationField = false,
   projectOptions = [],
   locationOptions = [],
+  showDateRange = true,
+  showStatusPicker = true,
 }) => {
   const {
     filters,
@@ -36,15 +40,6 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
 
   const statusOptions = useMemo(() => PERSONNEL_STATUS_OPTIONS, []);
 
-  const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = event.target;
-    if (name === 'startDate') {
-      setDateRange(value, filters.endDate);
-    } else {
-      setDateRange(filters.startDate, value);
-    }
-  };
-
   const handleStatusToggle = (status: PersonnelStatusType) => {
     const next = filters.statusTypes.includes(status)
       ? filters.statusTypes.filter((item) => item !== status)
@@ -54,26 +49,28 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
 
   return (
     <div className={`personnel-filter-bar${compact ? ' compact' : ''}`}>
-      <div className="filter-group date-range">
-        <label>
-          Baslangic
-          <input
-            type="date"
-            name="startDate"
-            value={filters.startDate ? filters.startDate.slice(0, 10) : ''}
-            onChange={handleDateChange}
-          />
-        </label>
-        <label>
-          Bitis
-          <input
-            type="date"
-            name="endDate"
-            value={filters.endDate ? filters.endDate.slice(0, 10) : ''}
-            onChange={handleDateChange}
-          />
-        </label>
-      </div>
+      {showDateRange && (
+        <div className="filter-group date-range">
+          <label>
+            Baslangic
+            <input
+              type="date"
+              name="startDate"
+              value={filters.startDate ? filters.startDate.slice(0, 10) : ''}
+              onChange={(event) => setDateRange(event.target.value, filters.endDate)}
+            />
+          </label>
+          <label>
+            Bitis
+            <input
+              type="date"
+              name="endDate"
+              value={filters.endDate ? filters.endDate.slice(0, 10) : ''}
+              onChange={(event) => setDateRange(filters.startDate, event.target.value)}
+            />
+          </label>
+        </div>
+      )}
 
       <div className="filter-group">
         <label htmlFor="departmentSelect">Departman</label>
@@ -127,21 +124,23 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
         </div>
       )}
 
-      <div className="filter-group status-picker">
-        <span>Durumlar</span>
-        <div className="status-options">
-          {statusOptions.map((option) => (
-            <label key={option.value} className="status-chip">
-              <input
-                type="checkbox"
-                checked={filters.statusTypes.includes(option.value)}
-                onChange={() => handleStatusToggle(option.value)}
-              />
-              <span>{PERSONNEL_STATUS_LABELS[option.value]}</span>
-            </label>
-          ))}
+      {showStatusPicker && (
+        <div className="filter-group status-picker">
+          <span>Durumlar</span>
+          <div className="status-options">
+            {statusOptions.map((option) => (
+              <label key={option.value} className="status-chip">
+                <input
+                  type="checkbox"
+                  checked={filters.statusTypes.includes(option.value)}
+                  onChange={() => handleStatusToggle(option.value)}
+                />
+                <span>{PERSONNEL_STATUS_LABELS[option.value]}</span>
+              </label>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="filter-group search-input">
         <label htmlFor="searchInput">Ara</label>
@@ -168,3 +167,4 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
 };
 
 export default PersonnelFilterBar;
+

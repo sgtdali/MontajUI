@@ -57,6 +57,14 @@ export interface PersonnelRequestPayload {
   currentProject?: string | null;
 }
 
+export interface PersonnelCsvRecord {
+  firstName: string;
+  lastName: string;
+  department: string;
+  role: string;
+  employmentStatus: PersonnelEmploymentStatus;
+}
+
 export interface DailyStatusRecord {
   dailyStatusId: number;
   date: string;

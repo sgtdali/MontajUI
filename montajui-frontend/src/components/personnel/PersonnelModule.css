@@ -417,6 +417,46 @@
   text-align: left;
 }
 
+.personnel-actions-cell {
+  width: 60px;
+  text-align: center;
+}
+
+.personnel-delete-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+}
+
+.personnel-delete-button:hover {
+  background: #ef4444;
+  color: #fff;
+}
+
+.personnel-delete-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}
+
+.delete-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.delete-confirmation .warning {
+  margin: 0;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
 .personnel-list-table tbody tr:hover {
   background: #f1f5f9;
   cursor: pointer;

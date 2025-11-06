@@ -56,6 +56,11 @@ export const createPersonnel = async (payload: PersonnelRequestPayload) => {
   return response.data;
 };
 
+export const bulkCreatePersonnel = async (payloads: PersonnelRequestPayload[]) => {
+  const response = await apiClient.post<PersonnelDetail[]>('/api/personnel/bulk', payloads);
+  return response.data;
+};
+
 export const updatePersonnel = async (personnelId: number, payload: PersonnelRequestPayload) => {
   await apiClient.put(`/api/personnel/${personnelId}`, payload);
 };

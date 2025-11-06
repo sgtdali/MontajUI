@@ -44,9 +44,9 @@ function App() {
           <Route path="/editor/:projectId" element={<NodeEditor />} />
           <Route path="/dashboard/:projectId" element={<Dashboard />} />
           <Route path="/personnel" element={<PersonnelModule />}>
-            <Route index element={<Navigate to="calendar" replace />} />
-            <Route path="calendar" element={<PersonnelCalendarView />} />
+            <Route index element={<Navigate to="list" replace />} />
             <Route path="list" element={<PersonnelListView />} />
+            <Route path="calendar" element={<PersonnelCalendarView />} />
             <Route path="profile/:personnelId" element={<PersonnelProfileView />} />
             <Route path="reports" element={<PersonnelReportsView />} />
           </Route>
