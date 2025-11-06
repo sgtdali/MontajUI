@@ -16,6 +16,8 @@ namespace MontajUI.Backend.Data
         public DbSet<User> Users { get; set; }
         public DbSet<EquipmentItem> EquipmentItems { get; set; }
         public DbSet<Instruction> Instructions { get; set; }
+        public DbSet<Personnel> Personnel { get; set; }
+        public DbSet<DailyStatus> DailyStatuses { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -26,6 +28,18 @@ namespace MontajUI.Backend.Data
                 .WithMany(n => n.ChildNodes)
                 .HasForeignKey(n => n.ParentNodeId)
                 .OnDelete(DeleteBehavior.ClientSetNull);
+
+            modelBuilder.Entity<DailyStatus>()
+                .HasIndex(s => new { s.PersonnelId, s.Date })
+                .IsUnique();
+
+            modelBuilder.Entity<DailyStatus>()
+                .Property(s => s.StatusType)
+                .HasConversion<int>();
+
+            modelBuilder.Entity<DailyStatus>()
+                .Property(s => s.Date)
+                .HasColumnType("date");
         }
     }
 }

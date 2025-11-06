@@ -36,6 +36,13 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/equipment'),
       },
       {
+        id: 'personnel',
+        title: 'Personel',
+        description: 'Izin, gorevlendirme ve calisma durumlarini merkezi olarak yonetin.',
+        accent: 'orange',
+        action: () => navigate('/personnel/calendar'),
+      },
+      {
         id: 'instructions',
         title: 'Talimat Paneli',
         description: 'Montaj talimatlarini olusturun, duzenleyin ve arayip bulun.',

@@ -1,6 +1,8 @@
 # --- .NET Core (Backend) ---
 [Bb]in/
 [Oo]bj/
+.*/tmp_build/
+tmp_build/
 .vs/
 *.user
 *.suo

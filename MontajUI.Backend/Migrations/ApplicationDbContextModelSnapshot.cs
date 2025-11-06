@@ -22,6 +22,61 @@ namespace MontajUI.Backend.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MontajUI.Backend.Models.DailyStatus", b =>
+                {
+                    b.Property<int>("DailyStatusId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DailyStatusId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("PersonnelId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProjectCode")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("ProjectName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("StatusType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("DailyStatusId");
+
+                    b.HasIndex("PersonnelId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("DailyStatuses");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Edge", b =>
                 {
                     b.Property<string>("EdgeID")
@@ -153,6 +208,63 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Nodes");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.Personnel", b =>
+                {
+                    b.Property<int>("PersonnelId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PersonnelId"));
+
+                    b.Property<string>("CurrentProject")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("EmploymentStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("PrimaryLocation")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Skills")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TeamOrProject")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("PersonnelId");
+
+                    b.ToTable("Personnel");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Project", b =>
                 {
                     b.Property<int>("ProjeID")
@@ -212,6 +324,17 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.DailyStatus", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.Personnel", "Personnel")
+                        .WithMany("DailyStatuses")
+                        .HasForeignKey("PersonnelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Personnel");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Edge", b =>
                 {
                     b.HasOne("MontajUI.Backend.Models.Project", "Project")
@@ -243,6 +366,11 @@ namespace MontajUI.Backend.Migrations
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
                     b.Navigation("ChildNodes");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Personnel", b =>
+                {
+                    b.Navigation("DailyStatuses");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Project", b =>
