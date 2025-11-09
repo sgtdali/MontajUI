@@ -354,6 +354,167 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Personnel");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanProject", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("PlanProjects");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ActualFinish")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ActualStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<bool>("IsSummary")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("ParentTaskId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PercentComplete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("PlannedFinish")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PlannedStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("WbsCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentTaskId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("PlanTasks");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTaskAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("PersonnelId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("WorkHours")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonnelId");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("PlanTaskAssignments");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTaskLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("LinkType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)")
+                        .HasDefaultValue("FS");
+
+                    b.Property<int>("PredecessorTaskId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuccessorTaskId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PredecessorTaskId");
+
+                    b.HasIndex("SuccessorTaskId");
+
+                    b.HasIndex("ProjectId", "PredecessorTaskId", "SuccessorTaskId")
+                        .IsUnique();
+
+                    b.ToTable("PlanTaskLinks");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Project", b =>
                 {
                     b.Property<int>("ProjeID")
@@ -492,6 +653,70 @@ namespace MontajUI.Backend.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTask", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.Planning.PlanTask", "ParentTask")
+                        .WithMany("ChildTasks")
+                        .HasForeignKey("ParentTaskId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MontajUI.Backend.Models.Planning.PlanProject", "Project")
+                        .WithMany("Tasks")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ParentTask");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTaskAssignment", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.Personnel", "Personnel")
+                        .WithMany()
+                        .HasForeignKey("PersonnelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.Planning.PlanTask", "Task")
+                        .WithMany("Assignments")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Personnel");
+
+                    b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTaskLink", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.Planning.PlanTask", "PredecessorTask")
+                        .WithMany("SuccessorLinks")
+                        .HasForeignKey("PredecessorTaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.Planning.PlanProject", "Project")
+                        .WithMany("Links")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.Planning.PlanTask", "SuccessorTask")
+                        .WithMany("PredecessorLinks")
+                        .HasForeignKey("SuccessorTaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PredecessorTask");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("SuccessorTask");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
                     b.Navigation("ChildNodes");
@@ -500,6 +725,24 @@ namespace MontajUI.Backend.Migrations
             modelBuilder.Entity("MontajUI.Backend.Models.Personnel", b =>
                 {
                     b.Navigation("DailyStatuses");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanProject", b =>
+                {
+                    b.Navigation("Links");
+
+                    b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Planning.PlanTask", b =>
+                {
+                    b.Navigation("Assignments");
+
+                    b.Navigation("ChildTasks");
+
+                    b.Navigation("PredecessorLinks");
+
+                    b.Navigation("SuccessorLinks");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Project", b =>

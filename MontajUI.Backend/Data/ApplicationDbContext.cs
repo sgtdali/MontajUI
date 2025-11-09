@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MontajUI.Backend.Models;
+using MontajUI.Backend.Models.Planning;
 
 namespace MontajUI.Backend.Data
 {
@@ -21,6 +22,10 @@ namespace MontajUI.Backend.Data
         public DbSet<MachineReservation> MachineReservations { get; set; }
         public DbSet<SiteLog> SiteLogs { get; set; }
         public DbSet<Issue> Issues { get; set; }
+        public DbSet<PlanProject> PlanProjects { get; set; }
+        public DbSet<PlanTask> PlanTasks { get; set; }
+        public DbSet<PlanTaskLink> PlanTaskLinks { get; set; }
+        public DbSet<PlanTaskAssignment> PlanTaskAssignments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -59,6 +64,77 @@ namespace MontajUI.Backend.Data
             modelBuilder.Entity<SiteLog>()
                 .Property(l => l.Date)
                 .HasColumnType("date");
+
+            modelBuilder.Entity<PlanProject>()
+                .HasIndex(p => p.Code)
+                .IsUnique();
+
+            modelBuilder.Entity<PlanProject>()
+                .HasMany(p => p.Tasks)
+                .WithOne(t => t.Project)
+                .HasForeignKey(t => t.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlanProject>()
+                .HasMany(p => p.Links)
+                .WithOne(l => l.Project)
+                .HasForeignKey(l => l.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlanTask>()
+                .HasOne(t => t.ParentTask)
+                .WithMany(t => t.ChildTasks)
+                .HasForeignKey(t => t.ParentTaskId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PlanTask>()
+                .Property(t => t.DurationDays)
+                .HasDefaultValue(1);
+
+            modelBuilder.Entity<PlanTask>()
+                .Property(t => t.PercentComplete)
+                .HasDefaultValue(0);
+
+            modelBuilder.Entity<PlanTask>()
+                .Property(t => t.SortOrder)
+                .HasDefaultValue(0);
+
+            modelBuilder.Entity<PlanTaskLink>()
+                .HasIndex(l => new { l.ProjectId, l.PredecessorTaskId, l.SuccessorTaskId })
+                .IsUnique();
+
+            modelBuilder.Entity<PlanTaskLink>()
+                .Property(l => l.LinkType)
+                .HasMaxLength(5)
+                .HasDefaultValue("FS");
+
+            modelBuilder.Entity<PlanTaskLink>()
+                .HasOne(l => l.PredecessorTask)
+                .WithMany(t => t.SuccessorLinks)
+                .HasForeignKey(l => l.PredecessorTaskId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PlanTaskLink>()
+                .HasOne(l => l.SuccessorTask)
+                .WithMany(t => t.PredecessorLinks)
+                .HasForeignKey(l => l.SuccessorTaskId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PlanTaskAssignment>()
+                .HasOne(a => a.Task)
+                .WithMany(t => t.Assignments)
+                .HasForeignKey(a => a.TaskId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlanTaskAssignment>()
+                .HasOne(a => a.Personnel)
+                .WithMany()
+                .HasForeignKey(a => a.PersonnelId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PlanTaskAssignment>()
+                .Property(a => a.WorkHours)
+                .HasPrecision(6, 2);
         }
     }
 }

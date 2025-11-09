@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Backend", "MontajUI.Backend\MontajUI.Backend.csproj", "{2C466DD0-175E-442C-90BD-36D8C27553CF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Backend.Tests", "MontajUI.Backend.Tests\MontajUI.Backend.Tests.csproj", "{50F1F0F4-AA02-4CC7-8B24-8606613A248C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +20,9 @@ Global
 		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

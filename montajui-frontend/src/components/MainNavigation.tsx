@@ -66,6 +66,13 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/capacity/people'),
       },
       {
+        id: 'planning',
+        title: 'Project Planning',
+        description: 'WBS, bagimlilik ve basit Gantt ile takvim olusturun.',
+        accent: 'teal',
+        action: () => navigate('/planning'),
+      },
+      {
         id: 'site-logs',
         title: 'Site Logs',
         description: 'Saha gunlukleri ve operasyonel notlar.',
