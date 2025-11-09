@@ -26,6 +26,7 @@ namespace MontajUI.Backend.Controllers
         {
             var projects = await _context.Projects.AsNoTracking().ToListAsync();
             var issues = await _context.Issues.AsNoTracking().ToListAsync();
+            var machineReservations = await _context.MachineReservations.AsNoTracking().ToListAsync();
             var personnelCount = await _context.Personnel.CountAsync();
             var activeStatuses = await _context.DailyStatuses
                 .AsNoTracking()
@@ -58,6 +59,15 @@ namespace MontajUI.Backend.Controllers
                 .Take(10)
                 .ToListAsync();
 
+            var machineCountByProject = machineReservations
+                .GroupBy(reservation => reservation.ProjectName ?? "Unnamed")
+                .ToDictionary(group => group.Key, group => group.Count());
+
+            var openIssuesByProject = issues
+                .Where(issue => issue.Status != Models.IssueStatus.Closed)
+                .GroupBy(issue => issue.ProjectName ?? "Unnamed")
+                .ToDictionary(group => group.Key, group => group.Count());
+
             var issueBreakdown = issues
                 .GroupBy(issue => issue.Status.ToString())
                 .Select(group => new IssueBreakdownDto
@@ -67,19 +77,27 @@ namespace MontajUI.Backend.Controllers
                 })
                 .ToList();
 
-            var topProjects = await _context.DailyStatuses
+            var topProjectsRaw = await _context.DailyStatuses
                 .AsNoTracking()
                 .GroupBy(status => status.ProjectName ?? status.ProjectCode ?? "Unnamed")
                 .Select(group => new ProjectKpiDto
                 {
                     ProjectName = group.Key,
                     PeopleCount = group.Select(status => status.PersonnelId).Distinct().Count(),
-                    MachinesCount = _context.MachineReservations.Count(res => res.ProjectName == group.Key),
-                    OpenIssues = issues.Count(issue => issue.ProjectName == group.Key && issue.Status != Models.IssueStatus.Closed),
                 })
                 .OrderByDescending(kpi => kpi.PeopleCount)
                 .Take(5)
                 .ToListAsync();
+
+            var topProjects = topProjectsRaw
+                .Select(item => new ProjectKpiDto
+                {
+                    ProjectName = item.ProjectName,
+                    PeopleCount = item.PeopleCount,
+                    MachinesCount = machineCountByProject.TryGetValue(item.ProjectName, out var machineCount) ? machineCount : 0,
+                    OpenIssues = openIssuesByProject.TryGetValue(item.ProjectName, out var openIssues) ? openIssues : 0,
+                })
+                .ToList();
 
             var criticalLogs = siteLogs
                 .Where(log => log.HasCriticalIssues)
