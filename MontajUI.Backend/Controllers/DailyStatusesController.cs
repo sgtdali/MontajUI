@@ -144,10 +144,18 @@ namespace MontajUI.Backend.Controllers
             }
 
             var uniquePersonnelIds = request.PersonnelIds.Distinct().ToList();
+            var personnelIdSet = uniquePersonnelIds.ToHashSet();
+            var minPersonnelId = uniquePersonnelIds.Min();
+            var maxPersonnelId = uniquePersonnelIds.Max();
+
             var existingPersonnel = await _context.Personnel
-                .Where(p => uniquePersonnelIds.Contains(p.PersonnelId))
+                .Where(p => p.PersonnelId >= minPersonnelId && p.PersonnelId <= maxPersonnelId)
                 .Select(p => p.PersonnelId)
                 .ToListAsync();
+
+            existingPersonnel = existingPersonnel
+                .Where(id => personnelIdSet.Contains(id))
+                .ToList();
 
             if (existingPersonnel.Count != uniquePersonnelIds.Count)
             {
@@ -160,10 +168,15 @@ namespace MontajUI.Backend.Controllers
 
             var existingStatuses = await _context.DailyStatuses
                 .Where(s =>
-                    uniquePersonnelIds.Contains(s.PersonnelId) &&
                     s.Date >= startDate &&
-                    s.Date <= endDate)
+                    s.Date <= endDate &&
+                    s.PersonnelId >= minPersonnelId &&
+                    s.PersonnelId <= maxPersonnelId)
                 .ToListAsync();
+
+            existingStatuses = existingStatuses
+                .Where(s => personnelIdSet.Contains(s.PersonnelId))
+                .ToList();
 
             var lookup = existingStatuses.ToDictionary(
                 s => (s.PersonnelId, DateOnly.FromDateTime(s.Date)));
@@ -208,16 +221,22 @@ namespace MontajUI.Backend.Controllers
 
             await _context.SaveChangesAsync();
 
-            var persisted = await _context.DailyStatuses
+            var persistedQuery = _context.DailyStatuses
                 .AsNoTracking()
                 .Include(s => s.Personnel)
                 .Where(s =>
-                    uniquePersonnelIds.Contains(s.PersonnelId) &&
                     s.Date >= startDate &&
-                    s.Date <= endDate)
-                .ToListAsync();
+                    s.Date <= endDate &&
+                    s.PersonnelId >= minPersonnelId &&
+                    s.PersonnelId <= maxPersonnelId);
 
-            return Ok(persisted.Select(ToResponseWithPersonnel));
+            var persisted = await persistedQuery.ToListAsync();
+
+            var filteredPersisted = persisted
+                .Where(s => personnelIdSet.Contains(s.PersonnelId))
+                .Select(ToResponseWithPersonnel);
+
+            return Ok(filteredPersisted);
         }
 
         [HttpPost]

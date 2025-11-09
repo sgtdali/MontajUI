@@ -390,6 +390,64 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
+.bulk-status-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 0.5rem 0;
+}
+
+.bulk-form-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.bulk-form-grid.two-columns {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.bulk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.bulk-field .field-label {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.bulk-field input,
+.bulk-field select,
+.bulk-field textarea {
+  border: 1px solid #cbd5f5;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+  background: #f8fafc;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.bulk-field input:focus,
+.bulk-field select:focus,
+.bulk-field textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  background: #fff;
+}
+
+.month-header-cell {
+  text-align: center;
+  background: #e2e8f0;
+  font-weight: 600;
+  color: #0f172a;
+  border-bottom: 1px solid #cbd5f5;
+  border-right: 1px solid #e5e7eb;
+}
+
 .status-form label {
   font-size: 0.8rem;
   font-weight: 600;

@@ -105,9 +105,11 @@ const PersonnelListView: React.FC = () => {
     direction: null,
   });
   const roleOptions = useMemo(
-    () => (newPersonForm.department === 'Montaj'
-      ? ['Mekanik Operatoru', 'Montaj Muhendisi']
-      : ['Akiskan Operatoru', 'Elektrik Operatoru', 'Kurulum Muhendisi']),
+    () => (
+      newPersonForm.department === 'Montaj'
+        ? ['Mekanik Operatoru', 'Montaj Muhendisi', 'Montaj Ekip Lideri']
+        : ['Akiskan Operatoru', 'Elektrik Operatoru', 'Kurulum Muhendisi', 'Kurulum Ekip Lideri']
+    ),
     [newPersonForm.department],
   );
   const collator = useMemo(
@@ -126,14 +128,27 @@ const PersonnelListView: React.FC = () => {
     });
     return map;
   }, [todaysStatuses]);
+
+  const projectOptions = useMemo(() => {
+    if (!todaysStatuses) {
+      return [];
+    }
+    return Array.from(
+      new Set(
+        todaysStatuses
+          .map((status) => status.projectCode)
+          .filter((value): value is string => Boolean(value)),
+      ),
+    ).sort((a, b) => a.localeCompare(b, 'tr'));
+  }, [todaysStatuses]);
   const resolveTodayProject = useCallback((person: PersonnelSummary) => {
     const todaysStatus = todaysStatusMap.get(person.personnelId);
     if (todaysStatus) {
-      if (todaysStatus.projectName) {
-        return todaysStatus.projectName;
-      }
       if (todaysStatus.projectCode) {
         return todaysStatus.projectCode;
+      }
+      if (todaysStatus.projectName) {
+        return todaysStatus.projectName;
       }
       const statusLabel = PERSONNEL_STATUS_LABELS[todaysStatus.statusType];
       return statusLabel ?? '-';
@@ -185,7 +200,23 @@ const PersonnelListView: React.FC = () => {
     });
   }, [collator, personnelList, sortState, resolveTodayLocation, resolveTodayProject]);
 
-  const visiblePersonnel = sortedPersonnelList ?? personnelList ?? [];
+  const visiblePersonnel = useMemo(() => {
+    const baseList = sortedPersonnelList ?? personnelList ?? [];
+    const projectFilter = filters.project?.trim();
+    if (!projectFilter) {
+      return baseList;
+    }
+    if (!todaysStatuses || todaysStatuses.length === 0) {
+      return [];
+    }
+    const matchingIds = new Set<number>();
+    todaysStatuses.forEach((status) => {
+      if (status.projectCode === projectFilter) {
+        matchingIds.add(status.personnelId);
+      }
+    });
+    return baseList.filter((person) => matchingIds.has(person.personnelId));
+  }, [sortedPersonnelList, personnelList, filters.project, todaysStatuses]);
 
   const openNewModal = () => {
     setNewPersonError(null);
@@ -461,7 +492,6 @@ const PersonnelListView: React.FC = () => {
     ).sort((a, b) => a.localeCompare(b, 'tr'));
   }, [personnelList]);
 
-  const totalPersonnel = personnelList?.length ?? 0;
 
   const handlePersonProfileOpen = (personnelId: number) => {
     setSelectedPersonnel([personnelId]);
@@ -494,6 +524,51 @@ const PersonnelListView: React.FC = () => {
       return { column, direction: 'asc' };
     });
   };
+
+  const countByRoles = useMemo(() => {
+    if (!personnelList) {
+      return {
+        total: 0,
+        teamLeads: 0,
+        montajEngineers: 0,
+        kurulumEngineers: 0,
+        mekanikOperators: 0,
+        akisOperators: 0,
+        elektrikOperators: 0,
+      };
+    }
+    const totals = {
+      total: personnelList.length,
+      teamLeads: 0,
+      montajEngineers: 0,
+      kurulumEngineers: 0,
+      mekanikOperators: 0,
+      akisOperators: 0,
+      elektrikOperators: 0,
+    };
+    personnelList.forEach((person) => {
+      const role = person.role ?? '';
+      if (role === 'Montaj Ekip Lideri' || role === 'Kurulum Ekip Lideri') {
+        totals.teamLeads += 1;
+      }
+      if (role === 'Montaj Muhendisi') {
+        totals.montajEngineers += 1;
+      }
+      if (role === 'Kurulum Muhendisi') {
+        totals.kurulumEngineers += 1;
+      }
+      if (role === 'Mekanik Operatoru') {
+        totals.mekanikOperators += 1;
+      }
+      if (role === 'Akiskan Operatoru') {
+        totals.akisOperators += 1;
+      }
+      if (role === 'Elektrik Operatoru') {
+        totals.elektrikOperators += 1;
+      }
+    });
+    return totals;
+  }, [personnelList]);
 
   const renderSortIndicator = (column: SortColumn) => {
     if (sortState.column !== column || !sortState.direction) {
@@ -534,7 +609,10 @@ const PersonnelListView: React.FC = () => {
       person.fullName,
       person.department ?? '',
       person.role ?? '',
-      person.currentProject ?? person.latestAssignment?.projectName ?? '',
+      person.latestAssignment?.projectCode
+        ?? person.currentProject
+        ?? person.latestAssignment?.projectName
+        ?? '',
       person.primaryLocation ?? '',
     ]);
     const csv = [headers, ...rows]
@@ -557,14 +635,39 @@ const PersonnelListView: React.FC = () => {
         departments={departments}
         compact
         showDateRange={false}
-        showStatusPicker={false}
+        showProjectField
+        projectOptions={projectOptions}
       />
 
       <div className="list-toolbar">
         <div className="list-counters">
           <div className="counter-card">
             <span className="counter-label">Toplam Personel</span>
-            <strong className="counter-value">{totalPersonnel}</strong>
+            <strong className="counter-value">{countByRoles.total}</strong>
+          </div>
+          <div className="counter-card">
+            <span className="counter-label">Ekip Lider</span>
+            <strong className="counter-value">{countByRoles.teamLeads}</strong>
+          </div>
+          <div className="counter-card">
+            <span className="counter-label">Montaj Muhendisi</span>
+            <strong className="counter-value">{countByRoles.montajEngineers}</strong>
+          </div>
+          <div className="counter-card">
+            <span className="counter-label">Kurulum Muhendisi</span>
+            <strong className="counter-value">{countByRoles.kurulumEngineers}</strong>
+          </div>
+          <div className="counter-card">
+            <span className="counter-label">Mekanik Operatoru</span>
+            <strong className="counter-value">{countByRoles.mekanikOperators}</strong>
+          </div>
+          <div className="counter-card">
+            <span className="counter-label">Akiskan Operatoru</span>
+            <strong className="counter-value">{countByRoles.akisOperators}</strong>
+          </div>
+          <div className="counter-card">
+            <span className="counter-label">Elektrik Operatoru</span>
+            <strong className="counter-value">{countByRoles.elektrikOperators}</strong>
           </div>
         </div>
         <div className="list-actions">

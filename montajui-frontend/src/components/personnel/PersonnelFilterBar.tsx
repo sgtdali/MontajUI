@@ -1,11 +1,5 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
-import {
-  PERSONNEL_STATUS_OPTIONS,
-  PERSONNEL_STATUS_LABELS,
-  type PersonnelStatusType,
-} from '../../types/personnel';
-
 type PersonnelFilterBarProps = {
   departments: string[];
   compact?: boolean;
@@ -14,7 +8,6 @@ type PersonnelFilterBarProps = {
   projectOptions?: string[];
   locationOptions?: string[];
   showDateRange?: boolean;
-  showStatusPicker?: boolean;
 };
 
 const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
@@ -25,7 +18,6 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
   projectOptions = [],
   locationOptions = [],
   showDateRange = true,
-  showStatusPicker = true,
 }) => {
   const {
     filters,
@@ -34,18 +26,8 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
     setProject,
     setLocation,
     setSearch,
-    setStatusTypes,
     resetFilters,
   } = usePersonnelFilters();
-
-  const statusOptions = useMemo(() => PERSONNEL_STATUS_OPTIONS, []);
-
-  const handleStatusToggle = (status: PersonnelStatusType) => {
-    const next = filters.statusTypes.includes(status)
-      ? filters.statusTypes.filter((item) => item !== status)
-      : [...filters.statusTypes, status];
-    setStatusTypes(next);
-  };
 
   return (
     <div className={`personnel-filter-bar${compact ? ' compact' : ''}`}>
@@ -121,24 +103,6 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
               </option>
             ))}
           </select>
-        </div>
-      )}
-
-      {showStatusPicker && (
-        <div className="filter-group status-picker">
-          <span>Durumlar</span>
-          <div className="status-options">
-            {statusOptions.map((option) => (
-              <label key={option.value} className="status-chip">
-                <input
-                  type="checkbox"
-                  checked={filters.statusTypes.includes(option.value)}
-                  onChange={() => handleStatusToggle(option.value)}
-                />
-                <span>{PERSONNEL_STATUS_LABELS[option.value]}</span>
-              </label>
-            ))}
-          </div>
         </div>
       )}
 

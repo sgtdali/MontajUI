@@ -4,38 +4,29 @@ import React, {
 } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
+import { CSVLink } from 'react-csv';
 import {
   PERSONNEL_STATUS_COLORS,
   PERSONNEL_STATUS_LABELS,
   type PersonnelStatusType,
   type PersonnelSummary,
   PERSONNEL_STATUS_OPTIONS,
+  type DailyStatusRecord,
 } from '../../types/personnel';
 import Modal from '../Modal';
 import PersonnelFilterBar from './PersonnelFilterBar';
 import {
   bulkUpsertDailyStatuses,
-  createDailyStatus,
   deleteDailyStatus,
-  updateDailyStatus,
 } from '../../api/personnel';
 import {
   useDailyStatuses,
   usePersonnelList,
 } from '../../hooks/usePersonnelData';
 
-type ActiveCellState = {
-  date: string;
-  personnel: PersonnelSummary;
-  statusId?: number;
-  statusType?: PersonnelStatusType;
-  projectCode?: string | null;
-  projectName?: string | null;
-  location?: string | null;
-  note?: string | null;
-};
-
-type StatusFormState = {
+type BulkFormState = {
+  startDate: string;
+  endDate: string;
   statusType: PersonnelStatusType;
   projectCode: string;
   projectName: string;
@@ -51,6 +42,55 @@ const STATUS_CODES: Record<PersonnelStatusType, string> = {
   AdministrativeLeave: 'I',
   Assignment: 'G',
 };
+
+type ProjectAssignmentOption = {
+  code: string;
+  projectName: string;
+  locations: string[];
+};
+
+const PROJECT_ASSIGNMENT_OPTIONS: ProjectAssignmentOption[] = [
+  {
+    code: 'HF901',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'Suudi Arabistan'],
+  },
+  {
+    code: 'HF902',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'Suudi Arabistan'],
+  },
+  {
+    code: 'HF903',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'Bangladeş'],
+  },
+  {
+    code: 'HF905',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'ABD'],
+  },
+  {
+    code: 'HF906',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'ABD'],
+  },
+  {
+    code: 'HF907',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'ABD'],
+  },
+  {
+    code: 'HF905/906BC',
+    projectName: 'Hot Forming Line',
+    locations: ['Türkiye', 'ABD'],
+  },
+  {
+    code: 'REF401',
+    projectName: 'Radial Eccentric Forging Machine',
+    locations: ['Türkiye', 'Suudi Arabistan'],
+  },
+];
 
 const toISODate = (date: Date) => {
   const copy = new Date(date);
@@ -90,6 +130,22 @@ const buildDateRange = (startDate?: string, endDate?: string) => {
   return days;
 };
 
+const enumerateDateKeys = (startDate: string, endDate: string) => {
+  const keys: string[] = [];
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+    return keys;
+  }
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    keys.push(toISODate(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return keys;
+};
 const PersonnelCalendarView: React.FC = () => {
   const { user } = useAuth();
   const { filters } = usePersonnelFilters();
@@ -155,7 +211,7 @@ const PersonnelCalendarView: React.FC = () => {
   );
 
   const statusMatrix = useMemo(() => {
-    const matrix = new Map<number, Map<string, typeof statusData[number]>>();
+    const matrix = new Map<number, Map<string, DailyStatusRecord>>();
     if (!statusData) {
       return matrix;
     }
@@ -180,18 +236,7 @@ const PersonnelCalendarView: React.FC = () => {
     ).sort((a, b) => a.localeCompare(b, 'tr'));
   }, [personnelList]);
 
-  const [statusForm, setStatusForm] = useState<StatusFormState>({
-    statusType: 'Assignment',
-    projectCode: '',
-    projectName: '',
-    location: '',
-    note: '',
-  });
-
-  const [activeCell, setActiveCell] = useState<ActiveCellState | null>(null);
-  const [statusModalError, setStatusModalError] = useState<string | null>(null);
-  const [isStatusSubmitting, setIsStatusSubmitting] = useState(false);
-  const [personBulkForm, setPersonBulkForm] = useState({
+  const [personBulkForm, setPersonBulkForm] = useState<BulkFormState>({
     startDate: filters.startDate ? filters.startDate.slice(0, 10) : '',
     endDate: filters.endDate ? filters.endDate.slice(0, 10) : '',
     statusType: 'Assignment',
@@ -203,121 +248,52 @@ const PersonnelCalendarView: React.FC = () => {
   const [personBulkTarget, setPersonBulkTarget] = useState<PersonnelSummary | null>(null);
   const [isPersonBulkSubmitting, setIsPersonBulkSubmitting] = useState(false);
   const [personBulkError, setPersonBulkError] = useState<string | null>(null);
+  const [personBulkDeleteTargets, setPersonBulkDeleteTargets] = useState<number[]>([]);
   const [rangeSelection, setRangeSelection] = useState<{
     personnel: PersonnelSummary;
     startDate: string;
     hoverDate?: string;
   } | null>(null);
 
-  const openStatusModal = (personnel: PersonnelSummary, date: string) => {
-    const existing = statusMatrix.get(personnel.personnelId)?.get(date);
-    setStatusModalError(null);
-    setActiveCell({
-      date,
-      personnel,
-      statusId: existing?.dailyStatusId,
-      statusType: existing?.statusType,
-      projectCode: existing?.projectCode,
-      projectName: existing?.projectName,
-      location: existing?.location,
-      note: existing?.note,
-    });
-    setStatusForm({
-      statusType: existing?.statusType ?? 'Assignment',
-      projectCode: existing?.projectCode ?? '',
-      projectName: existing?.projectName ?? '',
-      location: existing?.location ?? '',
-      note: existing?.note ?? '',
-    });
-  };
-
-  const closeStatusModal = () => {
-    setActiveCell(null);
-    setStatusModalError(null);
-  };
-
-  const handleStatusFormChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = event.target;
-    setStatusForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleStatusSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!activeCell) {
-      return;
-    }
-    try {
-      setIsStatusSubmitting(true);
-      setStatusModalError(null);
-      if (activeCell.statusId) {
-        await updateDailyStatus(activeCell.statusId, {
-          personnelId: activeCell.personnel.personnelId,
-          date: activeCell.date,
-          statusType: statusForm.statusType,
-          projectCode: statusForm.projectCode || undefined,
-          projectName: statusForm.projectName || undefined,
-          location: statusForm.location || undefined,
-          note: statusForm.note || undefined,
-          actor: user?.username ?? undefined,
-        });
-      } else {
-        await createDailyStatus({
-          personnelId: activeCell.personnel.personnelId,
-          date: activeCell.date,
-          statusType: statusForm.statusType,
-          projectCode: statusForm.projectCode || undefined,
-          projectName: statusForm.projectName || undefined,
-          location: statusForm.location || undefined,
-          note: statusForm.note || undefined,
-          actor: user?.username ?? undefined,
-        });
-      }
-      await Promise.all([reloadStatuses(), reloadPersonnel()]);
-      setActiveCell(null);
-    } catch (error: unknown) {
-      console.error('Status save failed', error);
-      setStatusModalError('Kayit kaydedilemedi.');
-    } finally {
-      setIsStatusSubmitting(false);
-    }
-  };
-
-  const handleStatusDelete = async () => {
-    if (!activeCell?.statusId) {
-      return;
-    }
-    try {
-      setIsStatusSubmitting(true);
-      await deleteDailyStatus(activeCell.statusId);
-      await Promise.all([reloadStatuses(), reloadPersonnel()]);
-      setActiveCell(null);
-    } catch (error: unknown) {
-      console.error('Status delete failed', error);
-      setStatusModalError('Kayit silinemedi.');
-    } finally {
-      setIsStatusSubmitting(false);
-    }
-  };
-
   const clearRangeSelection = () => {
     setRangeSelection(null);
   };
 
-  const openPersonBulkModal = (personnel: PersonnelSummary, startDate?: string, endDate?: string) => {
+  const openPersonBulkModal = (
+    personnel: PersonnelSummary,
+    startDate?: string,
+    endDate?: string,
+    existingStatus?: DailyStatusRecord | null,
+  ) => {
     clearRangeSelection();
     setPersonBulkError(null);
     setPersonBulkTarget(personnel);
+    const resolvedStart = startDate ?? (filters.startDate ? filters.startDate.slice(0, 10) : '');
+    const resolvedEnd = endDate ?? (filters.endDate ? filters.endDate.slice(0, 10) : '');
+    const dateKeys = enumerateDateKeys(resolvedStart, resolvedEnd);
+    const existingStatusesInRange = dateKeys
+      .map((key) => statusMatrix.get(personnel.personnelId)?.get(key))
+      .filter((record): record is DailyStatusRecord => Boolean(record));
+
+    const isFullRangeCovered = existingStatusesInRange.length === dateKeys.length && dateKeys.length > 0;
+    const preferredStatus = existingStatus ?? existingStatusesInRange[0] ?? null;
+
+    setPersonBulkDeleteTargets(
+      isFullRangeCovered
+        ? existingStatusesInRange
+            .map((record) => record.dailyStatusId)
+            .filter((id): id is number => typeof id === 'number')
+        : [],
+    );
+
     setPersonBulkForm({
-      startDate: startDate ?? (filters.startDate ? filters.startDate.slice(0, 10) : ''),
-      endDate: endDate ?? (filters.endDate ? filters.endDate.slice(0, 10) : ''),
-      statusType: 'Assignment',
-      projectCode: '',
-      projectName: '',
-      location: '',
-      note: '',
+      startDate: resolvedStart,
+      endDate: resolvedEnd,
+      statusType: preferredStatus?.statusType ?? 'Assignment',
+      projectCode: preferredStatus?.projectCode ?? '',
+      projectName: preferredStatus?.projectName ?? '',
+      location: preferredStatus?.location ?? '',
+      note: preferredStatus?.note ?? '',
     });
   };
 
@@ -327,6 +303,7 @@ const PersonnelCalendarView: React.FC = () => {
     }
     setPersonBulkTarget(null);
     setPersonBulkError(null);
+    setPersonBulkDeleteTargets([]);
     clearRangeSelection();
   };
 
@@ -334,9 +311,35 @@ const PersonnelCalendarView: React.FC = () => {
     event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = event.target;
+    const field = name as keyof BulkFormState;
+    if (field === 'statusType') {
+      const nextStatus = value as PersonnelStatusType;
+      setPersonBulkForm((prev) => ({
+        ...prev,
+        statusType: nextStatus,
+        ...(nextStatus !== 'Assignment'
+          ? {
+              projectCode: '',
+              projectName: '',
+              location: '',
+            }
+          : {}),
+      }));
+      return;
+    }
+    if (field === 'projectCode') {
+      const nextOption = PROJECT_ASSIGNMENT_OPTIONS.find((option) => option.code === value);
+      setPersonBulkForm((prev) => ({
+        ...prev,
+        projectCode: value,
+        projectName: nextOption?.projectName ?? '',
+        location: nextOption?.locations.includes(prev.location) ? prev.location : '',
+      }));
+      return;
+    }
     setPersonBulkForm((prev) => ({
       ...prev,
-      [name]: value,
+      [field]: value,
     }));
   };
 
@@ -349,6 +352,10 @@ const PersonnelCalendarView: React.FC = () => {
       setPersonBulkError('Tarih araligi zorunludur.');
       return;
     }
+    if (personBulkForm.startDate > personBulkForm.endDate) {
+      setPersonBulkError('Baslangic tarihi bitisten once olmalidir.');
+      return;
+    }
     try {
       setIsPersonBulkSubmitting(true);
       setPersonBulkError(null);
@@ -356,7 +363,7 @@ const PersonnelCalendarView: React.FC = () => {
         personnelIds: [personBulkTarget.personnelId],
         startDate: personBulkForm.startDate,
         endDate: personBulkForm.endDate,
-        statusType: personBulkForm.statusType as PersonnelStatusType,
+        statusType: personBulkForm.statusType,
         projectCode: personBulkForm.projectCode || undefined,
         projectName: personBulkForm.projectName || undefined,
         location: personBulkForm.location || undefined,
@@ -368,6 +375,24 @@ const PersonnelCalendarView: React.FC = () => {
     } catch (error: unknown) {
       console.error('Person bulk save failed', error);
       setPersonBulkError('Toplu kayit kaydedilemedi.');
+    } finally {
+      setIsPersonBulkSubmitting(false);
+    }
+  };
+
+  const handlePersonBulkDelete = async () => {
+    if (!personBulkDeleteTargets.length) {
+      return;
+    }
+    try {
+      setIsPersonBulkSubmitting(true);
+      setPersonBulkError(null);
+      await Promise.all(personBulkDeleteTargets.map((id) => deleteDailyStatus(id)));
+      await Promise.all([reloadStatuses(), reloadPersonnel()]);
+      closePersonBulkModal();
+    } catch (error: unknown) {
+      console.error('Person bulk delete failed', error);
+      setPersonBulkError('Kayitlar silinemedi.');
     } finally {
       setIsPersonBulkSubmitting(false);
     }
@@ -406,7 +431,11 @@ const PersonnelCalendarView: React.FC = () => {
       return;
     }
     const { rangeStart, rangeEnd } = getRangeBounds(rangeSelection.startDate, date);
-    openPersonBulkModal(personnel, rangeStart, rangeEnd);
+    let existingStatus: DailyStatusRecord | null = null;
+    if (rangeStart === rangeEnd) {
+      existingStatus = statusMatrix.get(personnel.personnelId)?.get(rangeStart) ?? null;
+    }
+    openPersonBulkModal(personnel, rangeStart, rangeEnd, existingStatus);
   };
 
   const handleCellMouseEnter = (personnel: PersonnelSummary, date: string) => {
@@ -434,14 +463,19 @@ const PersonnelCalendarView: React.FC = () => {
 
   const handleCellDoubleClick = (personnel: PersonnelSummary, date: string) => {
     clearRangeSelection();
-    openStatusModal(personnel, date);
+    const existing = statusMatrix.get(personnel.personnelId)?.get(date) ?? null;
+    openPersonBulkModal(personnel, date, date, existing);
   };
 
   const renderCell = (personnel: PersonnelSummary, dayKey: string) => {
     const status = statusMatrix.get(personnel.personnelId)?.get(dayKey);
     const type = status?.statusType ?? 'Normal';
     const color = PERSONNEL_STATUS_COLORS[type];
-    const code = STATUS_CODES[type] ?? '';
+    const baseCode = STATUS_CODES[type] ?? '';
+    const displayCode =
+      type === 'Assignment' && status?.projectCode
+        ? `${baseCode} (${status.projectCode})`
+        : baseCode;
     const title = status
       ? `${PERSONNEL_STATUS_LABELS[type]}${status.projectName ? ` · ${status.projectName}` : ''}${
         status.location ? ` · ${status.location}` : ''
@@ -460,7 +494,7 @@ const PersonnelCalendarView: React.FC = () => {
         onContextMenu={handleCellContextMenu}
         role="gridcell"
       >
-        <span>{code}</span>
+        <span>{displayCode}</span>
       </td>
     );
   };
@@ -486,6 +520,112 @@ const PersonnelCalendarView: React.FC = () => {
 
   const anyLoading = isPersonnelLoading || isStatusLoading;
   const errorMessage = personnelError ?? statusesError ?? null;
+  const showAssignmentFields = personBulkForm.statusType === 'Assignment';
+  const selectedProjectOption = useMemo(
+    () => PROJECT_ASSIGNMENT_OPTIONS.find((option) => option.code === personBulkForm.projectCode) ?? null,
+    [personBulkForm.projectCode],
+  );
+  const availableLocations = selectedProjectOption?.locations ?? [];
+  const visiblePersonnelList = useMemo(() => {
+    if (!personnelList) {
+      return [];
+    }
+    const projectCode = filters.project?.trim();
+    if (!projectCode) {
+      return personnelList;
+    }
+    if (!statusData || statusData.length === 0) {
+      return [];
+    }
+    const matchingPersonnelIds = new Set<number>();
+    statusData.forEach((record) => {
+      if (record.projectCode === projectCode) {
+        matchingPersonnelIds.add(record.personnelId);
+      }
+    });
+    return personnelList.filter((person) => matchingPersonnelIds.has(person.personnelId));
+  }, [personnelList, filters.project, statusData]);
+  const personnelDataExists = Boolean(personnelList && personnelList.length > 0);
+  const hasVisiblePersonnel = visiblePersonnelList.length > 0;
+  const csvData = useMemo(() => {
+    if (!hasVisiblePersonnel || days.length === 0) {
+      return [];
+    }
+    const header = [
+      'Personel',
+      'Departman',
+      ...days.map((day) => `${day.label} ${day.weekday}`),
+      'Toplam',
+    ];
+
+    const rows = visiblePersonnelList.map((personnel) => {
+      const personStatuses = statusMatrix.get(personnel.personnelId);
+      const row: string[] = [personnel.fullName, personnel.department ?? ''];
+
+      days.forEach((day) => {
+        const status = personStatuses?.get(day.key);
+        const type = status?.statusType ?? 'Normal';
+        const baseCode = STATUS_CODES[type] ?? '';
+        const cellValue =
+          type === 'Assignment' && status?.projectCode
+            ? `${baseCode} (${status.projectCode})`
+            : baseCode;
+        row.push(cellValue);
+      });
+
+      const total =
+        personStatuses
+          ? Array.from(personStatuses.values()).filter((record) => record.statusType !== 'Normal')
+            .length
+          : 0;
+      row.push(total.toString());
+      return row;
+    });
+
+    return [header, ...rows];
+  }, [visiblePersonnelList, days, statusMatrix, hasVisiblePersonnel]);
+  const canExport = csvData.length > 1;
+  const csvFilename = useMemo(() => {
+    const start = filters.startDate ? filters.startDate.slice(0, 10) : 'baslangic';
+    const end = filters.endDate ? filters.endDate.slice(0, 10) : 'bitis';
+    return `personel-takvimi-${start}-${end}.csv`;
+  }, [filters.startDate, filters.endDate]);
+
+  const monthSegments = useMemo(() => {
+    if (days.length === 0) {
+      return [];
+    }
+    const segments: Array<{ key: string; label: string; colSpan: number }> = [];
+    let currentDate = new Date(days[0].key);
+    let currentKey = `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
+    let colSpan = 0;
+
+    days.forEach((day) => {
+      const date = new Date(day.key);
+      const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+      if (monthKey !== currentKey) {
+        const label = currentDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+        segments.push({
+          key: currentKey,
+          label,
+          colSpan,
+        });
+        currentDate = date;
+        currentKey = monthKey;
+        colSpan = 0;
+      }
+      colSpan += 1;
+    });
+
+    const finalLabel = currentDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+    segments.push({
+      key: currentKey,
+      label: finalLabel,
+      colSpan,
+    });
+
+    return segments;
+  }, [days]);
   const projectOptions = useMemo(() => {
     if (!statusData) {
       return [];
@@ -493,7 +633,7 @@ const PersonnelCalendarView: React.FC = () => {
     return Array.from(
       new Set(
         statusData
-          .map((record) => record.projectName || record.projectCode)
+          .map((record) => record.projectCode)
           .filter((value): value is string => Boolean(value)),
       ),
     ).sort((a, b) => a.localeCompare(b, 'tr'));
@@ -531,6 +671,15 @@ const PersonnelCalendarView: React.FC = () => {
           >
             Yenile
           </button>
+          {canExport && (
+            <CSVLink
+              data={csvData}
+              filename={csvFilename}
+              className="calendar-secondary-button"
+            >
+              Excel Ciktisi
+            </CSVLink>
+          )}
         </div>
       </div>
 
@@ -554,27 +703,47 @@ const PersonnelCalendarView: React.FC = () => {
         <div className="calendar-status-message error">{errorMessage}</div>
       )}
 
-      {!anyLoading && personnelList && personnelList.length === 0 && (
+      {!anyLoading && !personnelDataExists && (
         <div className="calendar-status-message">Gosterilecek personel bulunamadi.</div>
       )}
 
-      {!anyLoading && personnelList && personnelList.length > 0 && (
+      {!anyLoading
+        && personnelDataExists
+        && !hasVisiblePersonnel
+        && Boolean(filters.project?.trim()) && (
+          <div className="calendar-status-message">
+            Secilen proje icin gosterilecek personel bulunamadi.
+          </div>
+      )}
+
+      {!anyLoading && hasVisiblePersonnel && (
         <div className="calendar-grid-wrapper">
           <table className="personnel-calendar-table" role="grid">
             <thead>
               <tr>
-                <th className="sticky-col person-meta">Personel</th>
+                <th className="sticky-col person-meta" rowSpan={2}>
+                  Personel
+                </th>
+                {monthSegments.map((segment) => (
+                  <th key={segment.key} className="month-header-cell" colSpan={segment.colSpan}>
+                    {segment.label}
+                  </th>
+                ))}
+                <th className="total-column" rowSpan={2}>
+                  Toplam
+                </th>
+              </tr>
+              <tr>
                 {days.map((day) => (
                   <th key={day.key}>
                     <span className="day-number">{day.label}</span>
                     <span className="day-weekday">{day.weekday}</span>
                   </th>
                 ))}
-                <th className="total-column">Toplam</th>
               </tr>
             </thead>
             <tbody>
-              {personnelList.map((personnel) => (
+              {visiblePersonnelList.map((personnel) => (
                 <tr key={personnel.personnelId}>
                   <td className="sticky-col person-meta">
                     <div className="person-name-row">
@@ -582,9 +751,6 @@ const PersonnelCalendarView: React.FC = () => {
                     </div>
                     <div className="person-meta-secondary">
                       <span>{personnel.department ?? 'Departman Yok'}</span>
-                      {personnel.latestAssignment?.projectName && (
-                        <span>{personnel.latestAssignment.projectName}</span>
-                      )}
                     </div>
                   </td>
                   {days.map((day) => renderCell(personnel, day.key))}
@@ -595,126 +761,25 @@ const PersonnelCalendarView: React.FC = () => {
           </table>
         </div>
       )}
-
-      <Modal
-        isOpen={Boolean(activeCell)}
-        onClose={closeStatusModal}
-        title={
-          activeCell
-            ? `${activeCell.personnel.fullName} · ${activeCell.date}`
-            : 'Durum Kaydi'
-        }
-      >
-        {activeCell && (
-          <form className="status-form" onSubmit={handleStatusSubmit}>
-            <div className="form-row">
-              <label>
-                Durum
-                <select
-                  name="statusType"
-                  value={statusForm.statusType}
-                  onChange={handleStatusFormChange}
-                >
-                  {PERSONNEL_STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {PERSONNEL_STATUS_LABELS[option.value]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="form-row">
-              <label>
-                Proje Kodu
-                <input
-                  type="text"
-                  name="projectCode"
-                  value={statusForm.projectCode}
-                  onChange={handleStatusFormChange}
-                  placeholder="Opsiyonel"
-                />
-              </label>
-              <label>
-                Proje Adi
-                <input
-                  type="text"
-                  name="projectName"
-                  value={statusForm.projectName}
-                  onChange={handleStatusFormChange}
-                  placeholder="Opsiyonel"
-                />
-              </label>
-            </div>
-
-            <div className="form-row">
-              <label>
-                Lokasyon
-                <input
-                  type="text"
-                  name="location"
-                  value={statusForm.location}
-                  onChange={handleStatusFormChange}
-                  placeholder="Opsiyonel"
-                />
-              </label>
-            </div>
-
-            <div className="form-row">
-              <label>
-                Not
-                <textarea
-                  name="note"
-                  value={statusForm.note}
-                  onChange={handleStatusFormChange}
-                  rows={3}
-                />
-              </label>
-            </div>
-
-            {statusModalError && <div className="form-error">{statusModalError}</div>}
-
-            <div className="form-actions">
-              <button
-                type="button"
-                className="calendar-secondary-button"
-                onClick={closeStatusModal}
-              >
-                Iptal
-              </button>
-              {activeCell.statusId && (
-                <button
-                  type="button"
-                  className="calendar-danger-button"
-                  onClick={handleStatusDelete}
-                  disabled={isStatusSubmitting}
-                >
-                  Sil
-                </button>
-              )}
-              <button
-                type="submit"
-                className="calendar-primary-button"
-                disabled={isStatusSubmitting}
-              >
-                {isStatusSubmitting ? 'Kaydediliyor...' : 'Kaydet'}
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
       <Modal
         isOpen={Boolean(personBulkTarget)}
         onClose={closePersonBulkModal}
-        title={personBulkTarget ? `${personBulkTarget.fullName} icin Toplu Kayit` : 'Toplu Kayit'}
+        title={
+          personBulkTarget
+            ? `${personBulkTarget.fullName} · ${personBulkForm.startDate}${
+              personBulkForm.endDate !== personBulkForm.startDate
+                ? ` - ${personBulkForm.endDate}`
+                : ''
+            }`
+            : 'Toplu Kayit'
+        }
       >
         {personBulkTarget && (
           <form className="bulk-status-form" onSubmit={handlePersonBulkSubmit}>
             {personBulkError && <div className="form-error">{personBulkError}</div>}
-            <div className="form-row">
-              <label>
-                Baslangic Tarihi
+            <div className="bulk-form-grid two-columns">
+              <label className="bulk-field">
+                <span className="field-label">Baslangic Tarihi</span>
                 <input
                   type="date"
                   name="startDate"
@@ -723,8 +788,8 @@ const PersonnelCalendarView: React.FC = () => {
                   required
                 />
               </label>
-              <label>
-                Bitis Tarihi
+              <label className="bulk-field">
+                <span className="field-label">Bitis Tarihi</span>
                 <input
                   type="date"
                   name="endDate"
@@ -734,9 +799,9 @@ const PersonnelCalendarView: React.FC = () => {
                 />
               </label>
             </div>
-            <div className="form-row">
-              <label>
-                Durum
+            <div className="bulk-form-grid">
+              <label className="bulk-field">
+                <span className="field-label">Durum</span>
                 <select
                   name="statusType"
                   value={personBulkForm.statusType}
@@ -750,48 +815,57 @@ const PersonnelCalendarView: React.FC = () => {
                 </select>
               </label>
             </div>
-            <div className="form-row">
-              <label>
-                Proje Kodu
-                <input
-                  type="text"
-                  name="projectCode"
-                  value={personBulkForm.projectCode}
-                  onChange={handlePersonBulkChange}
-                />
-              </label>
-              <label>
-                Proje Adi
-                <input
-                  type="text"
-                  name="projectName"
-                  value={personBulkForm.projectName}
-                  onChange={handlePersonBulkChange}
-                />
-              </label>
-            </div>
-            <div className="form-row">
-              <label>
-                Lokasyon
-                <input
-                  type="text"
-                  name="location"
-                  value={personBulkForm.location}
-                  onChange={handlePersonBulkChange}
-                />
-              </label>
-            </div>
-            <div className="form-row">
-              <label>
-                Not
-                <textarea
-                  name="note"
-                  value={personBulkForm.note}
-                  onChange={handlePersonBulkChange}
-                  rows={3}
-                />
-              </label>
-            </div>
+            {showAssignmentFields && (
+              <>
+                <div className="bulk-form-grid two-columns">
+                  <label className="bulk-field">
+                    <span className="field-label">Proje Kodu</span>
+                    <select
+                      name="projectCode"
+                      value={personBulkForm.projectCode}
+                      onChange={handlePersonBulkChange}
+                    >
+                      <option value="">Proje kodu secin</option>
+                      {PROJECT_ASSIGNMENT_OPTIONS.map((option) => (
+                        <option key={option.code} value={option.code}>
+                          {option.code}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="bulk-field">
+                    <span className="field-label">Proje Adi</span>
+                    <input
+                      type="text"
+                      name="projectName"
+                      value={personBulkForm.projectName}
+                      readOnly
+                      placeholder="Proje kodu seciniz"
+                    />
+                  </label>
+                </div>
+                <div className="bulk-form-grid">
+                  <label className="bulk-field">
+                    <span className="field-label">Lokasyon</span>
+                    <select
+                      name="location"
+                      value={personBulkForm.location}
+                      onChange={handlePersonBulkChange}
+                      disabled={!selectedProjectOption}
+                    >
+                      <option value="">
+                        {selectedProjectOption ? 'Lokasyon secin' : 'Once proje secin'}
+                      </option>
+                      {availableLocations.map((location) => (
+                        <option key={location} value={location}>
+                          {location}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </>
+            )}
             <div className="form-actions">
               <button
                 type="button"
@@ -801,6 +875,16 @@ const PersonnelCalendarView: React.FC = () => {
               >
                 Iptal
               </button>
+              {personBulkDeleteTargets.length > 0 && (
+                <button
+                  type="button"
+                  className="calendar-danger-button"
+                  onClick={handlePersonBulkDelete}
+                  disabled={isPersonBulkSubmitting}
+                >
+                  {personBulkDeleteTargets.length > 1 ? 'Kayitlari Sil' : 'Kaydi Sil'}
+                </button>
+              )}
               <button
                 type="submit"
                 className="calendar-primary-button"
