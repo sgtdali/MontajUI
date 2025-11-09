@@ -7,8 +7,6 @@ namespace MontajUI.Backend.Models
         ExcuseLeave = 2,
         SickLeave = 3,
         AdministrativeLeave = 4,
-        Assignment = 5,
-        Training = 6,
-        OffDay = 7
+        Assignment = 5
     }
 }

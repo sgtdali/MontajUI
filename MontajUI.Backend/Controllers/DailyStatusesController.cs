@@ -31,7 +31,6 @@ namespace MontajUI.Backend.Controllers
                 .AsNoTracking()
                 .Include(s => s.Personnel)
                 .AsQueryable();
-
             if (query.StartDate.HasValue)
             {
                 var start = query.StartDate.Value.Date;
@@ -62,9 +61,12 @@ namespace MontajUI.Backend.Controllers
                 statusQuery = statusQuery.Where(s => s.Location == location);
             }
 
+            HashSet<int>? personnelFilter = null;
             if (query.PersonnelIds != null && query.PersonnelIds.Count > 0)
             {
-                statusQuery = statusQuery.Where(s => query.PersonnelIds.Contains(s.PersonnelId));
+                personnelFilter = query.PersonnelIds
+                    .Where(id => id > 0)
+                    .ToHashSet();
             }
 
             if (query.StatusTypes != null && query.StatusTypes.Count > 0)
@@ -103,6 +105,13 @@ namespace MontajUI.Backend.Controllers
                     UpdatedBy = s.UpdatedBy
                 })
                 .ToListAsync();
+
+            if (personnelFilter != null && personnelFilter.Count > 0)
+            {
+                results = results
+                    .Where(result => personnelFilter.Contains(result.PersonnelId))
+                    .ToList();
+            }
 
             return Ok(results);
         }

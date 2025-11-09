@@ -83,8 +83,7 @@ namespace MontajUI.Backend.Controllers
                 .Where(s => s.StatusType == PersonnelStatusType.AnnualLeave ||
                             s.StatusType == PersonnelStatusType.ExcuseLeave ||
                             s.StatusType == PersonnelStatusType.SickLeave ||
-                            s.StatusType == PersonnelStatusType.AdministrativeLeave ||
-                            s.StatusType == PersonnelStatusType.Training)
+                            s.StatusType == PersonnelStatusType.AdministrativeLeave)
                 .Select(s => new
                 {
                     Department = s.Personnel?.Department ?? "Belirtilmemis",
@@ -99,8 +98,7 @@ namespace MontajUI.Backend.Controllers
                     AnnualLeaveDays = group.Count(x => x.StatusType == PersonnelStatusType.AnnualLeave),
                     ExcuseLeaveDays = group.Count(x => x.StatusType == PersonnelStatusType.ExcuseLeave),
                     SickLeaveDays = group.Count(x => x.StatusType == PersonnelStatusType.SickLeave),
-                    AdministrativeLeaveDays = group.Count(x => x.StatusType == PersonnelStatusType.AdministrativeLeave),
-                    TrainingDays = group.Count(x => x.StatusType == PersonnelStatusType.Training)
+                    AdministrativeLeaveDays = group.Count(x => x.StatusType == PersonnelStatusType.AdministrativeLeave)
                 })
                 .OrderByDescending(x => x.TotalLeaveDays)
                 .ToList();
@@ -173,9 +171,6 @@ namespace MontajUI.Backend.Controllers
                     case PersonnelStatusType.Assignment:
                         existing.AssignmentDays++;
                         break;
-                    case PersonnelStatusType.Training:
-                        existing.TrainingDays++;
-                        break;
                 }
             }
 
@@ -214,8 +209,7 @@ namespace MontajUI.Backend.Controllers
                 var occupied = point.AnnualLeaveDays +
                                point.AdministrativeDays +
                                point.SickLeaveDays +
-                               point.AssignmentDays +
-                               point.TrainingDays;
+                               point.AssignmentDays;
 
                 point.AvailableDays = Math.Max(0, point.TotalCapacityDays - occupied);
             }
@@ -309,9 +303,8 @@ namespace MontajUI.Backend.Controllers
         public int ExcuseLeaveDays { get; set; }
         public int SickLeaveDays { get; set; }
         public int AdministrativeLeaveDays { get; set; }
-        public int TrainingDays { get; set; }
         public int TotalLeaveDays =>
-            AnnualLeaveDays + ExcuseLeaveDays + SickLeaveDays + AdministrativeLeaveDays + TrainingDays;
+            AnnualLeaveDays + ExcuseLeaveDays + SickLeaveDays + AdministrativeLeaveDays;
     }
 
     public class ProjectAssignmentAggregate
@@ -331,7 +324,6 @@ namespace MontajUI.Backend.Controllers
         public int AdministrativeDays { get; set; }
         public int SickLeaveDays { get; set; }
         public int AssignmentDays { get; set; }
-        public int TrainingDays { get; set; }
         public int AvailableDays { get; set; }
     }
 

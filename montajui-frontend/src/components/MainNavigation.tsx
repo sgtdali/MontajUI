@@ -40,7 +40,7 @@ const MainNavigation: React.FC = () => {
         title: 'Personel',
         description: 'Izin, gorevlendirme ve calisma durumlarini merkezi olarak yonetin.',
         accent: 'orange',
-        action: () => navigate('/personnel/calendar'),
+        action: () => navigate('/personnel/list'),
       },
       {
         id: 'instructions',

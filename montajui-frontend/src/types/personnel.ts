@@ -4,9 +4,7 @@ export type PersonnelStatusType =
   | 'ExcuseLeave'
   | 'SickLeave'
   | 'AdministrativeLeave'
-  | 'Assignment'
-  | 'Training'
-  | 'OffDay';
+  | 'Assignment';
 
 export type PersonnelEmploymentStatus = 'Active' | 'Inactive' | string;
 
@@ -120,7 +118,6 @@ export interface DepartmentLeaveBreakdown {
   excuseLeaveDays: number;
   sickLeaveDays: number;
   administrativeLeaveDays: number;
-  trainingDays: number;
   totalLeaveDays: number;
 }
 
@@ -139,7 +136,6 @@ export interface MonthlyTrendPoint {
   administrativeDays: number;
   sickLeaveDays: number;
   assignmentDays: number;
-  trainingDays: number;
   availableDays: number;
 }
 
@@ -182,8 +178,6 @@ export const PERSONNEL_STATUS_LABELS: Record<PersonnelStatusType, string> = {
   SickLeave: 'Hastalik',
   AdministrativeLeave: 'Idari Izin',
   Assignment: 'Gorevlendirme',
-  Training: 'Egitim',
-  OffDay: 'Off Day',
 };
 
 export const PERSONNEL_STATUS_COLORS: Record<PersonnelStatusType, string> = {
@@ -193,8 +187,6 @@ export const PERSONNEL_STATUS_COLORS: Record<PersonnelStatusType, string> = {
   SickLeave: '#EF4444',
   AdministrativeLeave: '#6366F1',
   Assignment: '#94A3B8',
-  Training: '#38BDF8',
-  OffDay: '#CBD5F5',
 };
 
 export const PERSONNEL_STATUS_OPTIONS: Array<{ value: PersonnelStatusType; label: string }> =

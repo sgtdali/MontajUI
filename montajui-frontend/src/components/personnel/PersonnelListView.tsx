@@ -1,19 +1,23 @@
 import React, {
+  useCallback,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
 import PersonnelFilterBar from './PersonnelFilterBar';
-import { usePersonnelList } from '../../hooks/usePersonnelData';
+import { useDailyStatuses, usePersonnelList } from '../../hooks/usePersonnelData';
 import Modal from '../Modal';
 import { bulkCreatePersonnel, createPersonnel, deletePersonnel } from '../../api/personnel';
 import type {
+  DailyStatusRecord,
   PersonnelCsvRecord,
   PersonnelEmploymentStatus,
   PersonnelRequestPayload,
+  PersonnelSummary,
 } from '../../types/personnel';
+import { PERSONNEL_STATUS_LABELS } from '../../types/personnel';
+import PersonnelProfileView from './PersonnelProfileView';
 import { useAuth } from '../../context/AuthContext';
 
 type NewPersonFormState = {
@@ -24,10 +28,18 @@ type NewPersonFormState = {
   employmentStatus: PersonnelEmploymentStatus;
 };
 
+type SortColumn = 'fullName' | 'department' | 'role' | 'project' | 'location';
+type SortDirection = 'asc' | 'desc' | null;
+
+type SortState = {
+  column: SortColumn | null;
+  direction: SortDirection;
+};
+
 const PersonnelListView: React.FC = () => {
   const { filters, setSelectedPersonnel } = usePersonnelFilters();
-  const navigate = useNavigate();
   const { user } = useAuth();
+  const [profilePersonId, setProfilePersonId] = useState<number | null>(null);
 
   const query = useMemo(
     () => ({
@@ -46,6 +58,31 @@ const PersonnelListView: React.FC = () => {
     error,
     reload,
   } = usePersonnelList(query);
+  const todayKey = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today.toISOString().slice(0, 10);
+  }, []);
+  const personnelIdsForStatus = useMemo(
+    () => (personnelList ? personnelList.map((person) => person.personnelId) : []),
+    [personnelList],
+  );
+  const dailyStatusQuery = useMemo(() => {
+    if (!personnelList || personnelList.length === 0) {
+      return null;
+    }
+    return {
+      startDate: todayKey,
+      endDate: todayKey,
+      personnelIds: personnelIdsForStatus,
+    };
+  }, [personnelIdsForStatus, personnelList, todayKey]);
+  const {
+    data: todaysStatuses,
+    isLoading: isDailyStatusesLoading,
+    error: dailyStatusesError,
+    reload: reloadDailyStatuses,
+  } = useDailyStatuses(dailyStatusQuery);
 
   const [isNewModalOpen, setNewModalOpen] = useState(false);
   const [newPersonError, setNewPersonError] = useState<string | null>(null);
@@ -64,12 +101,92 @@ const PersonnelListView: React.FC = () => {
     role: 'Akiskan Operatoru',
     employmentStatus: 'Active',
   });
+  const [sortState, setSortState] = useState<SortState>({
+    column: null,
+    direction: null,
+  });
   const roleOptions = useMemo(
     () => (newPersonForm.department === 'Montaj'
       ? ['Mekanik Operatoru', 'Montaj Muhendisi']
       : ['Akiskan Operatoru', 'Elektrik Operatoru', 'Kurulum Muhendisi']),
     [newPersonForm.department],
   );
+  const collator = useMemo(
+    () => new Intl.Collator('tr', { sensitivity: 'base' }),
+    [],
+  );
+  const todaysStatusMap = useMemo(() => {
+    const map = new Map<number, DailyStatusRecord>();
+    if (!todaysStatuses) {
+      return map;
+    }
+    todaysStatuses.forEach((status) => {
+      if (!map.has(status.personnelId) || status.statusType !== 'Normal') {
+        map.set(status.personnelId, status);
+      }
+    });
+    return map;
+  }, [todaysStatuses]);
+  const resolveTodayProject = useCallback((person: PersonnelSummary) => {
+    const todaysStatus = todaysStatusMap.get(person.personnelId);
+    if (todaysStatus) {
+      if (todaysStatus.projectName) {
+        return todaysStatus.projectName;
+      }
+      if (todaysStatus.projectCode) {
+        return todaysStatus.projectCode;
+      }
+      const statusLabel = PERSONNEL_STATUS_LABELS[todaysStatus.statusType];
+      return statusLabel ?? '-';
+    }
+    return person.currentProject ?? person.latestAssignment?.projectName ?? '-';
+  }, [todaysStatusMap]);
+  const resolveTodayLocation = useCallback((person: PersonnelSummary) => {
+    const todaysStatus = todaysStatusMap.get(person.personnelId);
+    if (todaysStatus?.location) {
+      return todaysStatus.location;
+    }
+    return person.primaryLocation ?? '-';
+  }, [todaysStatusMap]);
+
+  const sortedPersonnelList = useMemo(() => {
+    if (!personnelList) {
+      return null;
+    }
+
+    if (!sortState.column || !sortState.direction) {
+      return personnelList;
+    }
+
+    const valueFor = (person: PersonnelSummary): string => {
+      switch (sortState.column) {
+        case 'fullName':
+          return person.fullName ?? '';
+        case 'department':
+          return person.department ?? '';
+        case 'role':
+          return person.role ?? '';
+        case 'project':
+          return resolveTodayProject(person);
+        case 'location':
+          return resolveTodayLocation(person);
+        default:
+          return '';
+      }
+    };
+
+    const directionMultiplier = sortState.direction === 'asc' ? 1 : -1;
+
+    return [...personnelList].sort((a, b) => {
+      const primaryCompare = collator.compare(valueFor(a), valueFor(b));
+      if (primaryCompare !== 0) {
+        return primaryCompare * directionMultiplier;
+      }
+      return collator.compare(a.fullName ?? '', b.fullName ?? '') || a.personnelId - b.personnelId;
+    });
+  }, [collator, personnelList, sortState, resolveTodayLocation, resolveTodayProject]);
+
+  const visiblePersonnel = sortedPersonnelList ?? personnelList ?? [];
 
   const openNewModal = () => {
     setNewPersonError(null);
@@ -134,7 +251,7 @@ const PersonnelListView: React.FC = () => {
       await reload();
       setSelectedPersonnel([created.personnelId]);
       setNewModalOpen(false);
-      navigate(`/personnel/profile/${created.personnelId}`);
+      setProfilePersonId(created.personnelId);
     } catch (error: unknown) {
       console.error('create personnel failed', error);
       setNewPersonError('Personel kaydedilemedi. Lutfen tekrar deneyin.');
@@ -347,9 +464,60 @@ const PersonnelListView: React.FC = () => {
 
   const totalPersonnel = personnelList?.length ?? 0;
 
-  const handleRowClick = (personnelId: number) => {
+  const handlePersonProfileOpen = (personnelId: number) => {
     setSelectedPersonnel([personnelId]);
-    navigate(`/personnel/profile/${personnelId}`);
+    setProfilePersonId(personnelId);
+  };
+
+  const closeProfileModal = () => {
+    setProfilePersonId(null);
+  };
+
+  const handleRefreshClick = () => {
+    if (dailyStatusQuery) {
+      void Promise.all([reload(), reloadDailyStatuses()]);
+      return;
+    }
+    void reload();
+  };
+
+  const handleSortToggle = (column: SortColumn) => {
+    setSortState((prev) => {
+      if (prev.column !== column) {
+        return { column, direction: 'asc' };
+      }
+      if (prev.direction === 'asc') {
+        return { column, direction: 'desc' };
+      }
+      if (prev.direction === 'desc') {
+        return { column: null, direction: null };
+      }
+      return { column, direction: 'asc' };
+    });
+  };
+
+  const renderSortIndicator = (column: SortColumn) => {
+    if (sortState.column !== column || !sortState.direction) {
+      return (
+        <span className="personnel-sort-indicator" aria-hidden="true">
+          ↕
+        </span>
+      );
+    }
+    return (
+      <span className="personnel-sort-indicator" aria-hidden="true">
+        {sortState.direction === 'asc' ? '↑' : '↓'}
+      </span>
+    );
+  };
+
+  const getSortButtonLabel = (column: SortColumn, label: string) => {
+    if (sortState.column !== column || !sortState.direction) {
+      return `${label} sutununu artan sirala`;
+    }
+    return sortState.direction === 'asc'
+      ? `${label} sutunu artan sirali. Tiklayinca azalan olur`
+      : `${label} sutunu azalan sirali. Tiklayinca varsayilan siraya doner`;
   };
 
   const exportToCsv = () => {
@@ -404,7 +572,7 @@ const PersonnelListView: React.FC = () => {
           <button
             type="button"
             className="calendar-secondary-button"
-            onClick={() => void reload()}
+            onClick={handleRefreshClick}
           >
             Yenile
           </button>
@@ -467,6 +635,10 @@ const PersonnelListView: React.FC = () => {
         <div className="calendar-status-message error">{error}</div>
       )}
 
+      {dailyStatusesError && (
+        <div className="calendar-status-message error">{dailyStatusesError}</div>
+      )}
+
       {!isLoading && personnelList && personnelList.length === 0 && (
         <div className="calendar-status-message">Kriterlere uygun personel bulunamadi.</div>
       )}
@@ -476,32 +648,87 @@ const PersonnelListView: React.FC = () => {
           <table className="personnel-list-table">
             <thead>
               <tr>
-                <th>Personel</th>
-                <th>Departman</th>
-                <th>Rol</th>
-                <th>Aktif Proje</th>
-                <th>Lokasyon</th>
+                <th>
+                  <button
+                    type="button"
+                    className="personnel-sort-button"
+                    onClick={() => handleSortToggle('fullName')}
+                    aria-label={getSortButtonLabel('fullName', 'Personel')}
+                  >
+                    <span>Personel</span>
+                    {renderSortIndicator('fullName')}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    type="button"
+                    className="personnel-sort-button"
+                    onClick={() => handleSortToggle('department')}
+                    aria-label={getSortButtonLabel('department', 'Departman')}
+                  >
+                    <span>Departman</span>
+                    {renderSortIndicator('department')}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    type="button"
+                    className="personnel-sort-button"
+                    onClick={() => handleSortToggle('role')}
+                    aria-label={getSortButtonLabel('role', 'Rol')}
+                  >
+                    <span>Rol</span>
+                    {renderSortIndicator('role')}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    type="button"
+                    className="personnel-sort-button"
+                    onClick={() => handleSortToggle('project')}
+                    aria-label={getSortButtonLabel('project', 'Aktif Proje')}
+                  >
+                    <span>Aktif Proje</span>
+                    {renderSortIndicator('project')}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    type="button"
+                    className="personnel-sort-button"
+                    onClick={() => handleSortToggle('location')}
+                    aria-label={getSortButtonLabel('location', 'Lokasyon')}
+                  >
+                    <span>Lokasyon</span>
+                    {renderSortIndicator('location')}
+                  </button>
+                </th>
                 {user?.role?.toLowerCase() === 'admin' && <th />}
               </tr>
             </thead>
             <tbody>
-              {personnelList.map((person) => (
+              {visiblePersonnel.map((person) => (
                 <tr
                   key={person.personnelId}
-                  onClick={() => handleRowClick(person.personnelId)}
-                  role="button"
-                  tabIndex={0}
                 >
                   <td>
-                    <div className="person-name">{person.fullName}</div>
+                    <div className="person-name">
+                      <button
+                        type="button"
+                        className="person-name-link"
+                        onClick={() => handlePersonProfileOpen(person.personnelId)}
+                      >
+                        {person.fullName}
+                      </button>
+                    </div>
                     <div className="person-meta-secondary">
                       {person.teamOrProject ?? ''}
                     </div>
                   </td>
                   <td>{person.department ?? '-'}</td>
                   <td>{person.role ?? '-'}</td>
-                  <td>{person.currentProject ?? person.latestAssignment?.projectName ?? '-'}</td>
-                  <td>{person.primaryLocation ?? '-'}</td>
+                  <td>{resolveTodayProject(person)}</td>
+                  <td>{resolveTodayLocation(person)}</td>
                   {user?.role?.toLowerCase() === 'admin' && (
                     <td className="personnel-actions-cell">
                       <button
@@ -650,6 +877,18 @@ const PersonnelListView: React.FC = () => {
             </button>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={profilePersonId !== null}
+        onClose={closeProfileModal}
+        title="Bireysel Profil"
+      >
+        {profilePersonId !== null && (
+          <div className="personnel-profile-modal-content">
+            <PersonnelProfileView personnelId={profilePersonId} />
+          </div>
+        )}
       </Modal>
     </div>
   );

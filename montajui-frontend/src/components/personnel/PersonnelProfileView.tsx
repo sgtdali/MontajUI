@@ -92,9 +92,14 @@ const buildAssignments = (records: DailyStatusRecord[]): AssignmentSegment[] => 
   return segments;
 };
 
-const PersonnelProfileView: React.FC = () => {
+type PersonnelProfileViewProps = {
+  personnelId?: number | null;
+};
+
+const PersonnelProfileView: React.FC<PersonnelProfileViewProps> = ({ personnelId: propPersonnelId }) => {
   const params = useParams<{ personnelId: string }>();
-  const personnelId = params.personnelId ? Number(params.personnelId) : null;
+  const routePersonnelId = params.personnelId ? Number(params.personnelId) : null;
+  const personnelId = propPersonnelId ?? routePersonnelId;
   const {
     filters,
     setSelectedPersonnel,
@@ -159,7 +164,6 @@ const PersonnelProfileView: React.FC = () => {
         ExcuseLeave: 0,
         SickLeave: 0,
         AdministrativeLeave: 0,
-        Training: 0,
       };
     }
     return statusData.reduce(
@@ -174,10 +178,19 @@ const PersonnelProfileView: React.FC = () => {
         ExcuseLeave: 0,
         SickLeave: 0,
         AdministrativeLeave: 0,
-        Training: 0,
       },
     );
   }, [statusData]);
+
+  if (!personnelId) {
+    return (
+      <div className="personnel-profile-view">
+        <div className="calendar-status-message">
+          Profil goruntulenecek personel secilmedi.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="personnel-profile-view">
@@ -285,10 +298,6 @@ const PersonnelProfileView: React.FC = () => {
               <li>
                 <span>Idari</span>
                 <strong>{leaveSummary.AdministrativeLeave}</strong>
-              </li>
-              <li>
-                <span>Egitim</span>
-                <strong>{leaveSummary.Training}</strong>
               </li>
             </ul>
           </div>

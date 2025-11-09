@@ -149,7 +149,6 @@ const PersonnelReportsView: React.FC = () => {
                   <th>Mazeret/Idari</th>
                   <th>Hastalik</th>
                   <th>Gorevlendirme</th>
-                  <th>Egitim</th>
                   <th>Kalan Kapasite</th>
                 </tr>
               </thead>
@@ -162,13 +161,12 @@ const PersonnelReportsView: React.FC = () => {
                     <td>{item.administrativeDays}</td>
                     <td>{item.sickLeaveDays}</td>
                     <td>{item.assignmentDays}</td>
-                    <td>{item.trainingDays}</td>
                     <td>{item.availableDays}</td>
                   </tr>
                 ))}
                 {report.monthlyTrends.length === 0 && (
                   <tr>
-                    <td colSpan={8}>Trend verisi bulunmuyor.</td>
+                    <td colSpan={7}>Trend verisi bulunmuyor.</td>
                   </tr>
                 )}
               </tbody>

@@ -1,27 +1,15 @@
 import React from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
+import { NavLink, useNavigate } from 'react-router-dom';
 
 type PersonnelLayoutProps = {
   children: React.ReactNode;
 };
 
 const PersonnelLayout: React.FC<PersonnelLayoutProps> = ({ children }) => {
-  const location = useLocation();
   const navigate = useNavigate();
-  const { filters } = usePersonnelFilters();
-
-  const hasSelection = filters.selectedPersonnelIds.length > 0;
-  const singleSelection = filters.selectedPersonnelIds.length === 1 ? filters.selectedPersonnelIds[0] : null;
 
   const goHome = () => {
     navigate('/home');
-  };
-
-  const handleProfileNav = () => {
-    if (singleSelection) {
-      navigate(`/personnel/profile/${singleSelection}`);
-    }
   };
 
   return (
@@ -38,13 +26,6 @@ const PersonnelLayout: React.FC<PersonnelLayoutProps> = ({ children }) => {
           <button type="button" className="calendar-secondary-button" onClick={goHome}>
             Ana Menuye Don
           </button>
-          {hasSelection && (
-            <div className="personnel-selection-pill">
-              {filters.selectedPersonnelIds.length}
-              {' '}
-              kisi secildi
-            </div>
-          )}
         </div>
       </header>
 
@@ -55,14 +36,6 @@ const PersonnelLayout: React.FC<PersonnelLayoutProps> = ({ children }) => {
         <NavLink to="/personnel/calendar" className={({ isActive }) => (isActive ? 'active' : '')}>
           Takvim
         </NavLink>
-        <button
-          type="button"
-          className={`personnel-profile-tab${location.pathname.includes('/personnel/profile') ? ' active' : ''}`}
-          onClick={handleProfileNav}
-          disabled={!singleSelection}
-        >
-          Bireysel Profil
-        </button>
         <NavLink to="/personnel/reports" className={({ isActive }) => (isActive ? 'active' : '')}>
           Raporlar
         </NavLink>
