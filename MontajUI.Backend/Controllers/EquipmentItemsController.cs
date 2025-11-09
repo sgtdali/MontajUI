@@ -48,6 +48,7 @@ namespace MontajUI.Backend.Controllers
 
         // POST: api/equipmentitems
         [HttpPost]
+        [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<EquipmentItem>> CreateEquipmentItem(EquipmentItemRequest request)
         {
             if (!ModelState.IsValid)
@@ -71,6 +72,7 @@ namespace MontajUI.Backend.Controllers
 
         // PUT: api/equipmentitems/5
         [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,ToolUser")]
         public async Task<IActionResult> UpdateEquipmentItem(int id, EquipmentItemRequest request)
         {
             if (!ModelState.IsValid)
@@ -96,6 +98,7 @@ namespace MontajUI.Backend.Controllers
 
         // DELETE: api/equipmentitems/5
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin,ToolUser")]
         public async Task<IActionResult> DeleteEquipmentItem(int id)
         {
             var existing = await _context.EquipmentItems.FindAsync(id);

@@ -26,6 +26,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/projects" replace />;
   }
 
+  const isToolUser = user.role.toLowerCase() === 'tooluser';
+  if (isToolUser) {
+    const allowed = ['/equipment'];
+    const isAllowedPath = allowed.some((prefix) => location.pathname.startsWith(prefix));
+    if (!isAllowedPath) {
+      return <Navigate to="/equipment" replace />;
+    }
+  }
+
   if (children) {
     return <>{children}</>;
   }

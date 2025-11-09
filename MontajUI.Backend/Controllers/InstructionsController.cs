@@ -11,10 +11,10 @@ using System.Threading.Tasks;
 
 namespace MontajUI.Backend.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    [Authorize]
-    public class InstructionsController : ControllerBase
+[Route("api/[controller]")]
+[ApiController]
+[Authorize(Roles = "Admin,User")]
+public class InstructionsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
 

@@ -37,10 +37,10 @@ namespace MontajUI.Backend.Controllers
         public List<EdgeDto> Edges { get; set; } = new List<EdgeDto>();
     }
 
-    [Route("api/[controller]")]
-    [ApiController]
-    [Authorize]
-    public class FlowController : ControllerBase
+[Route("api/[controller]")]
+[ApiController]
+[Authorize(Roles = "Admin,User")]
+public class FlowController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
 

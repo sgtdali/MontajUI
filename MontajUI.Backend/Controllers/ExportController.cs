@@ -1,4 +1,5 @@
 // MontajUI.Backend/Controllers/ExportController.cs
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MontajUI.Backend.Data;
@@ -14,6 +15,7 @@ namespace MontajUI.Backend.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin,User")]
     public class ExportController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -103,4 +105,3 @@ namespace MontajUI.Backend.Controllers
         }
     }
 }
-

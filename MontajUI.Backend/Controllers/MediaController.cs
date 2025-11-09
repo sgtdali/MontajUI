@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MontajUI.Backend.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,User")]
     [Route("api/[controller]")]
     [ApiController]
     public class MediaController : ControllerBase

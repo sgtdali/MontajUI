@@ -30,6 +30,7 @@ type AuthContextValue = {
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
   hasRole: (role: string) => boolean;
+  hasAnyRole: (roles: string[]) => boolean;
 };
 
 type AuthResponse = {
@@ -146,7 +147,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(authData);
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
         localStorage.setItem(TOKEN_STORAGE_KEY, authData.token);
-        navigate('/projects', { replace: true });
+        const targetPath = authData.role.toLowerCase() === 'tooluser' ? '/equipment' : '/projects';
+        navigate(targetPath, { replace: true });
       } catch (error: unknown) {
         const axiosError = error as AxiosError<{
           title?: string;
@@ -174,15 +176,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     [navigate],
   );
 
-  const hasRole = useCallback(
-    (role: string) => {
-      if (!user?.role) {
-        return false;
-      }
-      return user.role.toLowerCase() === role.toLowerCase();
-    },
-    [user],
-  );
+  const hasRole = useCallback((role: string) => {
+    if (!user?.role) {
+      return false;
+    }
+    return user.role.toLowerCase() === role.toLowerCase();
+  }, [user]);
+
+  const hasAnyRole = useCallback((roles: string[]) => roles.some((role) => hasRole(role)), [hasRole]);
 
   const logout = useCallback(() => {
     setUser(null);
@@ -200,8 +201,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       login,
       logout,
       hasRole,
+      hasAnyRole,
     }),
-    [authError, hasRole, isAuthReady, isAuthenticating, login, logout, user],
+    [authError, hasAnyRole, hasRole, isAuthReady, isAuthenticating, login, logout, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

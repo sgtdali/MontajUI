@@ -1,4 +1,5 @@
 // MontajUI.Backend/Controllers/ImportController.cs
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,9 +14,10 @@ using System.Xml.Linq;
 
 namespace MontajUI.Backend.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class ImportController : ControllerBase
+[Route("api/[controller]")]
+[ApiController]
+[Authorize(Roles = "Admin,User")]
+public class ImportController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
 
@@ -139,4 +141,3 @@ namespace MontajUI.Backend.Controllers
         }
     }
 }
-

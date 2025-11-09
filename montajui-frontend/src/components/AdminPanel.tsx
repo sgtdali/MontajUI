@@ -438,6 +438,7 @@ const AdminPanel: React.FC = () => {
                               >
                                 <option value="User">User</option>
                                 <option value="Admin">Admin</option>
+                                <option value="ToolUser">ToolUser</option>
                               </select>
                               <button
                                 type="button"

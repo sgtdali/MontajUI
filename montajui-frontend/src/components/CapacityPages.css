@@ -1,0 +1,167 @@
+.capacity-page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.capacity-page-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  color: #0f172a;
+}
+
+.capacity-page-header p {
+  margin: 0;
+  color: #475569;
+}
+
+.capacity-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.capacity-filter-bar label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.capacity-filter-bar input,
+.capacity-filter-bar select {
+  border: 1px solid #cbd5f5;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.95rem;
+}
+
+.capacity-grid-wrapper {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: auto;
+}
+
+.capacity-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 720px;
+}
+
+.capacity-table th,
+.capacity-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  background: #fff;
+}
+
+.capacity-table thead th {
+  background: #f1f5f9;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.capacity-person-cell {
+  font-weight: 600;
+  min-width: 180px;
+}
+
+.capacity-day-cell {
+  min-width: 120px;
+}
+
+.capacity-load-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border-radius: 8px;
+  padding: 0.35rem 0.5rem;
+  color: #0f172a;
+  font-size: 0.85rem;
+}
+
+.capacity-load-low {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+}
+
+.capacity-load-medium {
+  background: #fef9c3;
+  border: 1px solid #fde047;
+}
+
+.capacity-load-high {
+  background: #fee2e2;
+  border: 1px solid #f87171;
+}
+
+.capacity-machine-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.capacity-machine-table th,
+.capacity-machine-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.scenario-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.scenario-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.scenario-form select,
+.scenario-form input {
+  border: 1px solid #cbd5f5;
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.scenario-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.scenario-summary {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.scenario-summary h4 {
+  margin: 0;
+  color: #0f172a;
+}

@@ -17,10 +17,12 @@ const MainNavigation: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const isAdmin = user?.role?.toLowerCase() === 'admin';
+  const role = user?.role?.toLowerCase();
+  const isAdmin = role === 'admin';
+  const isToolUser = role === 'tooluser';
 
-  const navItems: NavItem[] = useMemo(
-    () => [
+  const navItems: NavItem[] = useMemo(() => {
+    const base: NavItem[] = [
       {
         id: 'projects',
         title: 'Projeler',
@@ -57,6 +59,34 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/instruction-designer'),
       },
       {
+        id: 'capacity',
+        title: 'Capacity & Planning',
+        description: 'Ekip ve makine yuklerini haftalik bazda izleyin.',
+        accent: 'blue',
+        action: () => navigate('/capacity/people'),
+      },
+      {
+        id: 'site-logs',
+        title: 'Site Logs',
+        description: 'Saha gunlukleri ve operasyonel notlar.',
+        accent: 'green',
+        action: () => navigate('/site/logs'),
+      },
+      {
+        id: 'issues',
+        title: 'Issue Tracker',
+        description: 'Riskler, acik maddeler ve takip aksiyonlari.',
+        accent: 'orange',
+        action: () => navigate('/issues'),
+      },
+      {
+        id: 'overview',
+        title: 'Management Overview',
+        description: 'Proje KPI ve kaynak ozetleri tek ekranda.',
+        accent: 'purple',
+        action: () => navigate('/reports/overview'),
+      },
+      {
         id: 'admin',
         title: 'Admin Panel',
         description: 'Kullanici rollerini ve hesaplari yonetin.',
@@ -65,9 +95,14 @@ const MainNavigation: React.FC = () => {
         comingSoon: !isAdmin,
         badgeText: !isAdmin ? 'Yetki gerekli' : undefined,
       },
-    ],
-    [isAdmin, navigate],
-  );
+    ];
+
+    if (isToolUser) {
+      return base.filter((item) => item.id === 'equipment');
+    }
+
+    return base;
+  }, [isAdmin, isToolUser, navigate]);
 
   return (
     <div className="main-nav-container">

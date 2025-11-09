@@ -79,7 +79,6 @@ const PersonnelListView: React.FC = () => {
   }, [personnelIdsForStatus, personnelList, todayKey]);
   const {
     data: todaysStatuses,
-    isLoading: isDailyStatusesLoading,
     error: dailyStatusesError,
     reload: reloadDailyStatuses,
   } = useDailyStatuses(dailyStatusQuery);

@@ -13,7 +13,7 @@ namespace MontajUI.Backend.Controllers
 {
     [ApiController]
     [Route("api/personnel/statuses")]
-    [Authorize]
+    [Authorize(Roles = "Admin,User")]
     public class DailyStatusesController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -69,9 +69,10 @@ namespace MontajUI.Backend.Controllers
                     .ToHashSet();
             }
 
+            HashSet<PersonnelStatusType>? statusTypeFilter = null;
             if (query.StatusTypes != null && query.StatusTypes.Count > 0)
             {
-                statusQuery = statusQuery.Where(s => query.StatusTypes.Contains(s.StatusType));
+                statusTypeFilter = query.StatusTypes.ToHashSet();
             }
 
             if (!string.IsNullOrWhiteSpace(query.Search))
@@ -110,6 +111,13 @@ namespace MontajUI.Backend.Controllers
             {
                 results = results
                     .Where(result => personnelFilter.Contains(result.PersonnelId))
+                    .ToList();
+            }
+
+            if (statusTypeFilter != null && statusTypeFilter.Count > 0)
+            {
+                results = results
+                    .Where(result => statusTypeFilter.Contains(result.StatusType))
                     .ToList();
             }
 

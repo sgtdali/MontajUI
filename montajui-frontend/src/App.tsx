@@ -17,6 +17,12 @@ import PersonnelCalendarView from './components/personnel/PersonnelCalendarView'
 import PersonnelListView from './components/personnel/PersonnelListView';
 import PersonnelProfileView from './components/personnel/PersonnelProfileView';
 import PersonnelReportsView from './components/personnel/PersonnelReportsView';
+import CapacityPeoplePage from './components/CapacityPeoplePage';
+import CapacityMachinesPage from './components/CapacityMachinesPage';
+import CapacityScenarioPage from './components/CapacityScenarioPage';
+import SiteLogsPage from './components/SiteLogsPage';
+import IssuesPage from './components/IssuesPage';
+import OverviewDashboardPage from './components/OverviewDashboardPage';
 
 import './components/Login.css';
 import './components/ProjectList.css';
@@ -29,6 +35,10 @@ import './components/EquipmentList.css';
 import './components/InstructionPanel.css';
 import './components/InstructionDesignerDemo.css';
 import './components/personnel/PersonnelModule.css';
+import './components/CapacityPages.css';
+import './components/SiteLogsPage.css';
+import './components/IssuesPage.css';
+import './components/OverviewDashboardPage.css';
 
 function App() {
   return (
@@ -43,6 +53,12 @@ function App() {
           <Route path="/instruction-designer" element={<InstructionDesignerDemo />} />
           <Route path="/editor/:projectId" element={<NodeEditor />} />
           <Route path="/dashboard/:projectId" element={<Dashboard />} />
+          <Route path="/capacity/people" element={<CapacityPeoplePage />} />
+          <Route path="/capacity/machines" element={<CapacityMachinesPage />} />
+          <Route path="/capacity/scenario" element={<CapacityScenarioPage />} />
+          <Route path="/site/logs" element={<SiteLogsPage />} />
+          <Route path="/issues" element={<IssuesPage />} />
+          <Route path="/reports/overview" element={<OverviewDashboardPage />} />
           <Route path="/personnel" element={<PersonnelModule />}>
             <Route index element={<Navigate to="list" replace />} />
             <Route path="list" element={<PersonnelListView />} />

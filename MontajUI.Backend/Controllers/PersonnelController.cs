@@ -11,10 +11,10 @@ using MontajUI.Backend.Models;
 
 namespace MontajUI.Backend.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    [Authorize]
-    public class PersonnelController : ControllerBase
+[ApiController]
+[Route("api/[controller]")]
+[Authorize(Roles = "Admin,User")]
+public class PersonnelController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
 

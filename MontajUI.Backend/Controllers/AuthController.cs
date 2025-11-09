@@ -194,7 +194,8 @@ namespace MontajUI.Backend.Controllers
         private static readonly HashSet<string> AllowedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Admin",
-            "User"
+            "User",
+            "ToolUser"
         };
 
         // PUT: api/auth/users/{id}/role
