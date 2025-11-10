@@ -59,20 +59,6 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/instruction-designer'),
       },
       {
-        id: 'capacity',
-        title: 'Capacity & Planning',
-        description: 'Ekip ve makine yuklerini haftalik bazda izleyin.',
-        accent: 'blue',
-        action: () => navigate('/capacity/people'),
-      },
-      {
-        id: 'planning',
-        title: 'Project Planning',
-        description: 'WBS, bagimlilik ve basit Gantt ile takvim olusturun.',
-        accent: 'teal',
-        action: () => navigate('/planning'),
-      },
-      {
         id: 'site-logs',
         title: 'Site Logs',
         description: 'Saha gunlukleri ve operasyonel notlar.',

@@ -17,6 +17,7 @@ import PersonnelCalendarView from './components/personnel/PersonnelCalendarView'
 import PersonnelListView from './components/personnel/PersonnelListView';
 import PersonnelProfileView from './components/personnel/PersonnelProfileView';
 import PersonnelReportsView from './components/personnel/PersonnelReportsView';
+import PersonnelCapacityView from './components/personnel/PersonnelCapacityView';
 import CapacityPeoplePage from './components/CapacityPeoplePage';
 import CapacityMachinesPage from './components/CapacityMachinesPage';
 import CapacityScenarioPage from './components/CapacityScenarioPage';
@@ -66,6 +67,7 @@ function App() {
             <Route index element={<Navigate to="list" replace />} />
             <Route path="list" element={<PersonnelListView />} />
             <Route path="calendar" element={<PersonnelCalendarView />} />
+            <Route path="capacity" element={<PersonnelCapacityView />} />
             <Route path="profile/:personnelId" element={<PersonnelProfileView />} />
             <Route path="reports" element={<PersonnelReportsView />} />
           </Route>

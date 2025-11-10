@@ -36,6 +36,9 @@ const PersonnelLayout: React.FC<PersonnelLayoutProps> = ({ children }) => {
         <NavLink to="/personnel/calendar" className={({ isActive }) => (isActive ? 'active' : '')}>
           Takvim
         </NavLink>
+        <NavLink to="/personnel/capacity" className={({ isActive }) => (isActive ? 'active' : '')}>
+          Kapasite
+        </NavLink>
         <NavLink to="/personnel/reports" className={({ isActive }) => (isActive ? 'active' : '')}>
           Raporlar
         </NavLink>
