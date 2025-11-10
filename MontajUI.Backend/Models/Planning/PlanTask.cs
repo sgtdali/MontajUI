@@ -44,6 +44,8 @@ namespace MontajUI.Backend.Models.Planning
 
         public int SortOrder { get; set; }
 
+        public bool IsCritical { get; set; }
+
         public ICollection<PlanTaskAssignment> Assignments { get; set; } = new List<PlanTaskAssignment>();
 
         public ICollection<PlanTaskLink> PredecessorLinks { get; set; } = new List<PlanTaskLink>();

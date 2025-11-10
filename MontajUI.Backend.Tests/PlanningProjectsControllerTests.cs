@@ -70,7 +70,8 @@ namespace MontajUI.Backend.Tests
                         DurationDays = 1,
                         SortOrder = 1,
                         PlannedStart = project.StartDate,
-                        PlannedFinish = project.StartDate
+                        PlannedFinish = project.StartDate,
+                        IsCritical = true
                     }
                 }
             };
@@ -86,6 +87,7 @@ namespace MontajUI.Backend.Tests
             var dto = Assert.Single(payload);
             Assert.Equal("Scheduled", dto.Name);
             Assert.Equal(project.StartDate, dto.PlannedStart);
+            Assert.True(dto.IsCritical);
         }
 
         private static ApplicationDbContext CreateContext(string databaseName)

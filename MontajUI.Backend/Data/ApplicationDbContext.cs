@@ -99,6 +99,10 @@ namespace MontajUI.Backend.Data
                 .Property(t => t.SortOrder)
                 .HasDefaultValue(0);
 
+            modelBuilder.Entity<PlanTask>()
+                .Property(t => t.IsCritical)
+                .HasDefaultValue(false);
+
             modelBuilder.Entity<PlanTaskLink>()
                 .HasIndex(l => new { l.ProjectId, l.PredecessorTaskId, l.SuccessorTaskId })
                 .IsUnique();

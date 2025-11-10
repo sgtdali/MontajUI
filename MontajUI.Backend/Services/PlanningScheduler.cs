@@ -86,6 +86,7 @@ namespace MontajUI.Backend.Services
             }
 
             AdjustSummaryTasks(tasks);
+            MarkCriticalPath(tasks, links);
 
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -200,6 +201,157 @@ namespace MontajUI.Backend.Services
                 if (finishCandidates.Count > 0)
                 {
                     summary.PlannedFinish = finishCandidates.Max();
+                }
+            }
+        }
+
+        private static void MarkCriticalPath(IReadOnlyCollection<PlanTask> tasks, IReadOnlyCollection<PlanTaskLink> links)
+        {
+            foreach (var task in tasks)
+            {
+                task.IsCritical = false;
+            }
+
+            if (tasks.Count == 0)
+            {
+                return;
+            }
+
+            var tasksById = tasks.ToDictionary(t => t.Id);
+            var adjacency = tasks.ToDictionary(t => t.Id, _ => new List<int>());
+            var predecessors = tasks.ToDictionary(t => t.Id, _ => new List<int>());
+
+            foreach (var link in links)
+            {
+                if (!adjacency.ContainsKey(link.PredecessorTaskId) || !adjacency.ContainsKey(link.SuccessorTaskId))
+                {
+                    continue;
+                }
+
+                adjacency[link.PredecessorTaskId].Add(link.SuccessorTaskId);
+                predecessors[link.SuccessorTaskId].Add(link.PredecessorTaskId);
+            }
+
+            var indegree = predecessors.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Count);
+            var queue = new Queue<int>(indegree.Where(kvp => kvp.Value == 0).Select(kvp => kvp.Key));
+            if (queue.Count == 0)
+            {
+                foreach (var task in tasks)
+                {
+                    queue.Enqueue(task.Id);
+                }
+            }
+
+            var ordered = new List<int>();
+            var visited = new HashSet<int>();
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                if (!visited.Add(current))
+                {
+                    continue;
+                }
+
+                ordered.Add(current);
+                foreach (var successor in adjacency[current])
+                {
+                    indegree[successor]--;
+                    if (indegree[successor] <= 0)
+                    {
+                        queue.Enqueue(successor);
+                    }
+                }
+            }
+
+            if (ordered.Count != tasks.Count)
+            {
+                ordered = tasks.Select(t => t.Id).ToList();
+            }
+
+            var durations = tasks.ToDictionary(t => t.Id, t => Math.Max(1, t.DurationDays));
+            var earliestStart = tasks.ToDictionary(t => t.Id, _ => 0d);
+            var earliestFinish = tasks.ToDictionary(t => t.Id, _ => 0d);
+
+            foreach (var taskId in ordered)
+            {
+                var duration = durations[taskId];
+                earliestFinish[taskId] = earliestStart[taskId] + duration;
+
+                foreach (var successor in adjacency[taskId])
+                {
+                    if (earliestStart[successor] < earliestFinish[taskId])
+                    {
+                        earliestStart[successor] = earliestFinish[taskId];
+                    }
+                }
+            }
+
+            var longestPathLength = earliestFinish.Values.DefaultIfEmpty(0d).Max();
+            var latestFinish = tasks.ToDictionary(t => t.Id, _ => longestPathLength);
+            var latestStart = tasks.ToDictionary(t => t.Id, t => longestPathLength - durations[t.Id]);
+
+            foreach (var taskId in Enumerable.Reverse(ordered))
+            {
+                var successors = adjacency[taskId];
+                if (successors.Count > 0)
+                {
+                    var minLatestStart = successors.Min(successor => latestStart[successor]);
+                    latestFinish[taskId] = Math.Min(latestFinish[taskId], minLatestStart);
+                }
+
+                latestStart[taskId] = latestFinish[taskId] - durations[taskId];
+            }
+
+            foreach (var task in tasks)
+            {
+                var slack = latestStart[task.Id] - earliestStart[task.Id];
+                task.IsCritical = Math.Abs(slack) < 0.001;
+            }
+
+            PropagateCriticalToSummaries(tasksById);
+        }
+
+        private static void PropagateCriticalToSummaries(IReadOnlyDictionary<int, PlanTask> tasksById)
+        {
+            var childrenLookup = tasksById.Values
+                .Where(t => t.ParentTaskId.HasValue)
+                .GroupBy(t => t.ParentTaskId!.Value)
+                .ToDictionary(g => g.Key, g => g.Select(child => child.Id).ToList());
+
+            var memo = new Dictionary<int, bool>();
+
+            bool HasCriticalDescendant(int taskId)
+            {
+                if (memo.TryGetValue(taskId, out var cached))
+                {
+                    return cached;
+                }
+
+                if (!childrenLookup.TryGetValue(taskId, out var children))
+                {
+                    memo[taskId] = false;
+                    return false;
+                }
+
+                foreach (var childId in children)
+                {
+                    var child = tasksById[childId];
+                    if (child.IsCritical || HasCriticalDescendant(childId))
+                    {
+                        memo[taskId] = true;
+                        return true;
+                    }
+                }
+
+                memo[taskId] = false;
+                return false;
+            }
+
+            foreach (var task in tasksById.Values.Where(t => t.IsSummary))
+            {
+                if (!task.IsCritical && HasCriticalDescendant(task.Id))
+                {
+                    task.IsCritical = true;
                 }
             }
         }

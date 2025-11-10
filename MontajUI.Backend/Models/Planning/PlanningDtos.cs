@@ -26,6 +26,7 @@ namespace MontajUI.Backend.Models.Planning
         public int PercentComplete { get; init; }
         public bool IsSummary { get; init; }
         public int SortOrder { get; init; }
+        public bool IsCritical { get; init; }
         public IReadOnlyCollection<PlanningTaskAssignmentDto> Assignments { get; init; } = Array.Empty<PlanningTaskAssignmentDto>();
     }
 
@@ -151,6 +152,7 @@ namespace MontajUI.Backend.Models.Planning
                 PercentComplete = entity.PercentComplete,
                 IsSummary = entity.IsSummary,
                 SortOrder = entity.SortOrder,
+                IsCritical = entity.IsCritical,
                 Assignments = entity.Assignments?
                     .Select(a => a.ToDto())
                     .OrderBy(a => a.PersonnelName)

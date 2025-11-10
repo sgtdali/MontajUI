@@ -29,6 +29,7 @@ export interface PlanningTask {
   percentComplete: number;
   isSummary: boolean;
   sortOrder: number;
+  isCritical: boolean;
   assignments: PlanningTaskAssignment[];
 }
 
