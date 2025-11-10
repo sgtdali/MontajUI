@@ -8,7 +8,12 @@ import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
 import PersonnelFilterBar from './PersonnelFilterBar';
 import { useDailyStatuses, usePersonnelList } from '../../hooks/usePersonnelData';
 import Modal from '../Modal';
-import { bulkCreatePersonnel, createPersonnel, deletePersonnel } from '../../api/personnel';
+import {
+  bulkCreatePersonnel,
+  createPersonnel,
+  deletePersonnel,
+  updatePersonnel,
+} from '../../api/personnel';
 import type {
   DailyStatusRecord,
   PersonnelCsvRecord,
@@ -24,7 +29,14 @@ type NewPersonFormState = {
   firstName: string;
   lastName: string;
   department: 'Kurulum' | 'Montaj';
-  role: 'Akiskan Operatoru' | 'Elektrik Operatoru' | 'Kurulum Muhendisi' | 'Mekanik Operatoru' | 'Montaj Muhendisi';
+  role:
+  | 'Akiskan Operatoru'
+  | 'Elektrik Operatoru'
+  | 'Kurulum Muhendisi'
+  | 'Kurulum Ekip Lideri'
+  | 'Mekanik Operatoru'
+  | 'Montaj Muhendisi'
+  | 'Montaj Ekip Lideri';
   employmentStatus: PersonnelEmploymentStatus;
 };
 
@@ -100,6 +112,7 @@ const PersonnelListView: React.FC = () => {
     role: 'Akiskan Operatoru',
     employmentStatus: 'Active',
   });
+  const [editingPerson, setEditingPerson] = useState<PersonnelSummary | null>(null);
   const [sortState, setSortState] = useState<SortState>({
     column: null,
     direction: null,
@@ -116,6 +129,7 @@ const PersonnelListView: React.FC = () => {
     () => new Intl.Collator('tr', { sensitivity: 'base' }),
     [],
   );
+  const isEditMode = editingPerson !== null;
   const todaysStatusMap = useMemo(() => {
     const map = new Map<number, DailyStatusRecord>();
     if (!todaysStatuses) {
@@ -220,6 +234,7 @@ const PersonnelListView: React.FC = () => {
 
   const openNewModal = () => {
     setNewPersonError(null);
+    setEditingPerson(null);
     setNewPersonForm({
       firstName: '',
       lastName: '',
@@ -234,6 +249,7 @@ const PersonnelListView: React.FC = () => {
     if (isCreating) {
       return;
     }
+    setEditingPerson(null);
     setNewModalOpen(false);
   };
 
@@ -277,17 +293,53 @@ const PersonnelListView: React.FC = () => {
 
     try {
       setIsCreating(true);
-      const created = await createPersonnel(payload);
-      await reload();
-      setSelectedPersonnel([created.personnelId]);
-      setNewModalOpen(false);
-      setProfilePersonId(created.personnelId);
+      if (editingPerson) {
+        await updatePersonnel(editingPerson.personnelId, payload);
+        await reload();
+        setSelectedPersonnel([editingPerson.personnelId]);
+        setEditingPerson(null);
+        setNewModalOpen(false);
+      } else {
+        const created = await createPersonnel(payload);
+        await reload();
+        setSelectedPersonnel([created.personnelId]);
+        setNewModalOpen(false);
+        setProfilePersonId(created.personnelId);
+      }
     } catch (error: unknown) {
-      console.error('create personnel failed', error);
+      console.error('save personnel failed', error);
       setNewPersonError('Personel kaydedilemedi. Lutfen tekrar deneyin.');
     } finally {
       setIsCreating(false);
     }
+  };
+
+  const startEditPerson = (person: PersonnelSummary) => {
+    setNewPersonError(null);
+    const nameParts = person.fullName.trim().split(/\s+/);
+    let lastName = '';
+    let firstName = person.fullName;
+    if (nameParts.length > 1) {
+      lastName = nameParts.pop() ?? '';
+      firstName = nameParts.join(' ') || firstName;
+    }
+    const nextDepartment: NewPersonFormState['department'] = person.department === 'Montaj' ? 'Montaj' : 'Kurulum';
+    const allowedRoles = nextDepartment === 'Montaj'
+      ? ['Mekanik Operatoru', 'Montaj Muhendisi', 'Montaj Ekip Lideri']
+      : ['Akiskan Operatoru', 'Elektrik Operatoru', 'Kurulum Muhendisi', 'Kurulum Ekip Lideri'];
+    const nextRole = allowedRoles.includes(person.role ?? '')
+      ? (person.role as NewPersonFormState['role'])
+      : allowedRoles[0] as NewPersonFormState['role'];
+
+    setNewPersonForm({
+      firstName,
+      lastName,
+      department: nextDepartment,
+      role: nextRole,
+      employmentStatus: person.employmentStatus ?? 'Active',
+    });
+    setEditingPerson(person);
+    setNewModalOpen(true);
   };
 
   const handleCsvButtonClick = () => {
@@ -831,8 +883,19 @@ const PersonnelListView: React.FC = () => {
                   <td>{person.role ?? '-'}</td>
                   <td>{resolveTodayProject(person)}</td>
                   <td>{resolveTodayLocation(person)}</td>
-                  {user?.role?.toLowerCase() === 'admin' && (
-                    <td className="personnel-actions-cell">
+                {user?.role?.toLowerCase() === 'admin' && (
+                  <td className="personnel-actions-cell">
+                    <div className="personnel-action-buttons">
+                      <button
+                        type="button"
+                        className="personnel-edit-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          startEditPerson(person);
+                        }}
+                      >
+                        Düzenle
+                      </button>
                       <button
                         type="button"
                         className="personnel-delete-button"
@@ -843,8 +906,9 @@ const PersonnelListView: React.FC = () => {
                       >
                         X
                       </button>
-                    </td>
-                  )}
+                    </div>
+                  </td>
+                )}
                 </tr>
               ))}
             </tbody>
@@ -855,7 +919,7 @@ const PersonnelListView: React.FC = () => {
       <Modal
         isOpen={isNewModalOpen}
         onClose={closeNewModal}
-        title="Yeni Personel"
+        title={isEditMode ? 'Personel Düzenle' : 'Yeni Personel'}
       >
         <form className="status-form" onSubmit={handleCreatePerson}>
           <div className="form-row">
@@ -940,7 +1004,7 @@ const PersonnelListView: React.FC = () => {
               className="calendar-primary-button"
               disabled={isCreating}
             >
-              {isCreating ? 'Kaydediliyor...' : 'Kaydet'}
+              {isCreating ? 'Kaydediliyor...' : isEditMode ? 'Güncelle' : 'Kaydet'}
             </button>
           </div>
         </form>

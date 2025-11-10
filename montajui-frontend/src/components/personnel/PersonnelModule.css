@@ -599,8 +599,37 @@
 }
 
 .personnel-actions-cell {
-  width: 60px;
+  width: 120px;
   text-align: center;
+}
+
+.personnel-action-buttons {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.personnel-edit-button {
+  border: none;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+}
+
+.personnel-edit-button:hover {
+  background: #0ea5e9;
+  color: #fff;
+}
+
+.personnel-edit-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
 }
 
 .personnel-delete-button {

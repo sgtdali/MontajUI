@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
 namespace MontajUI.Backend.Models
@@ -21,5 +22,41 @@ namespace MontajUI.Backend.Models
         [Required]
         [MaxLength(200)]
         public string OlcuAciklama { get; set; } = null!;
+
+        [MaxLength(100)]
+        public string? UreticiKodu { get; set; }
+
+        [MaxLength(100)]
+        public string? UreticiKodu2 { get; set; }
+
+        [MaxLength(100)]
+        public string? Tedarikci { get; set; }
+
+        [MaxLength(100)]
+        public string? AnaGrup { get; set; }
+
+        [MaxLength(100)]
+        public string? AraGrup { get; set; }
+
+        [MaxLength(120)]
+        public string? AltGrup { get; set; }
+
+        [MaxLength(60)]
+        public string Durum { get; set; } = "aktif";
+
+        [MaxLength(120)]
+        public string? Lokasyon { get; set; }
+
+        public int Stok { get; set; }
+
+        public DateTime? SonKullanimTarihi { get; set; }
+
+        public DateTime? SayimTarihi { get; set; }
+
+        [Precision(18, 2)]
+        public decimal? Fiyat { get; set; }
+
+        [MaxLength(300)]
+        public string? GorselUrl { get; set; }
     }
 }

@@ -1,10 +1,15 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MontajUI.Backend.Data;
 using MontajUI.Backend.Models;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace MontajUI.Backend.Controllers
@@ -19,6 +24,79 @@ namespace MontajUI.Backend.Controllers
         public EquipmentItemsController(ApplicationDbContext context)
         {
             _context = context;
+        }
+
+        [HttpPost("import-csv")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<IActionResult> ImportFromCsv(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest("CSV dosyası boş olamaz.");
+            }
+
+            var content = await CsvEncodingHelper.ReadCsvContentAsync(file);
+            using var reader = new StringReader(content);
+            var header = reader.ReadLine();
+            if (header == null)
+            {
+                return BadRequest("CSV dosyası veri içermiyor.");
+            }
+
+            var culture = CultureInfo.GetCultureInfo("tr-TR");
+            var existingItems = await _context.EquipmentItems.ToDictionaryAsync(item => item.KalemNo);
+
+            var inserted = 0;
+            var updated = 0;
+            var lineNumber = 1;
+            var errors = new List<string>();
+
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                lineNumber++;
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    continue;
+                }
+
+                var columns = line.Split(';').Select(c => c.Trim()).ToArray();
+                if (columns.Length < 14)
+                {
+                    errors.Add($"Satır {lineNumber}: beklenen minimum 14 kolon, bulundu {columns.Length}.");
+                    continue;
+                }
+
+                try
+                {
+                    var parsed = EquipmentImportHelpers.ParseEquipmentCsvRow(columns, culture);
+                    if (existingItems.TryGetValue(parsed.KalemNo, out var existing))
+                    {
+                        EquipmentImportHelpers.ApplyCsvData(existing, parsed);
+                        updated++;
+                    }
+                    else
+                    {
+                        parsed.Durum = "aktif";
+                        await _context.EquipmentItems.AddAsync(parsed);
+                        existingItems[parsed.KalemNo] = parsed;
+                        inserted++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"Satır {lineNumber}: {ex.Message}");
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                inserted,
+                updated,
+                errors
+            });
         }
 
         // GET: api/equipmentitems
@@ -61,7 +139,20 @@ namespace MontajUI.Backend.Controllers
                 SiraNo = request.SiraNo,
                 KalemNo = request.KalemNo.Trim(),
                 KalemTanim = request.KalemTanim.Trim(),
-                OlcuAciklama = request.OlcuAciklama.Trim()
+                OlcuAciklama = request.OlcuAciklama.Trim(),
+                UreticiKodu = request.UreticiKodu?.Trim(),
+                UreticiKodu2 = request.UreticiKodu2?.Trim(),
+                Tedarikci = request.Tedarikci?.Trim(),
+                AnaGrup = request.AnaGrup?.Trim(),
+                AraGrup = request.AraGrup?.Trim(),
+                AltGrup = request.AltGrup?.Trim(),
+                Durum = request.Durum.Trim(),
+                Lokasyon = request.Lokasyon?.Trim(),
+                Stok = request.Stok,
+                SonKullanimTarihi = request.SonKullanimTarihi,
+                SayimTarihi = request.SayimTarihi,
+                Fiyat = request.Fiyat,
+                GorselUrl = request.GorselUrl?.Trim()
             };
 
             _context.EquipmentItems.Add(newItem);
@@ -90,6 +181,19 @@ namespace MontajUI.Backend.Controllers
             existing.KalemNo = request.KalemNo.Trim();
             existing.KalemTanim = request.KalemTanim.Trim();
             existing.OlcuAciklama = request.OlcuAciklama.Trim();
+            existing.UreticiKodu = request.UreticiKodu?.Trim();
+            existing.UreticiKodu2 = request.UreticiKodu2?.Trim();
+            existing.Tedarikci = request.Tedarikci?.Trim();
+            existing.AnaGrup = request.AnaGrup?.Trim();
+            existing.AraGrup = request.AraGrup?.Trim();
+            existing.AltGrup = request.AltGrup?.Trim();
+            existing.Durum = request.Durum.Trim();
+            existing.Lokasyon = request.Lokasyon?.Trim();
+            existing.Stok = request.Stok;
+            existing.SonKullanimTarihi = request.SonKullanimTarihi;
+            existing.SayimTarihi = request.SayimTarihi;
+            existing.Fiyat = request.Fiyat;
+            existing.GorselUrl = request.GorselUrl?.Trim();
 
             await _context.SaveChangesAsync();
 
@@ -130,5 +234,199 @@ namespace MontajUI.Backend.Controllers
         [System.ComponentModel.DataAnnotations.Required]
         [System.ComponentModel.DataAnnotations.MaxLength(200)]
         public string OlcuAciklama { get; set; } = null!;
+
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? UreticiKodu { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? UreticiKodu2 { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? Tedarikci { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? AnaGrup { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? AraGrup { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(120)]
+        public string? AltGrup { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.MaxLength(60)]
+        public string Durum { get; set; } = "aktif";
+
+        [System.ComponentModel.DataAnnotations.MaxLength(120)]
+        public string? Lokasyon { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
+        public int Stok { get; set; }
+
+        public DateTime? SonKullanimTarihi { get; set; }
+
+        public DateTime? SayimTarihi { get; set; }
+
+        public decimal? Fiyat { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(300)]
+        public string? GorselUrl { get; set; }
+    }
+
+    internal static class EquipmentImportHelpers
+    {
+        internal static EquipmentItem ParseEquipmentCsvRow(string[] columns, CultureInfo culture)
+        {
+            string GetValue(int index) => index >= 0 && index < columns.Length ? columns[index] : string.Empty;
+
+            if (string.IsNullOrWhiteSpace(GetValue(2)))
+            {
+                throw new InvalidOperationException("Kalem No boş bırakılamaz.");
+            }
+
+            if (string.IsNullOrWhiteSpace(GetValue(3)))
+            {
+                throw new InvalidOperationException("Kalem Tanımı boş bırakılamaz.");
+            }
+
+            var item = new EquipmentItem
+            {
+                SiraNo = ParseInt(GetValue(0)),
+                UreticiKodu = NullIfEmpty(GetValue(1)),
+                KalemNo = GetValue(2),
+                KalemTanim = GetValue(3),
+                OlcuAciklama = string.IsNullOrWhiteSpace(GetValue(4)) ? "-" : GetValue(4),
+                UreticiKodu2 = NullIfEmpty(GetValue(5)),
+                Tedarikci = NullIfEmpty(GetValue(6)),
+                Fiyat = ParseDecimal(GetValue(7), culture),
+                AnaGrup = NullIfEmpty(GetValue(8)),
+                AraGrup = NullIfEmpty(GetValue(9)),
+                AltGrup = NullIfEmpty(GetValue(10)),
+                Lokasyon = NullIfEmpty(GetValue(11)),
+                SayimTarihi = ParseDate(GetValue(12), culture),
+                Stok = ParseInt(GetValue(13)),
+            };
+
+            return item;
+        }
+
+        internal static void ApplyCsvData(EquipmentItem target, EquipmentItem source)
+        {
+            target.SiraNo = source.SiraNo;
+            target.UreticiKodu = source.UreticiKodu;
+            target.KalemNo = source.KalemNo;
+            target.KalemTanim = source.KalemTanim;
+            target.OlcuAciklama = source.OlcuAciklama;
+            target.UreticiKodu2 = source.UreticiKodu2;
+            target.Tedarikci = source.Tedarikci;
+            target.AnaGrup = source.AnaGrup;
+            target.AraGrup = source.AraGrup;
+            target.AltGrup = source.AltGrup;
+            target.Lokasyon = source.Lokasyon;
+            target.SayimTarihi = source.SayimTarihi;
+            target.Stok = source.Stok;
+            target.Fiyat = source.Fiyat;
+        }
+
+        private static int ParseInt(string value)
+        {
+            if (int.TryParse(value, out var result))
+            {
+                return result;
+            }
+            return 0;
+        }
+
+        private static decimal? ParseDecimal(string value, CultureInfo culture)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            if (decimal.TryParse(value, NumberStyles.Any, culture, out var result))
+            {
+                return result;
+            }
+
+            if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out result))
+            {
+                return result;
+            }
+
+            return null;
+        }
+
+        private static DateTime? ParseDate(string value, CultureInfo culture)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            var formats = new[]
+            {
+                "d.M.yyyy",
+                "dd.MM.yyyy",
+                "d.MM.yyyy",
+                "dd.M.yyyy",
+                "yyyy-MM-dd"
+            };
+
+            if (DateTime.TryParseExact(value, formats, culture, DateTimeStyles.None, out var date))
+            {
+                return date;
+            }
+
+            if (DateTime.TryParse(value, culture, DateTimeStyles.None, out date))
+            {
+                return date;
+            }
+
+            return null;
+        }
+
+        private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    internal static class CsvEncodingHelper
+    {
+        private static readonly Encoding Utf8Encoding = new UTF8Encoding(false, true);
+
+        internal static async Task<string> ReadCsvContentAsync(IFormFile file)
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            var turkishEncoding = Encoding.GetEncoding("windows-1254");
+
+            await using var memory = new MemoryStream();
+            await file.CopyToAsync(memory);
+
+            string ReadWithEncoding(Encoding encoding)
+            {
+                memory.Position = 0;
+                using var reader = new StreamReader(memory, encoding, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+                return reader.ReadToEnd();
+            }
+
+            string content;
+            try
+            {
+                content = ReadWithEncoding(Utf8Encoding);
+                if (content.Contains('�'))
+                {
+                    content = ReadWithEncoding(turkishEncoding);
+                }
+            }
+            catch (DecoderFallbackException)
+            {
+                content = ReadWithEncoding(turkishEncoding);
+            }
+
+            return content;
+        }
     }
 }
+
+
+
+

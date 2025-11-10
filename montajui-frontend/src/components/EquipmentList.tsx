@@ -7,13 +7,10 @@ import React, {
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../apiConfig';
 import { useAuth } from '../context/AuthContext';
-import Modal from './Modal';
 import './EquipmentList.css';
-
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 type EquipmentStatusFilter = EquipmentStatus | 'all';
 type EquipmentSortOrder = 'alphabetical' | 'stock-desc' | 'stock-asc';
-
 type EquipmentItem = {
   equipmentItemID: number;
   siraNo: number;
@@ -34,9 +31,6 @@ type EquipmentItem = {
   fiyat?: number | null;
   gorselUrl?: string | null;
 };
-
-type MovementTab = 'dashboard' | 'inventory';
-
 type EquipmentFormState = {
   siraNo: string;
   kalemNo: string;
@@ -56,7 +50,6 @@ type EquipmentFormState = {
   fiyat: string;
   gorselUrl: string;
 };
-
 const defaultFormState: EquipmentFormState = {
   siraNo: '',
   kalemNo: '',
@@ -76,20 +69,17 @@ const defaultFormState: EquipmentFormState = {
   fiyat: '',
   gorselUrl: '',
 };
-
 const statusFilterOptions: Array<{ id: EquipmentStatusFilter; label: string }> = [
-  { id: 'all', label: 'TÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼' },
+  { id: 'all', label: 'Tümü' },
   { id: 'aktif', label: 'Aktif' },
-  { id: 'bakimda', label: 'BakÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±mda' },
+  { id: 'bakimda', label: 'Bakımda' },
   { id: 'taslak', label: 'Taslak' },
 ];
-
 const sortOptions: Array<{ value: EquipmentSortOrder; label: string }> = [
   { value: 'alphabetical', label: 'Alfabetik: A-Z' },
   { value: 'stock-desc', label: 'Stok: Coktan Aza' },
   { value: 'stock-asc', label: 'Stok: Azdan Coka' },
 ];
-
 const formatDate = (value?: string | null) => {
   if (!value) {
     return '-';
@@ -104,18 +94,14 @@ const formatDate = (value?: string | null) => {
     year: 'numeric',
   });
 };
-
 const dateInputValue = (value?: string | null) => (value ? value.slice(0, 10) : '');
-
 const formatNumber = (value: number) => new Intl.NumberFormat('tr-TR').format(value);
-
 const formatCurrency = (value?: number | null) => {
   if (value === null || value === undefined) {
     return '-';
   }
   return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(value);
 };
-
 const normalizeStatus = (value?: string | null): EquipmentStatus => {
   const normalized = (value ?? 'aktif').toLowerCase();
   if (normalized === 'bakimda' || normalized === 'taslak') {
@@ -123,15 +109,12 @@ const normalizeStatus = (value?: string | null): EquipmentStatus => {
   }
   return 'aktif';
 };
-
 const EquipmentList: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const role = user?.role?.toLowerCase() ?? '';
   const isToolUser = role === 'tooluser';
   const canEdit = ['admin', 'tooluser'].includes(role);
-  const [activeTab, setActiveTab] = useState<MovementTab>('dashboard');
-
   const [items, setItems] = useState<EquipmentItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isFetching, setIsFetching] = useState(false);
@@ -140,17 +123,14 @@ const EquipmentList: React.FC = () => {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<EquipmentStatusFilter>('all');
   const [groupFilter, setGroupFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState<EquipmentSortOrder>('alphabetical');
   const [isDrawerOpen, setDrawerOpen] = useState(false);
-
   const [formState, setFormState] = useState<EquipmentFormState>(defaultFormState);
   const [editingId, setEditingId] = useState<number | null>(null);
-
   const loadItems = async () => {
     try {
       setIsFetching(true);
@@ -164,20 +144,16 @@ const EquipmentList: React.FC = () => {
       setIsFetching(false);
     }
   };
-
   useEffect(() => {
     void loadItems();
   }, []);
-
   const resetForm = () => {
     setFormState(defaultFormState);
     setEditingId(null);
   };
-
   const handleImportButtonClick = () => {
     fileInputRef.current?.click();
   };
-
   const handleCsvFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !canEdit) {
@@ -192,11 +168,11 @@ const EquipmentList: React.FC = () => {
       await apiClient.post('/api/equipmentitems/import-csv', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      setStatusMessage('CSV import iÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸lemi tamamlandÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±.');
+      setStatusMessage('CSV import işlemi tamamlandı.');
       await loadItems();
     } catch (err) {
       console.error('Equipment CSV import failed', err);
-      setError('CSV dosyasÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± yÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼klenemedi.');
+      setError('CSV dosyası yüklenemedi.');
     } finally {
       setIsImporting(false);
       if (fileInputRef.current) {
@@ -204,17 +180,14 @@ const EquipmentList: React.FC = () => {
       }
     }
   };
-
   const openDrawerForCreate = () => {
     resetForm();
     setDrawerOpen(true);
   };
-
   const closeDrawer = () => {
     setDrawerOpen(false);
     resetForm();
   };
-
   const handleFormChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
@@ -224,18 +197,17 @@ const EquipmentList: React.FC = () => {
       [name]: value,
     }));
   };
-
   const validateForm = () => {
     if (!formState.kalemNo.trim()) {
-      setError('Kalem numarasÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± gerekli.');
+      setError('Kalem numarası gerekli.');
       return false;
     }
     if (!formState.kalemTanim.trim()) {
-      setError('Kalem tanÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± gerekli.');
+      setError('Kalem tanımı gerekli.');
       return false;
     }
     if (!formState.olcuAciklama.trim()) {
-      setError('ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“lÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼ aÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±klamasÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± gerekli.');
+      setError('Ölçü açıklaması gerekli.');
       return false;
     }
     if (!formState.anaGrup.trim()) {
@@ -243,13 +215,12 @@ const EquipmentList: React.FC = () => {
       return false;
     }
     if (!formState.stok.trim()) {
-      setError('Stok miktarÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± gerekli.');
+      setError('Stok miktarı gerekli.');
       return false;
     }
     setError(null);
     return true;
   };
-
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canEdit) {
@@ -258,7 +229,6 @@ const EquipmentList: React.FC = () => {
     if (!validateForm()) {
       return;
     }
-
     const payload = {
       siraNo: Number(formState.siraNo) || 0,
       kalemNo: formState.kalemNo.trim(),
@@ -278,13 +248,12 @@ const EquipmentList: React.FC = () => {
       fiyat: formState.fiyat ? Number(formState.fiyat) : null,
       gorselUrl: formState.gorselUrl.trim() || null,
     };
-
     try {
       setIsSaving(true);
       setStatusMessage(null);
       if (editingId) {
         await apiClient.put(`/api/equipmentitems/${editingId}`, payload);
-        setStatusMessage('Malzeme kaydÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± gÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼ncellendi.');
+        setStatusMessage('Malzeme kaydı güncellendi.');
       } else {
         await apiClient.post('/api/equipmentitems', payload);
         setStatusMessage('Yeni malzeme eklendi.');
@@ -298,7 +267,6 @@ const EquipmentList: React.FC = () => {
       setIsSaving(false);
     }
   };
-
   const handleEdit = (item: EquipmentItem) => {
     if (!canEdit) {
       return;
@@ -325,19 +293,18 @@ const EquipmentList: React.FC = () => {
     });
     setDrawerOpen(true);
   };
-
   const handleDelete = async (id: number) => {
     if (!canEdit) {
       return;
     }
-    const confirmation = window.confirm('Bu malzemeyi silmek istediÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸inizden emin misiniz?');
+    const confirmation = window.confirm('Bu malzemeyi silmek istediğinizden emin misiniz?');
     if (!confirmation) {
       return;
     }
     try {
       setDeletingId(id);
       await apiClient.delete(`/api/equipmentitems/${id}`);
-      setStatusMessage('Malzeme kaydÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± silindi.');
+      setStatusMessage('Malzeme kaydı silindi.');
       await loadItems();
     } catch (err) {
       console.error('Equipment item delete failed', err);
@@ -346,7 +313,6 @@ const EquipmentList: React.FC = () => {
       setDeletingId(null);
     }
   };
-
   const statusCounts = useMemo(() => {
     const counts = {
       aktif: 0,
@@ -362,7 +328,6 @@ const EquipmentList: React.FC = () => {
       ...counts,
     };
   }, [items]);
-
   const groupOptions = useMemo(() => {
     const unique = new Set<string>();
     items.forEach((item) => {
@@ -372,7 +337,6 @@ const EquipmentList: React.FC = () => {
     });
     return ['all', ...Array.from(unique)];
   }, [items]);
-
   const locationOptions = useMemo(() => {
     const unique = new Set<string>();
     items.forEach((item) => {
@@ -382,7 +346,6 @@ const EquipmentList: React.FC = () => {
     });
     return ['all', ...Array.from(unique)];
   }, [items]);
-
   const filteredItems = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
     const base = items.filter((item) => {
@@ -412,7 +375,6 @@ const EquipmentList: React.FC = () => {
         .toLowerCase();
       return haystack.includes(normalizedSearch);
     });
-
     const sorted = [...base];
     switch (sortOrder) {
       case 'stock-desc':
@@ -428,27 +390,17 @@ const EquipmentList: React.FC = () => {
     }
     return sorted;
   }, [items, statusFilter, groupFilter, locationFilter, searchTerm, sortOrder]);
-
-
   return (
     <div className="inventory-app">
       <header className="inventory-topbar">
         <div className="inventory-topbar-left">
           <div className="inventory-logo">REPKON</div>
         </div>
-                        <nav className="inventory-topbar-center" aria-label="Ana sekmeler">
-          <button
-            type="button"
-            className={`inventory-nav-tab${activeTab === 'dashboard' ? ' inventory-nav-tab--active' : ''}`}
-            onClick={() => setActiveTab('dashboard')}
-          >
+        <nav className="inventory-topbar-center" aria-label="Ana sekmeler">
+          <button type="button" className="inventory-nav-tab inventory-nav-tab--active">
             Dashboard
           </button>
-          <button
-            type="button"
-            className={`inventory-nav-tab${activeTab === 'inventory' ? ' inventory-nav-tab--active' : ''}`}
-            onClick={() => setActiveTab('inventory')}
-          >
+          <button type="button" className="inventory-nav-tab">
             Envanter
           </button>
         </nav>
@@ -473,7 +425,6 @@ const EquipmentList: React.FC = () => {
           onChange={handleCsvFileChange}
         />
       )}
-
       {error && (
         <div className="inventory-banner error" role="alert">
           {error}
@@ -484,7 +435,6 @@ const EquipmentList: React.FC = () => {
           {statusMessage}
         </div>
       )}
-
       <main className="inventory-layout">
         <aside className="inventory-sidebar">
           <header className="inventory-sidebar-header">
@@ -494,7 +444,6 @@ const EquipmentList: React.FC = () => {
               toplam malzeme
             </div>
           </header>
-
           <section className="inventory-filter-group">
             <p className="inventory-filter-title">Malzeme Durumu</p>
             <div className="inventory-chip-row">
@@ -513,9 +462,8 @@ const EquipmentList: React.FC = () => {
               ))}
             </div>
           </section>
-
           <section className="inventory-filter-group">
-            <p className="inventory-filter-title">SÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±rala</p>
+            <p className="inventory-filter-title">Sırala</p>
             <select
               className="inventory-pill-select"
               value={sortOrder}
@@ -528,7 +476,6 @@ const EquipmentList: React.FC = () => {
               ))}
             </select>
           </section>
-
           <section className="inventory-filter-group">
             <p className="inventory-filter-title">Kategori</p>
             <select
@@ -538,12 +485,11 @@ const EquipmentList: React.FC = () => {
             >
               {groupOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option === 'all' ? 'TÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼m Kategoriler' : option}
+                  {option === 'all' ? 'Tüm Kategoriler' : option}
                 </option>
               ))}
             </select>
           </section>
-
           <section className="inventory-filter-group">
             <p className="inventory-filter-title">Lokasyon</p>
             <select
@@ -553,12 +499,11 @@ const EquipmentList: React.FC = () => {
             >
               {locationOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option === 'all' ? 'TÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼m Lokasyonlar' : option}
+                  {option === 'all' ? 'Tüm Lokasyonlar' : option}
                 </option>
               ))}
             </select>
           </section>
-
           <button
             type="button"
             className="inventory-btn-outline inventory-btn-outline--full"
@@ -573,7 +518,6 @@ const EquipmentList: React.FC = () => {
             Temizle
           </button>
         </aside>
-
         <section className="inventory-content">
           <div className="inventory-content-header">
             <div className="inventory-search-wrapper">
@@ -590,11 +534,11 @@ const EquipmentList: React.FC = () => {
                 onClick={() => void loadItems()}
                 disabled={isFetching}
               >
-                {isFetching ? 'YÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼kleniyor...' : 'Tara'}
+                {isFetching ? 'Yükleniyor...' : 'Tara'}
               </button>
             </div>
             <div className="inventory-content-header-right">
-              <div className="inventory-view-toggle" aria-label="GÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¶rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼nÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼m seÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§enekleri">
+              <div className="inventory-view-toggle" aria-label="Görünüm seçenekleri">
                 <button type="button" className="inventory-view-btn inventory-view-btn--active">
                   List
                 </button>
@@ -613,7 +557,7 @@ const EquipmentList: React.FC = () => {
                     onClick={handleImportButtonClick}
                     disabled={isImporting}
                   >
-                    {isImporting ? 'YÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼kleniyor...' : 'CSV ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§e Aktar'}
+                    {isImporting ? 'Yükleniyor...' : 'CSV İçe Aktar'}
                   </button>
                   <button type="button" className="inventory-btn-primary" onClick={openDrawerForCreate}>
                     Malzeme Ekle
@@ -622,11 +566,10 @@ const EquipmentList: React.FC = () => {
               )}
             </div>
           </div>
-
           <div className="inventory-material-list">
             {filteredItems.length === 0 ? (
               <div className="inventory-empty-state">
-                <p>Filtrelere uygun malzeme bulunamadÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±.</p>
+                <p>Filtrelere uygun malzeme bulunamadı.</p>
                 <button type="button" onClick={() => void loadItems()}>
                   Listeyi Yenile
                 </button>
@@ -646,14 +589,14 @@ const EquipmentList: React.FC = () => {
                       <div className="material-name">{item.kalemTanim}</div>
                       <div className="material-meta">
                         {(item.anaGrup ?? 'Kategori yok')}
-                        {' - Stok MiktarÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±: '}
+                        {' - Stok Miktarı: '}
                         <span className="material-meta__strong">
                           {formatNumber(item.stok ?? 0)}
                           {' Adet'}
                         </span>
                         {item.fiyat ? (
                           <>
-                            {' ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ Fiyat: '}
+                            {' â€¢ Fiyat: '}
                             <span className="material-meta__strong">{formatCurrency(item.fiyat)}</span>
                           </>
                         ) : null}
@@ -670,7 +613,7 @@ const EquipmentList: React.FC = () => {
                       {item.lokasyon ?? '-'}
                       {item.sayimTarihi && (
                         <span className="material-value-sub">
-                          SayÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±m: {formatDate(item.sayimTarihi)}
+                          Sayım: {formatDate(item.sayimTarihi)}
                         </span>
                       )}
                     </div>
@@ -679,7 +622,7 @@ const EquipmentList: React.FC = () => {
                     {canEdit ? (
                       <div className="material-card__actions">
                         <button type="button" className="inventory-icon-btn" onClick={() => handleEdit(item)}>
-                          DÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼zenle
+                          Düzenle
                         </button>
                         <button
                           type="button"
@@ -702,23 +645,20 @@ const EquipmentList: React.FC = () => {
           </div>
         </section>
       </main>
-
       {isDrawerOpen && <div className="inventory-drawer-backdrop" onClick={closeDrawer} />}
-
       <div className={`inventory-drawer${isDrawerOpen ? ' open' : ''}`}>
         <div className="inventory-drawer-header">
           <div>
-            <p className="inventory-drawer-eyebrow">{editingId ? 'KayÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±t GÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼ncelle' : 'Yeni Malzeme'}</p>
-            <h2>{editingId ? 'Malzeme Bilgilerini DÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼zenle' : 'Malzeme Ekle'}</h2>
+            <p className="inventory-drawer-eyebrow">{editingId ? 'Kayıt Güncelle' : 'Yeni Malzeme'}</p>
+            <h2>{editingId ? 'Malzeme Bilgilerini Düzenle' : 'Malzeme Ekle'}</h2>
           </div>
           <button type="button" className="inventory-icon-btn" onClick={closeDrawer}>
             Kapat
           </button>
         </div>
-
         <form className="inventory-form-grid" onSubmit={handleSubmit}>
           <label htmlFor="siraNo">
-            SÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±ra No
+            Sıra No
             <input
               id="siraNo"
               name="siraNo"
@@ -728,7 +668,6 @@ const EquipmentList: React.FC = () => {
               min={0}
             />
           </label>
-
           <label htmlFor="kalemNo">
             Kalem No*
             <input
@@ -739,9 +678,8 @@ const EquipmentList: React.FC = () => {
               required
             />
           </label>
-
           <label htmlFor="kalemTanim">
-            Kalem TanÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±*
+            Kalem Tanımı*
             <input
               id="kalemTanim"
               name="kalemTanim"
@@ -750,7 +688,6 @@ const EquipmentList: React.FC = () => {
               required
             />
           </label>
-
           <label htmlFor="anaGrup">
             Ana Grup*
             <input
@@ -761,37 +698,30 @@ const EquipmentList: React.FC = () => {
               required
             />
           </label>
-
           <label htmlFor="araGrup">
             Ara Grup
             <input id="araGrup" name="araGrup" value={formState.araGrup} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="altGrup">
             Alt Grup
             <input id="altGrup" name="altGrup" value={formState.altGrup} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="tedarikci">
-            TedarikÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§i
+            Tedarikçi
             <input id="tedarikci" name="tedarikci" value={formState.tedarikci} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="ureticiKodu">
-            ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“retici Kodu
+            Üretici Kodu
             <input id="ureticiKodu" name="ureticiKodu" value={formState.ureticiKodu} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="ureticiKodu2">
-            ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“retici Kodu 2
+            Üretici Kodu 2
             <input id="ureticiKodu2" name="ureticiKodu2" value={formState.ureticiKodu2} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="lokasyon">
             Lokasyon
             <input id="lokasyon" name="lokasyon" value={formState.lokasyon} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="stok">
             Stok*
             <input
@@ -804,7 +734,6 @@ const EquipmentList: React.FC = () => {
               required
             />
           </label>
-
           <label htmlFor="fiyat">
             Fiyat
             <input
@@ -817,16 +746,14 @@ const EquipmentList: React.FC = () => {
               onChange={handleFormChange}
             />
           </label>
-
           <label htmlFor="durum">
             Durum
             <select id="durum" name="durum" value={formState.durum} onChange={handleFormChange}>
               <option value="aktif">Aktif</option>
-              <option value="bakimda">BakÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±mda</option>
+              <option value="bakimda">Bakımda</option>
               <option value="taslak">Taslak</option>
             </select>
           </label>
-
           <label htmlFor="sonKullanimTarihi">
             Son Kullanim Tarihi
             <input
@@ -837,9 +764,8 @@ const EquipmentList: React.FC = () => {
               onChange={handleFormChange}
             />
           </label>
-
           <label htmlFor="sayimTarihi">
-            SayÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±m Tarihi
+            Sayım Tarihi
             <input
               id="sayimTarihi"
               name="sayimTarihi"
@@ -848,14 +774,12 @@ const EquipmentList: React.FC = () => {
               onChange={handleFormChange}
             />
           </label>
-
           <label htmlFor="gorselUrl" className="full-width">
-            GÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¶rsel URL
+            Görsel URL
             <input id="gorselUrl" name="gorselUrl" value={formState.gorselUrl} onChange={handleFormChange} />
           </label>
-
           <label htmlFor="olcuAciklama" className="full-width">
-            ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“lÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼ AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±klamasÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â±*
+            Ölçü Açıklaması*
             <textarea
               id="olcuAciklama"
               name="olcuAciklama"
@@ -867,10 +791,10 @@ const EquipmentList: React.FC = () => {
           </label>
           <div className="inventory-drawer-actions full-width">
             <button type="button" className="inventory-btn-outline" onClick={closeDrawer}>
-              VazgeÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§
+              Vazgeç
             </button>
             <button type="submit" className="inventory-btn-primary" disabled={isSaving}>
-              {isSaving ? 'Kaydediliyor...' : editingId ? 'KaydÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± GÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼ncelle' : 'Malzeme Ekle'}
+              {isSaving ? 'Kaydediliyor...' : editingId ? 'Kaydı Güncelle' : 'Malzeme Ekle'}
             </button>
           </div>
         </form>
@@ -878,8 +802,5 @@ const EquipmentList: React.FC = () => {
     </div>
   );
 };
-
 export default EquipmentList;
-
-
 
