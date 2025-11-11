@@ -7,6 +7,10 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        accent: {
+      DEFAULT: '#e9ebef', // örnek: açık gri
+      foreground: '#0f172a', // örnek: koyu lacivert metin
+        },
         inventory: {
           bg: '#f4f4f6',
           panel: '#ffffff',

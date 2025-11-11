@@ -6,12 +6,14 @@ import React, {
   useState,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '../apiConfig';
-import { useAuth } from '../context/AuthContext';
+import apiClient from '../../apiConfig';
+import { useAuth } from '../../context/AuthContext';
 import './EquipmentList.css';
+// EquipmentList.tsx başına ekle
+import { EquipmentListDashboard } from './EquipmentListDashboard';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
-type EquipmentItem = {
+export type EquipmentItem = {
   equipmentItemID: number;
   siraNo: number;
   kalemNo: string;
@@ -485,90 +487,11 @@ const EquipmentList: React.FC = () => {
   };
 
   const renderDashboard = () => (
-    <section className="inventory-view">
-      <header className="inventory-view-header">
-        <h1>Envanter Dashboard</h1>
-        <p>Genel stok durumunu ozetler.</p>
-      </header>
-      <div className="dashboard-grid">
-        <div className="dashboard-card">
-          <p className="dashboard-card-label">Toplam Malzeme</p>
-          <p className="dashboard-card-value">{formatNumber(dashboardMetrics.totalProducts)}</p>
-          <span className="dashboard-card-sub">Sistemde kayitli benzersiz kalem</span>
-        </div>
-        <div className="dashboard-card">
-          <p className="dashboard-card-label">Toplam Stok</p>
-          <p className="dashboard-card-value">{formatNumber(dashboardMetrics.totalStock)} Adet</p>
-          <span className="dashboard-card-sub">Depolardaki toplam miktar</span>
-        </div>
-        <div className="dashboard-card">
-          <p className="dashboard-card-label">Dusuk Stok</p>
-          <p className="dashboard-card-value">{formatNumber(dashboardMetrics.lowStock)}</p>
-          <span className="dashboard-card-sub">Esik degerin altinda kalanlar</span>
-        </div>
-      </div>
-      <div className="dashboard-panels">
-        <div className="dashboard-panel">
-          <div className="dashboard-panel-header">
-            <h2>Dusuk Stok Listesi</h2>
-            <button
-              type="button"
-              className="inventory-btn-text"
-              onClick={() => handleNavChange('low-stock')}
-            >
-              Listeyi ac
-            </button>
-          </div>
-          {lowStockItems.length === 0 ? (
-            <p className="dashboard-empty">Tum malzemeler guvenli seviyede.</p>
-          ) : (
-            <ul className="dashboard-list">
-              {lowStockItems.slice(0, 5).map((item) => (
-                <li key={item.equipmentItemID}>
-                  <div>
-                    <p>{item.kalemTanim}</p>
-                    <span>SKU: {item.kalemNo}</span>
-                  </div>
-                  <strong>{formatNumber(item.stok ?? 0)} Adet</strong>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="dashboard-panel">
-          <div className="dashboard-panel-header">
-            <h2>Kategori Dagilimi</h2>
-          </div>
-          {categoryOptions.length <= 1 ? (
-            <p className="dashboard-empty">Kategori verisi bulunamadi.</p>
-          ) : (
-            <div className="dashboard-breakdown">
-              {categoryOptions
-                .filter((option) => option !== 'all')
-                .map((category) => {
-                  const count = items.filter((item) => item.anaGrup === category).length;
-                  return (
-                    <div key={category} className="dashboard-breakdown-row">
-                      <div className="dashboard-breakdown-label">
-                        <span>{category}</span>
-                        <span>{formatNumber(count)} kalem</span>
-                      </div>
-                      <div className="dashboard-breakdown-bar">
-                        <div
-                          className="dashboard-breakdown-fill"
-                          style={{
-                            width: `${(count / (items.length || 1)) * 100}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+<EquipmentListDashboard
+    items={items}
+    onViewChange={(view) => handleNavChange(view)}
+  />
+
   );
 
   const renderProductListing = (lowStockOnly: boolean) => (
