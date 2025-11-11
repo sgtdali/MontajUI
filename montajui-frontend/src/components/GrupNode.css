@@ -1,3 +1,6 @@
+@tailwind components;
+
+@layer components {
 /* Grup düğümünün React Flow varsayılanlarını sıfırlama */
 .react-flow__node:has(.grup-node-wrapper) {
   background: transparent !important;
@@ -49,5 +52,8 @@
 .react-flow__node:has(.grup-node-wrapper) .react-flow__node-resizer {
   pointer-events: all;
   z-index: 10; /* Resizer'ın her zaman üstte olmasını garantile */
+}
+
+
 }
 

@@ -1,3 +1,6 @@
+@tailwind components;
+
+@layer components {
 /* === NODE EDITOR HEADER STYLES (EKLENECEK) === */
 
 .node-editor-header {
@@ -224,6 +227,17 @@
   border-radius: 4px;
 }
 
+.react-flow__node.react-flow__node-grup {
+  box-sizing: border-box !important;
+  border: 1px dashed #555 !important;
+  border-radius: 5px !important;
+  background: rgba(0, 120, 212, 0.05) !important;
+  overflow: visible !important;
+  min-width: 200px;
+  min-height: 150px;
+  padding: 0 !important;
+}
+
 /* Sprint 5 Buton Stilleri */
 /* Sidebar'daki genel buton stili */
 .sidebar-button {
@@ -444,5 +458,8 @@
 .react-flow__edge.edge-dim .react-flow__marker-arrowhead path {
   fill: #c3c8cf !important;
   opacity: 0.6;
+}
+
+
 }
 

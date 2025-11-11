@@ -100,98 +100,113 @@ const ProjectList: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="project-list-container">
-        <h1>Projeler Yukleniyor...</h1>
+      <div className="project-page">
+        <div className="project-list-container">
+          <div className="project-loading">Projeler yukleniyor...</div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="project-list-container">
-      <header className="app-header">
-        <h1>Projeler</h1>
-        <div className="header-actions">
-          {user?.role === 'Admin' && (
-            <button
-              type="button"
-              className="admin-button"
-              onClick={() => navigate('/admin')}
-            >
-              Admin Panel
+    <div className="project-page">
+      <div className="project-list-container">
+        <header className="project-header">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.4em] text-inventory-text-muted">REPKON</p>
+            <h1>Projeler</h1>
+            <p className="mt-2 text-sm text-inventory-text-muted">
+              Aktif projeleri yonetin ve yeni calismalar baslatin.
+            </p>
+          </div>
+          <div className="project-header-actions">
+            {user?.role === 'Admin' && (
+              <button type="button" className="project-admin-button" onClick={() => navigate('/admin')}>
+                Admin Panel
+              </button>
+            )}
+            <button type="button" className="project-secondary-button" onClick={() => navigate('/home')}>
+              Ana Navigasyon
             </button>
-          )}
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => navigate('/home')}
-          >
-            Ana Navigasyon
+          </div>
+        </header>
+
+        <div className="project-list-controls">
+          <p className="text-sm text-inventory-text-muted">
+            Toplam proje sayisi: <span className="font-semibold text-inventory-text-main">{projects.length}</span>
+          </p>
+          <button type="button" className="create-project-button" onClick={handleCreateProject}>
+            Yeni Proje Olustur
           </button>
         </div>
-      </header>
 
-      <div className="project-list-controls">
-        <button type="button" className="create-project-button" onClick={handleCreateProject}>
-          Yeni Proje Olustur
-        </button>
-      </div>
+        {error && (
+          <div className="project-error" role="alert">
+            {error}
+          </div>
+        )}
 
-      {error && (
-        <div className="error-message" style={{ color: 'red', margin: '10px 0' }} role="alert">
-          {error}
-        </div>
-      )}
-
-      <table className="project-table">
-        <thead>
-          <tr>
-            <th>Proje Adi</th>
-            <th>Olusturma Tarihi</th>
-            <th>Olusturan Kullanici</th>
-            <th>Son Duzenleme Tarihi</th>
-            <th>Son Duzenleyen</th>
-            <th>Islemler</th>
-          </tr>
-        </thead>
-        <tbody>
-          {projects.length === 0 ? (
-            <tr>
-              <td colSpan={6}>Gosterilecek proje bulunamadi.</td>
-            </tr>
-          ) : (
-            projects.map((project) => (
-              <tr key={project.projeID}>
-                <td>{project.projeAdi}</td>
-                <td>{project.olusturmaTarihi}</td>
-                <td>{project.olusturanKullanici}</td>
-                <td>{project.sonDuzenlemeTarihi}</td>
-                <td>{project.sonDuzenleyenKullanici}</td>
-                <td>
-                  <Link to={`/dashboard/${project.projeID}`}>
-                    <button className="action-button dashboard" type="button">
-                      Dashboard
-                    </button>
-                  </Link>
-                  <Link to={`/editor/${project.projeID}`}>
-                    <button className="action-button" type="button">
-                      Editoru Ac
-                    </button>
-                  </Link>
-                  <button
-                    type="button"
-                    className="action-button delete"
-                    onClick={() => handleDeleteProject(project.projeID)}
-                  >
-                    Sil
-                  </button>
-                </td>
+        <div className="project-table-wrapper">
+          <table className="project-table">
+            <thead>
+              <tr>
+                <th>Proje</th>
+                <th>Olusturma Tarihi</th>
+                <th>Olusturan</th>
+                <th>Son Duzenleme</th>
+                <th>Son Duzenleyen</th>
+                <th>Islemler</th>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {projects.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="project-empty">
+                    Gosterilecek proje bulunamadi.
+                  </td>
+                </tr>
+              ) : (
+                projects.map((project) => (
+                  <tr key={project.projeID}>
+                    <td>
+                      <p className="font-semibold text-inventory-text-main">{project.projeAdi}</p>
+                      <span className="text-xs text-inventory-text-muted">ID: {project.projeID}</span>
+                    </td>
+                    <td>{project.olusturmaTarihi}</td>
+                    <td>{project.olusturanKullanici}</td>
+                    <td>{project.sonDuzenlemeTarihi}</td>
+                    <td>{project.sonDuzenleyenKullanici}</td>
+                    <td>
+                      <div className="project-action-cell">
+                        <Link to={`/dashboard/${project.projeID}`}>
+                          <button className="project-action-button dashboard" type="button">
+                            Dashboard
+                          </button>
+                        </Link>
+                        <Link to={`/editor/${project.projeID}`}>
+                          <button className="project-action-button editor" type="button">
+                            Editoru Ac
+                          </button>
+                        </Link>
+                        <button
+                          type="button"
+                          className="project-action-button delete"
+                          onClick={() => handleDeleteProject(project.projeID)}
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 };
 
 export default ProjectList;
+

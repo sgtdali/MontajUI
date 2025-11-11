@@ -1,13 +1,11 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
-
-// Chart.js ve React wrapper'ını import ediyoruz
+import { Link, useParams } from 'react-router-dom';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Doughnut } from 'react-chartjs-2';
+import './Dashboard.css';
 
-// Chart.js'in ihtiyaç duyduğu bileşenleri "kayıt" ediyoruz
 ChartJS.register(ArcElement, Tooltip, Legend);
-// TODO: Sprint 4 - Bu veriler API'den (/api/dashboard/summary/{projectId}) çekilecek.
+
 const dummyDashboardData = {
   summary: {
     totalTasks: 58,
@@ -16,9 +14,10 @@ const dummyDashboardData = {
     estimatedEndDate: '2026-04-01',
   },
 };
+
 function Dashboard() {
   const { projectId } = useParams();
-  // Pasta grafik (Doughnut chart) için veri
+
   const chartData = {
     labels: ['Tamamlanan Görevler', 'Kalan Görevler'],
     datasets: [
@@ -26,33 +25,30 @@ function Dashboard() {
         label: 'Görev Durumu',
         data: [
           dummyDashboardData.summary.completedTasks,
-          dummyDashboardData.summary.totalTasks - dummyDashboardData.summary.completedTasks
+          dummyDashboardData.summary.totalTasks - dummyDashboardData.summary.completedTasks,
         ],
-        backgroundColor: [
-          'rgba(40, 167, 69, 0.7)', // Yeşil (Tamamlanan)
-          'rgba(220, 53, 69, 0.7)', // Kırmızı (Kalan)
-        ],
-        borderColor: [
-          'rgba(40, 167, 69, 1)',
-          'rgba(220, 53, 69, 1)',
-        ],
-        borderWidth: 1,
+        backgroundColor: ['rgba(34,197,94,0.8)', 'rgba(248,113,113,0.8)'],
+        borderColor: ['rgba(22,163,74,1)', 'rgba(239,68,68,1)'],
+        borderWidth: 2,
       },
     ],
   };
+
   return (
     <div className="dashboard-layout">
-      <header className="app-header">
-        <h1>Proje Dashboard (Proje: {projectId})</h1>
+      <header className="dashboard-header">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.4em] text-inventory-text-muted">Proje #{projectId}</p>
+          <h1>Proje Dashboard</h1>
+        </div>
         <Link to="/projects">
-          <button className="logout-button" style={{backgroundColor: '#6c757d'}}>
+          <button type="button">
             Proje Listesine Dön
           </button>
         </Link>
       </header>
 
       <div className="dashboard-container">
-        {/* 1. Bilgi Kutuları (Sprint 4 Arayüz Tasarımı) */}
         <div className="info-box-container">
           <div className="info-box">
             <h4>Toplam Görev</h4>
@@ -68,7 +64,6 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* 2. Pasta Grafik (Sprint 4 Arayüz Tasarımı) */}
         <div className="chart-container">
           <h3>Genel Tamamlanma Oranı</h3>
           <div className="chart-wrapper">
@@ -81,4 +76,3 @@ function Dashboard() {
 }
 
 export default Dashboard;
-

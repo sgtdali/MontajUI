@@ -52,13 +52,6 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/instructions'),
       },
       {
-        id: 'designer',
-        title: 'Talimat Tasarim Demo',
-        description: 'HTML tabanli sablon mantigini deneyimleyin.',
-        accent: 'teal',
-        action: () => navigate('/instruction-designer'),
-      },
-      {
         id: 'site-logs',
         title: 'Site Logs',
         description: 'Saha gunlukleri ve operasyonel notlar.',

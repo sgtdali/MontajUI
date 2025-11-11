@@ -11,7 +11,6 @@ import {
   type IssueRequest,
   type IssueStatus,
 } from '../api/operations';
-import './IssuesPage.css';
 
 const issueCategories = ['Technical', 'Supply', 'Customer', 'Internal'];
 const issueStatuses: IssueStatus[] = ['Open', 'InProgress', 'Closed'];
@@ -108,213 +107,259 @@ const IssuesPage: React.FC = () => {
     return 'Open';
   };
 
-  const getStatusClass = (status: IssueStatus) => {
-    if (status === 'InProgress') {
-      return 'status-in-progress';
-    }
-    return `status-${status.toLowerCase()}`;
+  const containerClasses = 'min-h-screen bg-inventory-bg px-4 py-10 sm:px-6 lg:px-10';
+  const panelClasses =
+    'rounded-2xl border border-inventory-border-subtle bg-white/90 p-6 shadow-sm backdrop-blur';
+  const labelClasses = 'flex flex-col gap-2 text-xs font-semibold uppercase tracking-wide text-inventory-text-muted';
+  const inputClasses =
+    'w-full rounded-lg border border-inventory-border-subtle bg-white px-3 py-3 text-sm text-inventory-text-main outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/50';
+  const primaryButtonClasses =
+    'inline-flex items-center justify-center rounded-lg bg-inventory-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
+  const secondaryButtonClasses =
+    'inline-flex items-center justify-center rounded-lg border border-inventory-border-strong px-4 py-2.5 text-sm font-semibold text-inventory-text-main shadow-sm transition hover:bg-inventory-bg/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inventory-border-strong';
+  const statusChipClasses: Record<IssueStatus, string> = {
+    Open: 'bg-red-100 text-red-700',
+    InProgress: 'bg-amber-100 text-amber-800',
+    Closed: 'bg-green-100 text-green-700',
   };
 
   return (
-    <div className="issues-page-container">
-      <header className="page-header">
-        <h1>Issue Tracker</h1>
-        <p>Open issues, risks and follow-up items across projects.</p>
-        <div className="header-actions">
-          <button type="button" className="calendar-primary-button" onClick={openModal}>
-            Yeni Issue
-          </button>
-        </div>
-      </header>
-
-      <div className="filter-bar issues-filter-bar">
-        <label htmlFor="issue-project">
-          Proje
-          <select
-            id="issue-project"
-            value={projectFilter}
-            onChange={(event) => setProjectFilter(event.target.value)}
-          >
-            {projectOptions.map((project) => (
-              <option key={project} value={project}>
-                {project}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor="issue-status">
-          Durum
-          <select
-            id="issue-status"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value as IssueStatus | 'All')}
-          >
-            <option value="All">Tum Durumlar</option>
-            {issueStatuses.map((status) => (
-              <option key={status} value={status}>
-                {renderStatusLabel(status)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor="issue-responsible">
-          Sorumlu
-          <input
-            id="issue-responsible"
-            type="text"
-            value={responsibleFilter}
-            onChange={(event) => setResponsibleFilter(event.target.value)}
-            placeholder="Isim ara"
-          />
-        </label>
-      </div>
-
-      {isLoading && <div className="calendar-status-message">Veriler yukleniyor...</div>}
-      {error && <div className="calendar-status-message error">{error}</div>}
-
-      {!isLoading && !error && (
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Proje</th>
-                <th>Kategori</th>
-                <th>Baslik</th>
-                <th>Sorumlu</th>
-                <th>Durum</th>
-                <th>Termin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredIssues.map((issue) => (
-                <tr key={issue.issueId}>
-                  <td>{issue.issueId}</td>
-                  <td>{issue.projectName}</td>
-                  <td>{issue.category}</td>
-                  <td>{issue.title}</td>
-                  <td>{issue.responsible}</td>
-                  <td>
-                    <span className={`status-chip ${getStatusClass(issue.status)}`}>
-                      {renderStatusLabel(issue.status)}
-                    </span>
-                  </td>
-                  <td>{issue.dueDate}</td>
-                </tr>
-              ))}
-              {filteredIssues.length === 0 && (
-                <tr>
-                  <td colSpan={7}>Gosterilecek issue bulunamadi.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <Modal isOpen={isModalOpen} onClose={() => setModalOpen(false)} title="Yeni Issue">
-        <form className="issues-form" onSubmit={handleSaveIssue}>
-          <label htmlFor="new-issue-project">
-            Proje
-            <select
-              id="new-issue-project"
-              name="projectName"
-              value={newIssue.projectName}
-              onChange={handleIssueChange}
-            >
-              {projectOptions.filter((project) => project !== 'Tum Projeler').map((project) => (
-                <option key={project} value={project}>
-                  {project}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="new-issue-category">
-            Kategori
-            <select
-              id="new-issue-category"
-              name="category"
-              value={newIssue.category}
-              onChange={handleIssueChange}
-            >
-              {issueCategories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="new-issue-title">
-            Baslik
-            <input
-              id="new-issue-title"
-              type="text"
-              name="title"
-              value={newIssue.title}
-              onChange={handleIssueChange}
-              required
-            />
-          </label>
-          <label htmlFor="new-issue-description">
-            Aciklama
-            <textarea
-              id="new-issue-description"
-              name="description"
-              value={newIssue.description}
-              onChange={handleIssueChange}
-              rows={3}
-              required
-            />
-          </label>
-          <label htmlFor="new-issue-responsible">
-            Sorumlu
-            <input
-              id="new-issue-responsible"
-              type="text"
-              name="responsible"
-              value={newIssue.responsible}
-              onChange={handleIssueChange}
-              required
-            />
-          </label>
-          <label htmlFor="new-issue-status">
-            Durum
-            <select
-              id="new-issue-status"
-              name="status"
-              value={newIssue.status}
-              onChange={handleIssueChange}
-            >
-              {issueStatuses.map((status) => (
-                <option key={status} value={status}>
-                  {renderStatusLabel(status)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="new-issue-dueDate">
-            Termin
-            <input
-              id="new-issue-dueDate"
-              type="date"
-              name="dueDate"
-              value={newIssue.dueDate}
-              onChange={handleIssueChange}
-              required
-            />
-          </label>
-          <div className="form-actions">
-            <button type="button" className="calendar-secondary-button" onClick={() => setModalOpen(false)}>
-              Iptal
-            </button>
-            <button type="submit" className="calendar-primary-button">
-              Kaydet
+    <div className={containerClasses}>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+        <header className={`${panelClasses} space-y-2`}>
+          <h1 className="text-3xl font-semibold text-inventory-text-main">Issue Tracker</h1>
+          <p className="text-sm text-inventory-text-muted">
+            Open issues, risks and follow-up items across projects.
+          </p>
+          <div className="pt-2">
+            <button type="button" className={primaryButtonClasses} onClick={openModal}>
+              Yeni Issue
             </button>
           </div>
-        </form>
-      </Modal>
+        </header>
+
+        <div className={`${panelClasses} space-y-4`}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label htmlFor="issue-project-filter" className={labelClasses}>
+              Proje
+              <select
+                id="issue-project-filter"
+                value={projectFilter}
+                onChange={(event) => setProjectFilter(event.target.value)}
+                className={inputClasses}
+              >
+                {projectOptions.map((project) => (
+                  <option key={project} value={project}>
+                    {project}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label htmlFor="issue-status-filter" className={labelClasses}>
+              Durum
+              <select
+                id="issue-status-filter"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as IssueStatus | 'All')}
+                className={inputClasses}
+              >
+                <option value="All">Tum Durumlar</option>
+                {issueStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {renderStatusLabel(status)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label htmlFor="issue-responsible-filter" className={`${labelClasses} sm:col-span-2 lg:col-span-1`}>
+              Sorumlu
+              <input
+                id="issue-responsible-filter"
+                type="text"
+                value={responsibleFilter}
+                onChange={(event) => setResponsibleFilter(event.target.value)}
+                placeholder="Isim ara"
+                className={inputClasses}
+              />
+            </label>
+          </div>
+        </div>
+
+        {error && (
+          <div
+            className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600"
+            role="alert"
+          >
+            {error}
+          </div>
+        )}
+
+        {isLoading && (
+          <div className={`${panelClasses} text-center text-sm text-inventory-text-muted`}>
+            Issue listesi yukleniyor...
+          </div>
+        )}
+
+        {!isLoading && !error && (
+          <div className="overflow-hidden rounded-2xl border border-inventory-border-subtle bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-inventory-border-subtle text-sm">
+                <thead className="bg-inventory-bg text-xs font-semibold uppercase tracking-wide text-inventory-text-muted">
+                  <tr>
+                    <th className="px-4 py-3 text-left">ID</th>
+                    <th className="px-4 py-3 text-left">Proje</th>
+                    <th className="px-4 py-3 text-left">Kategori</th>
+                    <th className="px-4 py-3 text-left">Baslik</th>
+                    <th className="px-4 py-3 text-left">Sorumlu</th>
+                    <th className="px-4 py-3 text-left">Durum</th>
+                    <th className="px-4 py-3 text-left">Termin</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-inventory-border-subtle bg-white">
+                  {filteredIssues.map((issue) => (
+                    <tr key={issue.issueId}>
+                      <td className="px-4 py-3">{issue.issueId}</td>
+                      <td className="px-4 py-3">{issue.projectName}</td>
+                      <td className="px-4 py-3">{issue.category}</td>
+                      <td className="px-4 py-3">{issue.title}</td>
+                      <td className="px-4 py-3">{issue.responsible}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex min-w-[84px] items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${statusChipClasses[issue.status]}`}
+                        >
+                          {renderStatusLabel(issue.status)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">{issue.dueDate}</td>
+                    </tr>
+                  ))}
+                  {filteredIssues.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-center text-sm text-inventory-text-muted">
+                        Gosterilecek issue bulunamadi.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        <Modal isOpen={isModalOpen} onClose={() => setModalOpen(false)} title="Yeni Issue">
+          <form className="flex flex-col gap-4" onSubmit={handleSaveIssue}>
+            <label htmlFor="new-issue-project" className={labelClasses}>
+              Proje
+              <select
+                id="new-issue-project"
+                name="projectName"
+                value={newIssue.projectName}
+                onChange={handleIssueChange}
+                className={inputClasses}
+              >
+                {projectOptions.filter((project) => project !== 'Tum Projeler').map((project) => (
+                  <option key={project} value={project}>
+                    {project}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="new-issue-category" className={labelClasses}>
+              Kategori
+              <select
+                id="new-issue-category"
+                name="category"
+                value={newIssue.category}
+                onChange={handleIssueChange}
+                className={inputClasses}
+              >
+                {issueCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="new-issue-title" className={labelClasses}>
+              Baslik
+              <input
+                id="new-issue-title"
+                type="text"
+                name="title"
+                value={newIssue.title}
+                onChange={handleIssueChange}
+                required
+                className={inputClasses}
+              />
+            </label>
+            <label htmlFor="new-issue-description" className={labelClasses}>
+              Aciklama
+              <textarea
+                id="new-issue-description"
+                name="description"
+                value={newIssue.description}
+                onChange={handleIssueChange}
+                rows={3}
+                required
+                className={`${inputClasses} min-h-[120px]`}
+              />
+            </label>
+            <label htmlFor="new-issue-responsible" className={labelClasses}>
+              Sorumlu
+              <input
+                id="new-issue-responsible"
+                type="text"
+                name="responsible"
+                value={newIssue.responsible}
+                onChange={handleIssueChange}
+                required
+                className={inputClasses}
+              />
+            </label>
+            <label htmlFor="new-issue-status" className={labelClasses}>
+              Durum
+              <select
+                id="new-issue-status"
+                name="status"
+                value={newIssue.status}
+                onChange={handleIssueChange}
+                className={inputClasses}
+              >
+                {issueStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {renderStatusLabel(status)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="new-issue-dueDate" className={labelClasses}>
+              Termin
+              <input
+                id="new-issue-dueDate"
+                type="date"
+                name="dueDate"
+                value={newIssue.dueDate}
+                onChange={handleIssueChange}
+                required
+                className={inputClasses}
+              />
+            </label>
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" className={secondaryButtonClasses} onClick={() => setModalOpen(false)}>
+                Iptal
+              </button>
+              <button type="submit" className={primaryButtonClasses}>
+                Kaydet
+              </button>
+            </div>
+          </form>
+        </Modal>
+      </div>
     </div>
   );
 };
 
 export default IssuesPage;
+

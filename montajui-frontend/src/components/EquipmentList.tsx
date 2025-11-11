@@ -62,7 +62,6 @@ type TransactionRecord = {
   type: 'entry' | 'exit';
   quantity: number;
   reason: string;
-  userName: string;
   date: string;
   time: string;
 };
@@ -144,7 +143,6 @@ const EquipmentList: React.FC = () => {
     type: 'entry' as 'entry' | 'exit',
     qty: '',
     reason: '',
-    userName: user?.fullName ?? user?.username ?? user?.email ?? 'Sistem',
   });
   const loadItems = async () => {
     try {
@@ -176,7 +174,7 @@ const EquipmentList: React.FC = () => {
   useEffect(() => {
     setMovementForm((prev) => ({
       ...prev,
-      userName: user?.fullName ?? user?.username ?? user?.email ?? prev.userName,
+      
     }));
   }, [user]);
 
@@ -377,7 +375,7 @@ const EquipmentList: React.FC = () => {
       type,
       quantity,
       reason,
-      userName: movementForm.userName || 'Sistem',
+  
       date: now.toLocaleDateString('tr-TR'),
       time: now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
     };
@@ -822,7 +820,7 @@ const EquipmentList: React.FC = () => {
                   id="movement-user"
                   name="userName"
                   className="form-input"
-                  value={movementForm.userName}
+
                   onChange={handleMovementFieldChange}
                 />
               </div>
@@ -893,7 +891,7 @@ const EquipmentList: React.FC = () => {
                   <td>{record.sku}</td>
                   <td>{record.type === 'entry' ? 'Giris' : 'Cikis'}</td>
                   <td>{formatNumber(record.quantity)} Adet</td>
-                  <td>{record.userName}</td>
+
                   <td>{record.reason || '-'}</td>
                 </tr>
               ))

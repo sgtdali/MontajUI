@@ -300,24 +300,24 @@ const AdminPanel: React.FC = () => {
     }
   };
 
+  const buttonBase =
+    'inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+  const primaryButtonClasses = `${buttonBase} bg-inventory-primary text-white hover:bg-neutral-900 focus-visible:outline-neutral-900`;
+  const secondaryButtonClasses = `${buttonBase} bg-neutral-900 text-white hover:bg-black focus-visible:outline-neutral-900`;
+  const subtleButtonClasses = `${buttonBase} bg-neutral-800 text-white hover:bg-neutral-900 focus-visible:outline-neutral-900`;
+  const infoButtonClasses = `${buttonBase} bg-sky-600 text-white hover:bg-sky-700 focus-visible:outline-sky-700`;
+  const dangerButtonClasses = `${buttonBase} bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-700 disabled:bg-red-400`;
+
   return (
-    <div className="admin-panel-container">
-      <div className="admin-panel-card">
-        <div className="admin-panel-header">
-          <h1>Admin Panel</h1>
-          <div className="admin-panel-header-actions">
-            <button
-              type="button"
-              className="admin-panel-back-button"
-              onClick={() => navigate('/home')}
-            >
+    <div className="min-h-screen bg-inventory-bg px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-5xl rounded-2xl bg-white p-6 shadow-inventory ring-1 ring-inventory-border-subtle sm:p-8">
+        <div className="flex flex-col gap-4 border-b border-inventory-border-subtle pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-3xl font-semibold text-inventory-text-main">Admin Panel</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={secondaryButtonClasses} onClick={() => navigate('/home')}>
               Ana Navigasyon
             </button>
-            <button
-              type="button"
-              className="admin-panel-secondary-button"
-              onClick={() => navigate('/projects')}
-            >
+            <button type="button" className={subtleButtonClasses} onClick={() => navigate('/projects')}>
               Projelere Dön
             </button>
           </div>
@@ -325,59 +325,78 @@ const AdminPanel: React.FC = () => {
 
         {statusMessage && (
           <div
-            className={`admin-panel-alert ${statusMessage.type === 'success' ? 'success' : 'error'}`}
+            className={`mt-6 rounded-xl border px-4 py-3 text-sm font-medium ${
+              statusMessage.type === 'success'
+                ? 'border-green-200 bg-green-50 text-green-700'
+                : 'border-red-200 bg-red-50 text-red-600'
+            }`}
             role="alert"
           >
             {statusMessage.text}
           </div>
         )}
 
-        <div className="admin-panel-sections">
-          <section className="admin-panel-section">
-            <h2>Yeni Kullanici Olustur</h2>
-            <form className="admin-panel-form" onSubmit={handleSubmit}>
-              <label htmlFor="username">Kullanici Adi</label>
-              <input
-                id="username"
-                type="text"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="off"
-                required
-              />
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-inventory-border-subtle bg-inventory-panel p-6 shadow-sm">
+            <h2 className="text-xl font-semibold text-inventory-text-main">Yeni Kullanici Olustur</h2>
+            <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
+              <div className="space-y-2">
+                <label htmlFor="username" className="text-sm font-medium text-inventory-text-main">
+                  Kullanici Adi
+                </label>
+                <input
+                  id="username"
+                  type="text"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="off"
+                  required
+                  className="w-full rounded-lg border border-inventory-border-subtle bg-white px-3 py-3 text-sm text-inventory-text-main shadow-sm outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/60"
+                />
+              </div>
 
-              <label htmlFor="password">Sifre</label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
-                required
-              />
+              <div className="space-y-2">
+                <label htmlFor="password" className="text-sm font-medium text-inventory-text-main">
+                  Sifre
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="new-password"
+                  required
+                  className="w-full rounded-lg border border-inventory-border-subtle bg-white px-3 py-3 text-sm text-inventory-text-main shadow-sm outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/60"
+                />
+              </div>
 
-              <label htmlFor="confirmPassword">Sifre (Tekrar)</label>
-              <input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                autoComplete="new-password"
-                required
-              />
+              <div className="space-y-2">
+                <label htmlFor="confirmPassword" className="text-sm font-medium text-inventory-text-main">
+                  Sifre (Tekrar)
+                </label>
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  autoComplete="new-password"
+                  required
+                  className="w-full rounded-lg border border-inventory-border-subtle bg-white px-3 py-3 text-sm text-inventory-text-main shadow-sm outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/60"
+                />
+              </div>
 
-              <button type="submit" disabled={isSubmitting}>
+              <button type="submit" disabled={isSubmitting} className={primaryButtonClasses}>
                 {isSubmitting ? 'Kaydediliyor...' : 'Kullanici Olustur'}
               </button>
             </form>
           </section>
 
-          <section className="admin-panel-section">
-            <div className="admin-panel-section-header">
-              <h2>Kullanici Listesi</h2>
+          <section className="rounded-2xl border border-inventory-border-subtle bg-inventory-panel p-6 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-xl font-semibold text-inventory-text-main">Kullanici Listesi</h2>
               <button
                 type="button"
-                className="admin-panel-refresh-button"
+                className={infoButtonClasses}
                 onClick={() => {
                   setStatusMessage(null);
                   void loadUsers();
@@ -389,27 +408,31 @@ const AdminPanel: React.FC = () => {
             </div>
 
             {usersError && (
-              <div className="admin-panel-alert error" role="alert">
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600" role="alert">
                 {usersError}
               </div>
             )}
 
             {isLoadingUsers ? (
-              <div className="admin-panel-placeholder">Kullanici listesi yukleniyor...</div>
+              <div className="mt-4 rounded-xl border border-dashed border-inventory-border-subtle bg-white/70 px-4 py-5 text-center text-sm text-inventory-text-muted">
+                Kullanici listesi yukleniyor...
+              </div>
             ) : users.length === 0 ? (
-              <div className="admin-panel-placeholder">Kayitli kullanici bulunamadi.</div>
+              <div className="mt-4 rounded-xl border border-dashed border-inventory-border-subtle bg-white/70 px-4 py-5 text-center text-sm text-inventory-text-muted">
+                Kayitli kullanici bulunamadi.
+              </div>
             ) : (
-              <div className="admin-panel-table-wrapper">
-                <table className="admin-panel-table">
-                  <thead>
+              <div className="mt-6 overflow-x-auto rounded-2xl border border-inventory-border-subtle bg-white shadow-sm">
+                <table className="min-w-full divide-y divide-inventory-border-subtle text-sm">
+                  <thead className="bg-inventory-bg text-left text-xs font-semibold uppercase tracking-wide text-inventory-text-muted">
                     <tr>
-                      <th>Kullanici</th>
-                      <th>Rol</th>
-                      <th>Sifre Yenile</th>
-                      <th>Islemler</th>
+                      <th className="px-4 py-3">Kullanici</th>
+                      <th className="px-4 py-3">Rol</th>
+                      <th className="px-4 py-3">Sifre Yenile</th>
+                      <th className="px-4 py-3">Islemler</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-inventory-border-subtle bg-white">
                     {users.map((userItem) => {
                       const roleValue = roleSelections[userItem.userID] ?? userItem.rol;
                       const passwordValue = passwordInputs[userItem.userID] ?? '';
@@ -420,12 +443,16 @@ const AdminPanel: React.FC = () => {
 
                       return (
                         <tr key={userItem.userID}>
-                          <td>
-                            <div className="admin-panel-user-name">{userItem.kullaniciAdi}</div>
-                            {isCurrentUser && <span className="admin-panel-current-tag">Siz</span>}
+                          <td className="px-4 py-4 align-top">
+                            <div className="font-semibold text-inventory-text-main">{userItem.kullaniciAdi}</div>
+                            {isCurrentUser && (
+                              <span className="mt-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                                Siz
+                              </span>
+                            )}
                           </td>
-                          <td>
-                            <div className="admin-panel-role-actions">
+                          <td className="px-4 py-4 align-top">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                               <select
                                 value={roleValue}
                                 onChange={(event) =>
@@ -435,6 +462,7 @@ const AdminPanel: React.FC = () => {
                                   }))
                                 }
                                 disabled={updatingRole}
+                                className="w-full rounded-lg border border-inventory-border-subtle bg-white px-3 py-2 text-sm text-inventory-text-main outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/60"
                               >
                                 <option value="User">User</option>
                                 <option value="Admin">Admin</option>
@@ -444,14 +472,14 @@ const AdminPanel: React.FC = () => {
                                 type="button"
                                 onClick={() => handleRoleUpdate(userItem.userID)}
                                 disabled={updatingRole}
-                                className="admin-panel-secondary-button"
+                                className={subtleButtonClasses}
                               >
                                 {updatingRole ? 'Kaydediliyor...' : 'Guncelle'}
                               </button>
                             </div>
                           </td>
-                          <td>
-                            <div className="admin-panel-password-actions">
+                          <td className="px-4 py-4 align-top">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                               <input
                                 type="password"
                                 value={passwordValue}
@@ -463,22 +491,23 @@ const AdminPanel: React.FC = () => {
                                   }))
                                 }
                                 disabled={updatingPassword}
+                                className="w-full rounded-lg border border-inventory-border-subtle bg-white px-3 py-2 text-sm text-inventory-text-main outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/60"
                               />
                               <button
                                 type="button"
                                 onClick={() => handlePasswordReset(userItem.userID)}
                                 disabled={updatingPassword}
-                                className="admin-panel-secondary-button"
+                                className={subtleButtonClasses}
                               >
                                 {updatingPassword ? 'Kaydediliyor...' : 'Sifreyi Kaydet'}
                               </button>
                             </div>
                           </td>
-                          <td>
+                          <td className="px-4 py-4 align-top">
                             <button
                               type="button"
                               onClick={() => void handleDeleteUser(userItem.userID)}
-                              className="admin-panel-delete-button"
+                              className={dangerButtonClasses}
                               disabled={isCurrentUser || deleting}
                             >
                               {deleting ? 'Siliniyor...' : 'Sil'}

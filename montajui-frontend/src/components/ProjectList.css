@@ -1,138 +1,95 @@
-.project-list-container {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
-}
+@tailwind components;
 
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-  border-bottom: 2px solid #eee;
-  padding-bottom: 1rem;
-}
+@layer components {
+  .project-page {
+    @apply min-h-screen bg-inventory-bg px-4 py-10 sm:px-6 lg:px-10;
+  }
 
-.app-header h1 {
-  color: #333;
-  margin: 0;
-}
+  .project-list-container {
+    @apply mx-auto flex w-full max-w-6xl flex-col gap-6;
+  }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
+  .project-header {
+    @apply flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-inventory ring-1 ring-inventory-border-subtle lg:flex-row lg:items-center lg:justify-between;
+  }
 
-.secondary-button {
-  background-color: #6c757d;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: 600;
-}
+  .project-header h1 {
+    @apply text-3xl font-semibold text-inventory-text-main;
+  }
 
-.secondary-button:hover {
-  background-color: #5a6268;
-}
+  .project-header-actions {
+    @apply flex flex-wrap items-center gap-3;
+  }
 
-.admin-button {
-  background-color: #343a40;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: 600;
-}
+  .project-secondary-button {
+    @apply inline-flex items-center justify-center rounded-xl border border-inventory-border-subtle px-4 py-2 text-sm font-semibold text-inventory-text-main transition hover:bg-inventory-bg;
+  }
 
-.admin-button:hover {
-  background-color: #23272b;
-}
+  .project-admin-button {
+    @apply inline-flex items-center justify-center rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-black;
+  }
 
-.logout-button {
-  background-color: #dc3545;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.logout-button:hover {
-  background-color: #c82333;
-}
+  .project-list-controls {
+    @apply flex flex-col gap-3 rounded-3xl border border-inventory-border-subtle bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between;
+  }
 
-.project-list-controls {
-  margin-bottom: 1.5rem;
-}
+  .create-project-button {
+    @apply inline-flex items-center justify-center rounded-xl bg-green-600 px-5 py-2 text-sm font-semibold text-white shadow transition hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600;
+  }
 
-.create-project-button {
-  background-color: #28a745;
-  color: white;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.create-project-button:hover {
-  background-color: #218838;
-}
+  .project-table-wrapper {
+    @apply overflow-hidden rounded-3xl border border-inventory-border-subtle bg-white shadow-lg;
+  }
 
-.project-table {
-  width: 100%;
-  border-collapse: collapse;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
+  .project-table {
+    @apply min-w-full divide-y divide-inventory-border-subtle text-sm;
+  }
 
-.project-table th,
-.project-table td {
-  border: 1px solid #ddd;
-  padding: 1rem;
-  text-align: left;
-}
+  .project-table th {
+    @apply bg-inventory-bg px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-inventory-text-muted;
+  }
 
-.project-table th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-}
+  .project-table td {
+    @apply px-4 py-3 text-sm text-inventory-text-main;
+  }
 
-.project-table tbody tr:nth-child(even) {
-  background-color: #fdfdfd;
-}
+  .project-table tbody tr:nth-child(even) {
+    @apply bg-inventory-panel/60;
+  }
 
-.project-table tbody tr:hover {
-  background-color: #f1f1f1;
-}
+  .project-table tbody tr:hover {
+    @apply bg-inventory-panel;
+  }
 
-.action-button {
-  background-color: #007bff;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 5px;
-}
-.action-button:hover {
-  background-color: #0056b3;
-}
+  .project-empty {
+    @apply px-6 py-10 text-center text-sm text-inventory-text-muted;
+  }
 
-.action-button.delete {
-  background-color: #dc3545;
-}
-.action-button.delete:hover {
-  background-color: #c82333;
-}
+  .project-action-cell {
+    @apply flex flex-wrap gap-2;
+  }
 
-.action-button.dashboard {
-  background-color: #28a745;
-}
-.action-button.dashboard:hover {
-  background-color: #218838;
+  .project-action-button {
+    @apply inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-semibold text-white transition;
+  }
+
+  .project-action-button.dashboard {
+    @apply bg-green-600 hover:bg-green-700;
+  }
+
+  .project-action-button.editor {
+    @apply bg-sky-600 hover:bg-sky-700;
+  }
+
+  .project-action-button.delete {
+    @apply bg-red-500 hover:bg-red-600;
+  }
+
+  .project-loading {
+    @apply rounded-3xl border border-dashed border-inventory-border-subtle bg-white px-6 py-12 text-center text-sm text-inventory-text-muted;
+  }
+
+  .project-error {
+    @apply rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700;
+  }
 }

@@ -1,60 +1,51 @@
- .dashboard-layout {
-  width: 100%;
-}
+@tailwind components;
 
-.dashboard-container {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
-}
+@layer components {
+  .dashboard-layout {
+    @apply min-h-screen bg-inventory-bg px-4 py-10 sm:px-6 lg:px-10;
+  }
 
-/* Yol haritasındaki "Basit Bilgi Kutuları" */
-.info-box-container {
-  display: flex;
-  gap: 2rem; /* Kutular arası boşluk */
-  margin-bottom: 2.5rem;
-}
+  .dashboard-header {
+    @apply mb-6 flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-inventory ring-1 ring-inventory-border-subtle lg:flex-row lg:items-center lg:justify-between;
+  }
 
-.info-box {
-  flex: 1; /* Eşit genişlikte dağıt */
-  background: #ffffff;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  border-left: 5px solid #007bff;
-}
+  .dashboard-header h1 {
+    @apply text-3xl font-semibold text-inventory-text-main;
+  }
 
-.info-box h4 {
-  margin: 0 0 0.5rem 0;
-  color: #555;
-  font-size: 1rem;
-}
+  .dashboard-header button {
+    @apply inline-flex items-center justify-center rounded-xl border border-inventory-border-subtle px-4 py-2 text-sm font-semibold text-inventory-text-main transition hover:bg-inventory-bg;
+  }
 
-.info-box p {
-  margin: 0;
-  color: #333;
-  font-size: 1.75rem;
-  font-weight: 600;
-}
+  .dashboard-container {
+    @apply mx-auto flex w-full max-w-5xl flex-col gap-6;
+  }
 
-/* Yol haritasındaki "Pasta Grafik" */
-.chart-container {
-  background: #ffffff;
-  padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
+  .info-box-container {
+    @apply grid gap-4 md:grid-cols-3;
+  }
 
-.chart-container h3 {
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 1.5rem;
-}
+  .info-box {
+    @apply rounded-2xl border-l-4 border-sky-500 bg-white px-5 py-4 shadow-sm;
+  }
 
-.chart-wrapper {
-  /* Grafik boyutunu kısıtla */
-  max-width: 400px;
-  margin: 0 auto;
-}
+  .info-box h4 {
+    @apply text-sm font-semibold uppercase tracking-wide text-inventory-text-muted;
+  }
 
+  .info-box p {
+    @apply text-2xl font-semibold text-inventory-text-main;
+  }
+
+  .chart-container {
+    @apply rounded-3xl bg-white px-6 py-5 shadow-sm ring-1 ring-inventory-border-subtle;
+  }
+
+  .chart-container h3 {
+    @apply mb-4 text-center text-lg font-semibold text-inventory-text-main;
+  }
+
+  .chart-wrapper {
+    @apply mx-auto max-w-sm;
+  }
+}
