@@ -317,9 +317,6 @@ const AdminPanel: React.FC = () => {
             <button type="button" className={secondaryButtonClasses} onClick={() => navigate('/home')}>
               Ana Navigasyon
             </button>
-            <button type="button" className={subtleButtonClasses} onClick={() => navigate('/projects')}>
-              Projelere Dön
-            </button>
           </div>
         </div>
 
@@ -336,7 +333,7 @@ const AdminPanel: React.FC = () => {
           </div>
         )}
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-8 grid gap-6 lg:grid-cols-2-[1fr_2fr]">
           <section className="rounded-2xl border border-inventory-border-subtle bg-inventory-panel p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-inventory-text-main">Yeni Kullanici Olustur</h2>
             <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
