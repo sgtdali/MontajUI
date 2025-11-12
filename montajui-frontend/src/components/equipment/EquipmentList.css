@@ -37,10 +37,25 @@
     @apply mt-4 flex flex-col gap-3 border-t border-inventory-border-subtle pt-4;
   }
 
-  .inventory-workspace {
-    @apply flex-1 space-y-6;
+ .inventory-workspace {
+   /* grid’in 2. sütunu: içeride scroll yapabilmemiz için
+      hem esnek kolon hem de min-h-0 gerekir */
+   @apply flex min-h-0 flex-col space-y-6 overflow-hidden;
+   
   }
+/* >>> YENİ: Tablo sarmalayıcısını gerçek scroll konteyner yap */
+.inventory-scroll [data-slot="table-container"] {
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;   /* dikey scroll burada */
+}
 
+.inventory-scroll thead {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 10;
+}
   .inventory-banner {
     @apply rounded-2xl border px-5 py-3 text-sm font-semibold;
   }

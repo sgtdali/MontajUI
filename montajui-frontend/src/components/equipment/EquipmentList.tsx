@@ -16,6 +16,8 @@ import { useCallback } from 'react';
 import EquipmentListTransactionHistory from './EquipmentListTransactionHistory';
 import EquipmentListInventoryNav from './EquipmentListInventoryNav';
 import EquipmentListProductDialog from './EquipmentListProductDialog';
+import InventoryFeedbackDialog from './InventoryFeedbackDialog';
+import InventoryConfirmDialog from "./InventoryConfirmDialog";
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
@@ -144,8 +146,11 @@ const EquipmentList: React.FC = () => {
   const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [currentView, setCurrentView] = useState<View>('dashboard');
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [movementForm, setMovementForm] = useState({
     productId: '',
@@ -180,7 +185,11 @@ const EquipmentList: React.FC = () => {
     }
   }, [items, movementForm.productId]);
 
-
+useEffect(() => {
+  if (statusMessage || error) {
+    setFeedbackOpen(true);
+  }
+}, [statusMessage, error]);
 
   const resetForm = () => {
     setFormState(defaultFormState);
@@ -334,21 +343,8 @@ const EquipmentList: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    const confirmation = window.confirm('Bu malzemeyi silmek istediginizden emin misiniz?');
-    if (!confirmation) {
-      return;
-    }
-    try {
-      setDeletingId(id);
-      await apiClient.delete(`/api/equipmentitems/${id}`);
-      setStatusMessage('Malzeme kaydi silindi.');
-      await loadItems();
-    } catch (err) {
-      console.error('Equipment item delete failed', err);
-      setError('Malzeme silinemedi.');
-    } finally {
-      setDeletingId(null);
-    }
+  setPendingDeleteId(id);
+  setConfirmOpen(true);
   };
 
   const handleMovementFieldChange = (
@@ -596,36 +592,62 @@ const saveStockMovement = useCallback(async ({
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-[16rem_1fr] gap-6 bg-inventory-bg">
+    <div className="grid h-screen overflow-hidden grid-cols-[16rem_1fr] gap-6 bg-inventory-bg">
         <EquipmentListInventoryNav
           currentView={currentView}
           onViewChange={(view) => handleNavChange(view)}
         />
       <div className="inventory-workspace">
-        {error && (
-          <div className="inventory-banner error" role="alert">
-            {error}
+
+          <InventoryFeedbackDialog
+          open={feedbackOpen}
+          onOpenChange={setFeedbackOpen}
+          message={statusMessage || error || ""}
+          variant={statusMessage ? "success" : "error"}
+          onClose={() => {
+            // dialog kapatılınca mesajları temizle
+            if (statusMessage) setStatusMessage("");
+            if (error) setError("");
+          }}
+        />
+       {isFetching && items.length === 0 ? (
+         <div className="inventory-loading">Veriler yukleniyor...</div>
+       ) : (
+         <div className="flex-1 min-h-0 h-full flex flex-col">
+           {renderView()}
           </div>
-        )}
-        {statusMessage && (
-          <div className="inventory-banner success" role="status">
-            {statusMessage}
-          </div>
-        )}
-        {isFetching && items.length === 0 ? (
-          <div className="inventory-loading">Veriler yukleniyor...</div>
-        ) : (
-          renderView()
-        )}
+       )}
       </div>
 
    <EquipmentListProductDialog
-  isOpen={isProductDialogOpen}
-  onClose={() => { setProductDialogOpen(false); setEditingItem(null); }}
-  onSave={handleSaveFromDialog}
-  item={editingItem}
+    isOpen={isProductDialogOpen}
+    onClose={() => { setProductDialogOpen(false); setEditingItem(null); }}
+    onSave={handleSaveFromDialog}
+    item={editingItem}
+    />
+<InventoryConfirmDialog
+  open={confirmOpen}
+  onOpenChange={setConfirmOpen}
+  title="Malzemeyi silmek istediğinize emin misiniz?"
+  message="Bu malzeme kaydı silinecek. Bu işlem geri alınamaz."
+  confirmLabel="Evet, sil"
+  cancelLabel="Vazgeç"
+  onConfirm={async () => {
+    if (!pendingDeleteId) return;
+    try {
+      setDeletingId(pendingDeleteId);
+      await apiClient.delete(`/api/equipmentitems/${pendingDeleteId}`);
+      setStatusMessage('Malzeme kaydı silindi.');
+      await loadItems();
+    } catch (err) {
+      console.error('Equipment item delete failed', err);
+      setError('Malzeme silinemedi.');
+    } finally {
+      setDeletingId(null);
+      setPendingDeleteId(null);
+    }
+  }}
 />
-
       <input
         type="file"
         accept=".csv,text/csv"

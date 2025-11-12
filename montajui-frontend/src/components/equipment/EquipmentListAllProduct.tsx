@@ -63,8 +63,8 @@ export function EquipmentListAllProduct({
   }, [items, searchTerm, categoryFilter, lowStockOnly, lowStockThreshold]);
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
+      <div className="mb-8 row-start-1 row-end-2">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="mb-1 text-slate-900">
@@ -110,9 +110,9 @@ export function EquipmentListAllProduct({
         </div>
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-white">
-        <Table>
-          <TableHeader>
+       <div className="row-start-2 row-end-3 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+           <Table className="w-full">
+             <TableHeader className="sticky top-0 z-10 bg-white">
             <TableRow>
               <TableHead className="w-[25%] min-w-[300px]">Product Name</TableHead>
               <TableHead>SKU</TableHead>
@@ -123,7 +123,6 @@ export function EquipmentListAllProduct({
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
@@ -175,6 +174,7 @@ export function EquipmentListAllProduct({
         </Table>
       </div>
     </div>
+  
   );
 }
 

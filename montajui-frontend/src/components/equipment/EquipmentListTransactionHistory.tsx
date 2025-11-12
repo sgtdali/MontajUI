@@ -88,15 +88,15 @@ const EquipmentListTransactionHistory: FC<Props> = ({ transactions }) => {
   );
 
   return (
-    <div className="p-8">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
       {/* Başlık */}
-      <div className="mb-8">
+      <div className="mb-8 row-start-1 row-end-2">
         <h2 className="mb-1 text-slate-900">İşlem Geçmişi</h2>
         <p className="text-slate-600">Tüm stok giriş ve çıkış kayıtları</p>
       </div>
 
       {/* Özet kartlar */}
-      <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-3 row-start-2 row-end-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle>Toplam Giriş</CardTitle>
@@ -132,7 +132,7 @@ const EquipmentListTransactionHistory: FC<Props> = ({ transactions }) => {
       </div>
 
       {/* Filtreler */}
-      <div className="mb-6">
+      <div className="mb-6 row-start-3 row-end-4">
         <div className="flex gap-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 transform text-slate-400" />
@@ -170,8 +170,8 @@ const EquipmentListTransactionHistory: FC<Props> = ({ transactions }) => {
       </div>
 
       {/* Tablo */}
-      <div className="rounded-lg border border-slate-200 bg-white">
-        <Table>
+      <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table className="w-full">
           <TableHeader>
             <TableRow>
               <TableHead>Tarih & Saat</TableHead>
