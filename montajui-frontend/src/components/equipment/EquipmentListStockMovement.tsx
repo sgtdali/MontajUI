@@ -67,7 +67,7 @@ export default function EquipmentListStockMovement({
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h2 className="mb-1 text-slate-900">Stok Giriş / Çıkış</h2>
+        <h2 className="mb-1 text-slate-900 text-xl font-bold">Stok Giriş / Çıkış</h2>
         <p className="text-slate-600">Malzeme giriş ve çıkış işlemlerini yönetin</p>
       </div>
 
@@ -82,8 +82,12 @@ export default function EquipmentListStockMovement({
               <div className="grid grid-cols-2 gap-4">
                 <Button
                   type="button"
-                  variant={movementType === 'entry' ? 'default' : 'outline'}
-                  className="w-full"
+                    className={`w-full ${
+                      movementType === 'entry'
+                        ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
+                        : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  
                   onClick={() => setMovementType('entry')}
                 >
                   <ArrowDownToLine className="mr-2 size-4" />
@@ -91,8 +95,11 @@ export default function EquipmentListStockMovement({
                 </Button>
                 <Button
                   type="button"
-                  variant={movementType === 'exit' ? 'default' : 'outline'}
-                  className="w-full"
+                  className={`w-full ${
+                      movementType === 'exit'
+                        ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
+                        : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
                   onClick={() => setMovementType('exit')}
                 >
                   <ArrowUpFromLine className="mr-2 size-4" />
@@ -167,9 +174,12 @@ export default function EquipmentListStockMovement({
                 />
               </div>
 
-              <Button type="submit" className="w-full">
-                {movementType === 'entry' ? 'Stok Girişi Yap' : 'Stok Çıkışı Yap'}
-              </Button>
+            <Button
+              type="submit"
+              className="w-full bg-[#030213] text-white hover:bg-[#030213]/90"
+            >
+              {movementType === 'entry' ? 'Stok Girişi Yap' : 'Stok Çıkışı Yap'}
+            </Button>
             </form>
           </CardContent>
         </Card>

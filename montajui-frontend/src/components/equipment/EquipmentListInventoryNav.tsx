@@ -1,5 +1,6 @@
 import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, History } from 'lucide-react';
 import { Button } from '../ui/button';
+import { useAuth } from '../../context/AuthContext';
 
 // EquipmentList.tsx'teki View tipi ile birebir
 type View = 'dashboard' | 'products' | 'low-stock' | 'stock-movement' | 'transactions';
@@ -9,7 +10,9 @@ interface InventoryNavProps {
   onViewChange: (view: View) => void;
 }
 
+
 export default function EquipmentListInventoryNav({ currentView, onViewChange }: InventoryNavProps) {
+  const { logout } = useAuth();
   const navItems: { id: View; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
     { id: 'products',       label: 'Tüm Ürünler',    icon: Package },
@@ -19,7 +22,7 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
   ];
 
   return (
- <aside className="w-64 h-full sticky top-8 bg-white border-r border-slate-200 p-6 font-bold">
+ <aside className="relative w-64 h-full bg-white border-r border-slate-200 p-6 font-bold">
       <div className="mb-8">
         <h1 className="text-slate-900 flex items-center gap-2 text-3xl">
           <Package className="size-10" />
@@ -40,6 +43,15 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
           </Button>
         ))}
       </nav>
+      <div className="absolute bottom-6 left-0 w-full px-6">
+  <Button
+    variant="destructive"
+    className="w-full justify-center bg-[#030213] text-white hover:bg-[#030213]/90"
+    onClick={logout}
+  >
+    Çıkış Yap
+  </Button>
+</div>
     </aside>
   );
 }

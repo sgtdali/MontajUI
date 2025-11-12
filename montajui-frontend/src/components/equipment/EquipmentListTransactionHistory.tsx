@@ -91,7 +91,7 @@ const EquipmentListTransactionHistory: FC<Props> = ({ transactions }) => {
     <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
       {/* Başlık */}
       <div className="mb-8 row-start-1 row-end-2">
-        <h2 className="mb-1 text-slate-900">İşlem Geçmişi</h2>
+        <h2 className="mb-1 text-slate-900 text-xl font-bold">İşlem Geçmişi</h2>
         <p className="text-slate-600">Tüm stok giriş ve çıkış kayıtları</p>
       </div>
 

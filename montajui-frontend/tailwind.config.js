@@ -16,7 +16,7 @@ module.exports = {
         foreground: '#0f172a',
         ring: '#2563eb', 
         primary: {
-          DEFAULT: '#2563eb',          // mavi (isteğe göre değiştir)
+          DEFAULT: '#030213',         
           foreground: '#ffffff',
         },
         secondary: {
