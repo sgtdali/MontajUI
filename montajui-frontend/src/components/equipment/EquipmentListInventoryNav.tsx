@@ -1,0 +1,45 @@
+import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, History } from 'lucide-react';
+import { Button } from '../ui/button';
+
+// EquipmentList.tsx'teki View tipi ile birebir
+type View = 'dashboard' | 'products' | 'low-stock' | 'stock-movement' | 'transactions';
+
+interface InventoryNavProps {
+  currentView: View;
+  onViewChange: (view: View) => void;
+}
+
+export default function EquipmentListInventoryNav({ currentView, onViewChange }: InventoryNavProps) {
+  const navItems: { id: View; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
+    { id: 'products',       label: 'Tüm Ürünler',    icon: Package },
+    { id: 'low-stock',      label: 'Düşük Stok',     icon: AlertCircle },
+    { id: 'stock-movement', label: 'Stok Hareketi',  icon: ArrowRightLeft },
+    { id: 'transactions',   label: 'İşlem Geçmişi',  icon: History },
+  ];
+
+  return (
+ <aside className="w-64 h-full sticky top-8 bg-white border-r border-slate-200 p-6 font-bold">
+      <div className="mb-8">
+        <h1 className="text-slate-900 flex items-center gap-2 text-3xl">
+          <Package className="size-10" />
+          Envanter Yönetimi
+        </h1>
+      </div>
+
+      <nav className="space-y-2">
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <Button
+            key={id}
+            variant={currentView === id ? 'secondary' : 'ghost'}
+            className="w-full justify-start"
+            onClick={() => onViewChange(id)}
+          >
+            <Icon className="size-4 mr-2" />
+            {label}
+          </Button>
+        ))}
+      </nav>
+    </aside>
+  );
+}

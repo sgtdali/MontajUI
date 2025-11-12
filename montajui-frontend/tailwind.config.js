@@ -1,16 +1,55 @@
 /** @type {import('tailwindcss').Config} */
+const containerQueries = require('@tailwindcss/container-queries');
+
 module.exports = {
+  darkMode: ['class'],
   content: [
     './public/index.html',
     './src/**/*.{js,jsx,ts,tsx}',
+      './src/components/ui/**/*.{js,jsx,ts,tsx}',
   ],
   theme: {
     extend: {
+      // 🔹 shadcn/ui ve senin komponentlerin beklediği genel tema anahtarları
       colors: {
-        accent: {
-      DEFAULT: '#e9ebef', // örnek: açık gri
-      foreground: '#0f172a', // örnek: koyu lacivert metin
+        background: '#ffffff',
+        foreground: '#0f172a',
+        ring: '#2563eb', 
+        primary: {
+          DEFAULT: '#2563eb',          // mavi (isteğe göre değiştir)
+          foreground: '#ffffff',
         },
+        secondary: {
+          DEFAULT: '#f1f5f9',
+          foreground: '#0f172a',
+        },
+        destructive: {
+          DEFAULT: '#ef4444',
+          foreground: '#ffffff',
+        },
+        accent: {
+          DEFAULT: '#e9ebef',          // sende zaten vardı
+          foreground: '#0f172a',
+        },
+        popover: {
+          DEFAULT: "#ffffff",           // arka plan rengi (şu an saydam)
+          foreground: "#0f172a",        // metin rengi
+        },
+        input: {
+          DEFAULT: "#f8fafc",
+          background: "#ffffff",
+        },
+        // 🔹 Card ve muted için eksik olan anahtarlar
+        card: {
+          DEFAULT: '#ffffff',
+          foreground: '#0f172a',
+        },
+        muted: {
+          DEFAULT: '#f1f5f9',
+          foreground: '#64748b',
+        },
+
+        // 🔹 senin mevcut "inventory" ad alanın (aynen korunuyor)
         inventory: {
           bg: '#f4f4f6',
           panel: '#ffffff',
@@ -26,14 +65,18 @@ module.exports = {
           },
         },
       },
+
       borderRadius: {
         'inventory-lg': '16px',
         'inventory-md': '12px',
         'inventory-pill': '999px',
+          'xs': '0.125rem' ,
       },
+
       boxShadow: {
         inventory: '0 8px 24px rgba(15, 20, 35, 0.06)',
       },
+
       fontFamily: {
         inventory: [
           'system-ui',
@@ -46,5 +89,8 @@ module.exports = {
       },
     },
   },
-  plugins: [],
-}
+  plugins: [
+    containerQueries, 
+    [require('tailwindcss-animate')]// @container desteği (CardHeader vb. için)
+  ],
+};

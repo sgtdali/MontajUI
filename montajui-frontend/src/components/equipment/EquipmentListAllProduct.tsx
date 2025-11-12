@@ -1,0 +1,181 @@
+// src/components/inventory/EquipmentListAllProduct.tsx
+import { useMemo, useState } from 'react';
+import type { EquipmentItem } from './EquipmentList'; // aynı tip tanımını kullanıyoruz
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Badge } from '../ui/badge';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../ui/table';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '../ui/select';
+import { Plus, Search, Pencil, Trash2 } from 'lucide-react';
+
+interface EquipmentListAllProductProps {
+  items: EquipmentItem[];
+  lowStockOnly: boolean;
+  lowStockThreshold?: number;
+
+  // Entegrasyon: mevcut sayfanızdaki handler'lar
+  onAddNew: () => void;                // Yeni malzeme (drawer aç)
+  onEdit: (item: EquipmentItem) => void;
+  onDelete: (id: number) => void;
+
+  // CSV import (file input'ı tetikleyecek)
+  onImportCsv: () => void;
+  isImporting: boolean;
+}
+
+export function EquipmentListAllProduct({
+  items,
+  lowStockOnly,
+  lowStockThreshold = 25,
+  onAddNew,
+  onEdit,
+  onDelete,
+  onImportCsv,
+  isImporting,
+}: EquipmentListAllProductProps) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  const categories = useMemo(() => {
+    const set = new Set<string>(['all']);
+    items.forEach((i) => i.anaGrup && set.add(i.anaGrup));
+    return Array.from(set);
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return items.filter((it) => {
+      const matchesSearch =
+        !q ||
+        it.kalemTanim.toLowerCase().includes(q) ||
+        it.kalemNo.toLowerCase().includes(q);
+      const matchesCategory =
+        categoryFilter === 'all' || (it.anaGrup ?? '') === categoryFilter;
+      const matchesLowStock =
+        !lowStockOnly || (it.stok ?? 0) <= lowStockThreshold;
+
+      return matchesSearch && matchesCategory && matchesLowStock;
+    });
+  }, [items, searchTerm, categoryFilter, lowStockOnly, lowStockThreshold]);
+
+  return (
+    <div className="p-8">
+      <div className="mb-8">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="mb-1 text-slate-900">
+              {lowStockOnly ? 'Low Stock Items' : 'All Products'}
+            </h2>
+            <p className="text-slate-600">
+              {lowStockOnly ? 'Products that need reordering' : 'Manage your inventory items'}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onImportCsv} disabled={isImporting}>
+              {isImporting ? 'Importing...' : 'Import CSV'}
+            </Button>
+            <Button onClick={onAddNew}>
+              <Plus className="mr-2 size-4" />
+              Add Product
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 transform text-slate-400" />
+            <Input
+              placeholder="Search products..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="Filter by category" />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c === 'all' ? 'All Categories' : c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-white">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[25%] min-w-[300px]">Product Name</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Quantity</TableHead>
+              <TableHead>Supplier</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {filtered.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-slate-600">
+                  No products found
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtered.map((it) => {
+                const qty = it.stok ?? 0;
+                const isLow = qty <= lowStockThreshold;
+                const isCritical = qty < lowStockThreshold / 2;
+
+                return (
+                  <TableRow key={it.equipmentItemID}>
+                    <TableCell className="text-slate-700">{it.kalemTanim}</TableCell>
+                    <TableCell className="text-slate-600">{it.kalemNo}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{it.anaGrup ?? '-'}</Badge>
+                    </TableCell>
+                    <TableCell>{qty}</TableCell>
+                    <TableCell className="text-slate-600">{it.tedarikci ?? '-'}</TableCell>
+                    <TableCell>
+                      {isCritical ? (
+                        <Badge variant="destructive">Critical</Badge>
+                      ) : isLow ? (
+                        <Badge variant="secondary">Low Stock</Badge>
+                      ) : (
+                        <Badge variant="default" className="bg-green-600">
+                          In Stock
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="sm" onClick={() => onEdit(it)}>
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => onDelete(it.equipmentItemID)}>
+                          <Trash2 className="size-4 text-red-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+export default EquipmentListAllProduct;

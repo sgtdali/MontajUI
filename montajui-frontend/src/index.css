@@ -6,6 +6,7 @@
   body {
     
     @apply bg-inventory-bg text-inventory-text-main font-inventory;
+    @apply bg-inventory-bg text-foreground;
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
       'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',

@@ -102,13 +102,6 @@ export const EquipmentListDashboard: React.FC<EquipmentListDashboardProps> = ({
                 Eşik seviyenin altına inen malzemeler
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onViewChange('low-stock')}
-            >
-              Listeyi Aç
-            </Button>
           </CardHeader>
           <CardContent>
             {lowStockItems.length === 0 ? (
@@ -127,7 +120,7 @@ export const EquipmentListDashboard: React.FC<EquipmentListDashboardProps> = ({
                         {item.kalemTanim}
                       </p>
                       <p className="text-xs text-slate-600">
-                        Stok: {((item.stok ?? 0)).toLocaleString('tr-TR')}
+                        SKU: {((item.kalemNo ?? 0)).toLocaleString('tr-TR')}
                       </p>
                     </div>
                     <Badge
