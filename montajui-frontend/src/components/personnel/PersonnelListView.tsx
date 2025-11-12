@@ -24,6 +24,9 @@ import type {
 import { PERSONNEL_STATUS_LABELS } from '../../types/personnel';
 import PersonnelProfileView from './PersonnelProfileView';
 import { useAuth } from '../../context/AuthContext';
+import PersonnelDialog, { type PersonnelForm } from "./PersonnelDialog";
+import { Button } from '../ui/button';
+import { Plus, Search, Pencil, Trash2,Upload,Download } from 'lucide-react';
 
 type NewPersonFormState = {
   firstName: string;
@@ -730,31 +733,26 @@ const PersonnelListView: React.FC = () => {
           >
             Yenile
           </button>
-          <button
-            type="button"
-            className="calendar-primary-button"
-            onClick={exportToCsv}
-            disabled={!personnelList || personnelList.length === 0}
-          >
-            CSV indir
-          </button>
+
+               <Button variant="outline"
+                           onClick={exportToCsv}
+                disabled={!personnelList || personnelList.length === 0}>
+                  <Download className="size-4 mr-2" />
+                  CSV İndir
+                </Button>
           {user?.role?.toLowerCase() === 'admin' && (
             <>
-              <button
-                type="button"
-                className="calendar-secondary-button"
+                <Button variant="outline"
                 onClick={handleCsvButtonClick}
-                disabled={isImporting}
-              >
-                CSV'den Yukle
-              </button>
-              <button
-                type="button"
-                className="calendar-primary-button"
-                onClick={openNewModal}
-              >
-                Yeni Personel
-              </button>
+                disabled={isImporting}>
+                  <Upload className="size-4 mr-2" />
+                  
+                  CSV'den Yükle
+                </Button>
+                  <Button onClick={openNewModal}>
+                  <Plus className="size-4 mr-2" />
+                  Yeni Personel
+                </Button>
             </>
           )}
         </div>
@@ -916,99 +914,68 @@ const PersonnelListView: React.FC = () => {
         </div>
       )}
 
-      <Modal
-        isOpen={isNewModalOpen}
-        onClose={closeNewModal}
-        title={isEditMode ? 'Personel Düzenle' : 'Yeni Personel'}
-      >
-        <form className="status-form" onSubmit={handleCreatePerson}>
-          <div className="form-row">
-            <label htmlFor="firstName">Ad</label>
-            <input
-              id="firstName"
-              type="text"
-              name="firstName"
-              value={newPersonForm.firstName}
-              onChange={handleNewPersonChange}
-              required
-            />
-          </div>
-
-          <div className="form-row">
-            <label htmlFor="lastName">Soyad</label>
-            <input
-              id="lastName"
-              type="text"
-              name="lastName"
-              value={newPersonForm.lastName}
-              onChange={handleNewPersonChange}
-              required
-            />
-          </div>
-
-          <div className="form-row">
-            <label htmlFor="department">Departman</label>
-            <select
-              id="department"
-              name="department"
-              value={newPersonForm.department}
-              onChange={handleNewPersonChange}
-            >
-              <option value="Kurulum">Kurulum</option>
-              <option value="Montaj">Montaj</option>
-            </select>
-          </div>
-
-          <div className="form-row">
-            <label htmlFor="role">Rol</label>
-            <select
-              id="role"
-              name="role"
-              value={newPersonForm.role}
-              onChange={handleNewPersonChange}
-            >
-              {roleOptions.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-row">
-            <label htmlFor="employmentStatus">Calisma Durumu</label>
-            <select
-              id="employmentStatus"
-              name="employmentStatus"
-              value={newPersonForm.employmentStatus ?? 'Active'}
-              onChange={handleNewPersonChange}
-            >
-              <option value="Active">Aktif</option>
-              <option value="Inactive">Pasif</option>
-            </select>
-          </div>
-
-          {newPersonError && <div className="form-error">{newPersonError}</div>}
-
-          <div className="form-actions">
-            <button
-              type="button"
-              className="calendar-secondary-button"
-              onClick={closeNewModal}
-              disabled={isCreating}
-            >
-              Iptal
-            </button>
-            <button
-              type="submit"
-              className="calendar-primary-button"
-              disabled={isCreating}
-            >
-              {isCreating ? 'Kaydediliyor...' : isEditMode ? 'Güncelle' : 'Kaydet'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+  <PersonnelDialog
+   open={isNewModalOpen}
+   onOpenChange={(v) => {
+     if (!v) closeNewModal();
+     else setNewModalOpen(true);
+   }}
+   title={isEditMode ? "Personel Düzenle" : "Yeni Personel"}
+   initial={{
+     firstName: newPersonForm.firstName,
+     lastName: newPersonForm.lastName,
+     department: newPersonForm.department,
+     role: newPersonForm.role,
+     employmentStatus: newPersonForm.employmentStatus ?? "Active",
+   }}
+   roleOptions={roleOptions as any}
+   submitting={isCreating}
+   errorText={newPersonError}
+   onSubmit={(f: PersonnelForm) => {
+     // mevcut handleCreatePerson'daki mantıkla aynı şekilde kaydet
+     const payload = {
+       fullName: `${f.firstName.trim()} ${f.lastName.trim()}`.trim(),
+       department: f.department,
+       role: f.role,
+       teamOrProject: f.role,
+       employmentStatus: f.employmentStatus ?? "Active",
+     };
+     // edit mi create mi? (mevcut değişkenlerini kullanıyoruz)
+     if (isEditMode && editingPerson) {
+       void (async () => {
+         try {
+           setIsCreating(true);
+           await updatePersonnel(editingPerson.personnelId, payload);
+           await reload();
+           setSelectedPersonnel([editingPerson.personnelId]);
+           setEditingPerson(null);
+           setNewModalOpen(false);
+         } catch (e) {
+           console.error("save personnel failed", e);
+           setNewPersonError("Personel kaydedilemedi. Lutfen tekrar deneyin.");
+         } finally {
+           setIsCreating(false);
+         }
+       })();
+     } else {
+       void (async () => {
+         try {
+           setIsCreating(true);
+           const created = await createPersonnel(payload);
+           await reload();
+           setSelectedPersonnel([created.personnelId]);
+           setNewModalOpen(false);
+           setProfilePersonId(created.personnelId);
+         } catch (e) {
+           console.error("save personnel failed", e);
+           setNewPersonError("Personel kaydedilemedi. Lutfen tekrar deneyin.");
+         } finally {
+           setIsCreating(false);
+         }
+       })();
+     }
+  }}
+ />
 
       <Modal
         isOpen={deleteTargetId !== null}
