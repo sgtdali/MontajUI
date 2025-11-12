@@ -17,7 +17,7 @@ export type EquipmentTransaction = {
   productId: number;
   productName: string;
   sku: string;
-  type: 'entry' | 'exit'; // burada entry/exit geliyor
+  type: 'entry' | 'exit' | 'scrap'; // burada entry/exit/hurda geliyor
   quantity: number;
   reason: string;
   date: string; // "dd.mm.yyyy" gibi string
@@ -208,6 +208,7 @@ const EquipmentListTransactionHistory: FC<Props> = ({ transactions }) => {
                         <ArrowUpFromLine className="mr-1 size-3" />
                         Çıkış
                       </Badge>
+                      
                     )}
                   </TableCell>
                   <TableCell>{t.productName}</TableCell>

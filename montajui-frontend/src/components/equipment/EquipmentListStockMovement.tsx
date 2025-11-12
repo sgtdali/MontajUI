@@ -13,10 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import { ArrowDownToLine, ArrowUpFromLine, Package } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Package, Trash2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 
-export type MovementType = 'entry' | 'exit';
+export type MovementType = 'entry' | 'exit' | 'scrap';
 
 interface Props {
   items: EquipmentItem[];
@@ -67,8 +67,8 @@ export default function EquipmentListStockMovement({
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h2 className="mb-1 text-slate-900 text-xl font-bold">Stok Giriş / Çıkış</h2>
-        <p className="text-slate-600">Malzeme giriş ve çıkış işlemlerini yönetin</p>
+        <h2 className="mb-1 text-slate-900 text-xl font-bold">Stok Giriş / Çıkış / Hurda</h2>
+        <p className="text-slate-600">Malzeme giriş, çıkış ve hurda işlemlerini yönetin</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -79,7 +79,7 @@ export default function EquipmentListStockMovement({
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Button
                   type="button"
                     className={`w-full ${
@@ -104,6 +104,18 @@ export default function EquipmentListStockMovement({
                 >
                   <ArrowUpFromLine className="mr-2 size-4" />
                   Çıkış
+                </Button>
+                <Button
+                  type="button"
+                  className={`w-full ${
+                      movementType === 'scrap'
+                        ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
+                        : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  onClick={() => setMovementType('scrap')}
+                >
+                  <Trash2 className="mr-2 size-4" />
+                  Hurda
                 </Button>
               </div>
 
@@ -178,7 +190,11 @@ export default function EquipmentListStockMovement({
               type="submit"
               className="w-full bg-[#030213] text-white hover:bg-[#030213]/90"
             >
-              {movementType === 'entry' ? 'Stok Girişi Yap' : 'Stok Çıkışı Yap'}
+              {movementType === 'entry'
+                ? 'Stok Girişi Yap'
+                : movementType === 'exit'
+                  ? 'Stok Çıkışı Yap'
+                  : 'Hurda Kaydı Oluştur'}
             </Button>
             </form>
           </CardContent>
