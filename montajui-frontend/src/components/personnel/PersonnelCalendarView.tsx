@@ -660,28 +660,11 @@ const PersonnelCalendarView: React.FC = () => {
         showLocationField
         projectOptions={projectOptions}
         locationOptions={locationOptions}
+        onRefresh={() => void reloadStatuses()}
+        canExport={canExport}
+        csvData={csvData}
+        csvFilename={csvFilename}
       />
-
-      <div className="calendar-toolbar">
-        <div className="calendar-toolbar-left">
-          <button
-            type="button"
-            onClick={() => void reloadStatuses()}
-            className="calendar-secondary-button"
-          >
-            Yenile
-          </button>
-          {canExport && (
-            <CSVLink
-              data={csvData}
-              filename={csvFilename}
-              className="calendar-secondary-button"
-            >
-              Excel Ciktisi
-            </CSVLink>
-          )}
-        </div>
-      </div>
 
       <div className="status-legend">
         {PERSONNEL_STATUS_OPTIONS.map((option) => (

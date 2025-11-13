@@ -1,5 +1,7 @@
 import React from 'react';
+import { CSVLink } from 'react-csv';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
+
 type PersonnelFilterBarProps = {
   departments: string[];
   compact?: boolean;
@@ -8,6 +10,10 @@ type PersonnelFilterBarProps = {
   projectOptions?: string[];
   locationOptions?: string[];
   showDateRange?: boolean;
+  onRefresh?: () => void;
+  canExport?: boolean;
+  csvData?: any[];
+  csvFilename?: string;
 };
 
 const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
@@ -18,6 +24,10 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
   projectOptions = [],
   locationOptions = [],
   showDateRange = true,
+  onRefresh,
+  canExport = false,
+  csvData = [],
+  csvFilename = 'export.csv',
 }) => {
   const {
     filters,
@@ -125,6 +135,24 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
         >
           Sifirla
         </button>
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="calendar-secondary-button"
+          >
+            Yenile
+          </button>
+        )}
+        {canExport && (
+          <CSVLink
+            data={csvData}
+            filename={csvFilename}
+            className="calendar-secondary-button"
+          >
+            Excel Ciktisi
+          </CSVLink>
+        )}
       </div>
     </div>
   );
