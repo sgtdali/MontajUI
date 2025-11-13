@@ -1,6 +1,7 @@
 import React from 'react';
 import { CSVLink } from 'react-csv';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
+import { Button } from '../ui/button';
 
 type PersonnelFilterBarProps = {
   departments: string[];
@@ -128,30 +129,29 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
       </div>
 
       <div className="filter-group actions">
-        <button
-          type="button"
-          className="filter-reset-button"
+        <Button
+          className="bg-[#030213] text-white hover:bg-[#030213]/90"
           onClick={() => resetFilters()}
         >
           Sifirla
-        </button>
+        </Button>
         {onRefresh && (
-          <button
-            type="button"
+          <Button
+            className="bg-[#030213] text-white hover:bg-[#030213]/90"
             onClick={onRefresh}
-            className="calendar-secondary-button"
           >
             Yenile
-          </button>
+          </Button>
         )}
         {canExport && (
-          <CSVLink
-            data={csvData}
-            filename={csvFilename}
-            className="calendar-secondary-button"
-          >
-            Excel Ciktisi
-          </CSVLink>
+          <Button className="bg-[#030213] text-white hover:bg-[#030213]/90" asChild>
+            <CSVLink
+              data={csvData}
+              filename={csvFilename}
+            >
+              Excel Ciktisi
+            </CSVLink>
+          </Button>
         )}
       </div>
     </div>
