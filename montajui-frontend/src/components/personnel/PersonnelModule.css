@@ -189,8 +189,8 @@
     @apply inline-flex items-center justify-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition;
   }
 
-  .month-header-cell {
-    @apply text-xs font-semibold uppercase tracking-wide text-inventory-text-muted;
+ .personnel-calendar-table .month-header-cell {
+    @apply text-xs font-semibold uppercase tracking-wide text-inventory-text-muted text-center align-middle;
   }
 
   .personnel-edit-button {
@@ -258,9 +258,12 @@
   }
 
   .sticky-col.person-meta {
-    @apply sticky left-0 bg-white shadow-[8px_0_12px_-6px_rgba(15,20,35,0.1)];
+    @apply sticky left-0 bg-white shadow-[8px_0_12px_-6px_rgba(15,20,35,0.1)]
+          whitespace-nowrap;
   }
-
+  th.sticky-col.person-meta {
+    @apply text-center align-middle;
+  }
   .calendar-grid {
     @apply grid gap-3;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -282,10 +285,31 @@
     @apply flex items-center justify-between rounded-xl border border-inventory-border-subtle bg-inventory-panel/60 px-3 py-2 text-xs font-semibold text-inventory-text-main;
   }
 
+  .personnel-calendar-table td.calendar-cell {
+      @apply text-center align-middle px-4 py-3 shadow-lg transition-all duration-200 ease-in-out;
+    }
+
   .status-legend {
     @apply flex flex-wrap items-center gap-4;
   }
+  .personnel-calendar-table td.calendar-cell.status-Normal{
+    @apply    bg-zinc-300/10 !important;
+    
+  }
+  .personnel-calendar-table td.calendar-cell.status-Normal:hover {
+  @apply bg-zinc-300/70 !important;
+  }
+  .personnel-calendar-table td.calendar-cell.status-Normal.calendar-cell-selected{
+ @apply bg-zinc-300 !important;
+  }
+  .personnel-calendar-table td.calendar-cell:not(.status-Normal):hover {
+  filter: brightness(90%) !important;
+}
+.personnel-calendar-table td.calendar-cell:not(.status-Normal).calendar-cell-selected {
 
+  filter: brightness(70%) !important;
+}
+  
   .legend-item {
     @apply flex items-center gap-2 text-xs text-inventory-text-muted;
   }
