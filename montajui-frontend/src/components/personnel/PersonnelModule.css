@@ -257,6 +257,10 @@
     @apply border-b border-inventory-border-subtle px-4 py-3 text-left align-top;
   }
 
+  .personnel-calendar-table th {
+    @apply whitespace-nowrap;
+  }
+
   .sticky-col.person-meta {
     @apply sticky left-0 bg-white shadow-[8px_0_12px_-6px_rgba(15,20,35,0.1)]
           whitespace-nowrap;
@@ -274,7 +278,7 @@
   }
 
   .day-number {
-    @apply text-2xl font-semibold text-inventory-text-main;
+    @apply text-sm font-semibold text-inventory-text-main;
   }
 
   .day-weekday {

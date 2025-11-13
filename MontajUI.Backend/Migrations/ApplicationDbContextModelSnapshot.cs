@@ -187,6 +187,45 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("EquipmentItems");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentStockMovement", b =>
+                {
+                    b.Property<int>("EquipmentStockMovementID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EquipmentStockMovementID"));
+
+                    b.Property<int>("EquipmentItemID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("EquipmentStockMovementID");
+
+                    b.HasIndex("EquipmentItemID");
+
+                    b.ToTable("EquipmentStockMovements");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Instruction", b =>
                 {
                     b.Property<int>("InstructionID")
@@ -689,6 +728,17 @@ namespace MontajUI.Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentStockMovement", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.EquipmentItem", "EquipmentItem")
+                        .WithMany()
+                        .HasForeignKey("EquipmentItemID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EquipmentItem");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>

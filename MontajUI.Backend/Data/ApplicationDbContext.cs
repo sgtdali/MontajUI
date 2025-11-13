@@ -22,6 +22,7 @@ namespace MontajUI.Backend.Data
         public DbSet<MachineReservation> MachineReservations { get; set; }
         public DbSet<SiteLog> SiteLogs { get; set; }
         public DbSet<Issue> Issues { get; set; }
+        public DbSet<EquipmentStockMovement> EquipmentStockMovements { get; set; }
         public DbSet<PlanProject> PlanProjects { get; set; }
         public DbSet<PlanTask> PlanTasks { get; set; }
         public DbSet<PlanTaskLink> PlanTaskLinks { get; set; }
@@ -60,6 +61,16 @@ namespace MontajUI.Backend.Data
             modelBuilder.Entity<MachineReservation>()
                 .Property(r => r.EndDate)
                 .HasColumnType("date");
+
+            modelBuilder.Entity<EquipmentStockMovement>()
+                .HasOne(m => m.EquipmentItem)
+                .WithMany()
+                .HasForeignKey(m => m.EquipmentItemID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EquipmentStockMovement>()
+                .Property(m => m.Timestamp)
+                .HasColumnType("datetime2");
 
             modelBuilder.Entity<SiteLog>()
                 .Property(l => l.Date)

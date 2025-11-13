@@ -48,6 +48,7 @@ type TransactionRecord = {
   type: 'entry' | 'exit' | 'scrap';
   quantity: number;
   reason: string;
+  user?: string;
   date: string;
   time: string;
 };
@@ -93,9 +94,22 @@ const EquipmentList: React.FC = () => {
     }
   };
 
+  const loadTransactions = useCallback(async () => {
+    try {
+      const response = await apiClient.get<TransactionRecord[]>('/api/equipmentstockmovements');
+      setTransactions(response.data);
+    } catch (err) {
+      console.error('Stock movements could not be loaded', err);
+    }
+  }, []);
+
   useEffect(() => {
     void loadItems();
   }, []);
+
+  useEffect(() => {
+    void loadTransactions();
+  }, [loadTransactions]);
 
   useEffect(() => {
     if (statusMessage || error) {
@@ -193,28 +207,6 @@ const EquipmentList: React.FC = () => {
     setConfirmOpen(true);
   };
 
-  const addTransactionRecord = (
-    product: EquipmentItem,
-    quantity: number,
-    type: 'entry' | 'exit' | 'scrap',
-    reason: string,
-  ) => {
-    const now = new Date();
-    const record: TransactionRecord = {
-      id: now.getTime().toString(),
-      productId: product.equipmentItemID,
-      productName: product.kalemTanim,
-      sku: product.kalemNo,
-      type,
-      quantity,
-      reason,
-  
-      date: now.toLocaleDateString('tr-TR'),
-      time: now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-    };
-    setTransactions((prev) => [record, ...prev].slice(0, 50));
-  };
-
   const handleStockMovement = async ({
     productId,
     type,
@@ -280,43 +272,22 @@ const saveStockMovement = useCallback(async ({
   reason: string;
   user?: string;
 }) => {
-  const currentStock = Number(product.stok ?? 0);
-  const nextStock = type === 'entry'
-    ? currentStock + quantity
-    : Math.max(0, currentStock - quantity);
-
-  const payload = {
-    siraNo: product.siraNo ?? 0,
-    kalemNo: product.kalemNo ?? '',
-    kalemTanim: product.kalemTanim ?? '',
-    olcuAciklama: product.olcuAciklama ?? '',
-    ureticiKodu: product.ureticiKodu ?? null,
-    ureticiKodu2: product.ureticiKodu2 ?? null,
-    tedarikci: product.tedarikci ?? null,
-    anaGrup: product.anaGrup ?? null,
-    araGrup: product.araGrup ?? null,
-    altGrup: product.altGrup ?? null,
-    stok: nextStock,
-    durum: normalizeStatus(product.durum),
-    lokasyon: product.lokasyon ?? null,
-    sonKullanimTarihi: product.sonKullanimTarihi ?? null,
-    sayimTarihi: product.sayimTarihi ?? null,
-    fiyat: product.fiyat ?? null,
-    gorselUrl: product.gorselUrl ?? null,
-  };
-
   try {
     setIsSaving(true);
     setStatusMessage(null);
     setError(null);
 
-    await apiClient.put(`/api/equipmentitems/${product.equipmentItemID}`, payload);
-
-    // imzan nasıl ise öyle çağır:
-    addTransactionRecord(product, quantity, type, reason);
+    await apiClient.post('/api/equipmentstockmovements', {
+      equipmentItemId: product.equipmentItemID,
+      type,
+      quantity,
+      reason,
+      user: user ?? '',
+    });
 
     setStatusMessage('Stok hareketi kaydedildi.');
     await loadItems();
+    await loadTransactions();
   } catch (err) {
     console.error('Equipment movement save failed', err);
     setError('Stok hareketi kaydedilemedi.');
@@ -325,15 +296,14 @@ const saveStockMovement = useCallback(async ({
   }
 }, [
   apiClient,
-  addTransactionRecord,
   loadItems,
-  normalizeStatus,
+  loadTransactions,
   setError,
   setIsSaving,
   setStatusMessage,
 ]);
 
-  const renderStockMovement = () => (
+const renderStockMovement = () => (
     <EquipmentListStockMovement
       items={items}
       onStockMovement={handleStockMovement}

@@ -700,26 +700,67 @@ const PersonnelCalendarView: React.FC = () => {
       )}
 
       {!anyLoading && hasVisiblePersonnel && (
-        <div className="calendar-grid-wrapper">
+        <div
+          className="calendar-grid-wrapper"
+          style={{ maxHeight: 'calc(100vh - 320px)', overflow: 'auto' }}
+        >
           <table className="personnel-calendar-table" role="grid">
             <thead>
               <tr>
-                <th className="sticky-col person-meta" rowSpan={2}>
+                <th
+                  className="sticky-col person-meta"
+                  rowSpan={2}
+                  style={{
+                    position: 'sticky',
+                    left: 0,
+                    top: 0,
+                    zIndex: 30,
+                    backgroundColor: '#f2f2f2',
+                  }}
+                >
                   Personel
                 </th>
                 {monthSegments.map((segment) => (
-                  <th key={segment.key} className="month-header-cell" colSpan={segment.colSpan}>
+                  <th
+                    key={segment.key}
+                    className="month-header-cell"
+                    colSpan={segment.colSpan}
+                    style={{
+                      position: 'sticky',
+                      top: 0,
+                      zIndex: 20,
+                      backgroundColor: '#f2f2f2',
+                    }}
+                  >
                     {segment.label}
                   </th>
                 ))}
-                <th className="total-column" rowSpan={2}>
+                <th
+                  className="total-column"
+                  rowSpan={2}
+                  style={{
+                    position: 'sticky',
+                    right: 0,
+                    top: 0,
+                    zIndex: 30,
+                    backgroundColor: '#f2f2f2',
+                  }}
+                >
                   Toplam
                 </th>
               </tr>
               <tr>
                 {days.map((day) => (
-                  <th key={day.key}>
-                    <span className="day-number">{day.label}</span>
+                  <th
+                    key={day.key}
+                    style={{
+                      position: 'sticky',
+                      top: 40,
+                      zIndex: 20,
+                      backgroundColor: '#f2f2f2',
+                    }}
+                  >
+                    <span className="day-number">{day.label} </span>
                     <span className="day-weekday">{day.weekday}</span>
                   </th>
                 ))}
@@ -728,7 +769,15 @@ const PersonnelCalendarView: React.FC = () => {
             <tbody>
               {visiblePersonnelList.map((personnel) => (
                 <tr key={personnel.personnelId}>
-                  <td className="sticky-col person-meta">
+                  <td
+                    className="sticky-col person-meta"
+                    style={{
+                      position: 'sticky',
+                      left: 0,
+                      zIndex: 10,
+                      backgroundColor: '#f8f9fa',
+                    }}
+                  >
                     <div className="person-name-row">
                       <div className="person-name">{personnel.fullName}</div>
                     </div>

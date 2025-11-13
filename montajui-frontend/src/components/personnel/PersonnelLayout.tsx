@@ -17,10 +17,6 @@ const PersonnelLayout: React.FC<PersonnelLayoutProps> = ({ children }) => {
       <header className="personnel-module-header">
         <div>
           <h1>Personel Yonetimi</h1>
-          <p>
-            Izinleri, gorevlendirmeleri ve calisma durumlarini tek ekrandan izleyin. Filtreler tum alt
-            ekranlarda paylasilir.
-          </p>
         </div>
         <div className="personnel-header-actions">
           <button type="button" className="calendar-secondary-button" onClick={goHome}>

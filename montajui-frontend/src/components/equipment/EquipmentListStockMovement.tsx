@@ -15,6 +15,8 @@ import {
 } from '../ui/select';
 import { ArrowDownToLine, ArrowUpFromLine, Package, Trash2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import { useAuth } from '../../context/AuthContext';
+import { usePersonnelList } from '../../hooks/usePersonnelData';
 
 export type MovementType = 'entry' | 'exit' | 'scrap';
 
@@ -33,15 +35,33 @@ export default function EquipmentListStockMovement({
   items,
   onStockMovement,
 }: Props) {
+  const { user: authUser } = useAuth();
   const [movementType, setMovementType] = useState<MovementType>('entry');
   const [selectedId, setSelectedId] = useState<string>('');
   const [quantity, setQuantity] = useState<string>('');
   const [reason, setReason] = useState<string>('');
-  const [user, setUser] = useState<string>('');
+  const [user, setUser] = useState<string>(authUser?.username ?? '');
+  const [counterparty, setCounterparty] = useState('');
+
+  const personnelQuery = useMemo(() => ({ employmentStatus: 'Active' }), []);
+  const { data: personnelList } = usePersonnelList(personnelQuery);
+
+  const filteredPersonnel = useMemo(() => {
+    if (!personnelList) {
+      return [];
+    }
+    const search = counterparty.trim().toLowerCase();
+    if (!search) {
+      return personnelList;
+    }
+    return personnelList.filter((personnel) =>
+      personnel.fullName.toLowerCase().includes(search),
+    );
+  }, [counterparty, personnelList]);
 
   const selected = useMemo(
-    () => items.find(i => String(i.equipmentItemID) === selectedId),
-    [items, selectedId]
+    () => items.find((i) => String(i.equipmentItemID) === selectedId),
+    [items, selectedId],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -58,10 +78,10 @@ export default function EquipmentListStockMovement({
       reason: reason.trim(),
       user: user.trim(),
     });
-    // reset
     setQuantity('');
     setReason('');
     setUser('');
+    setCounterparty('');
   };
 
   return (
@@ -72,7 +92,6 @@ export default function EquipmentListStockMovement({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* SOL KART: FORM */}
         <Card>
           <CardHeader>
             <CardTitle>Yeni İşlem Kaydı</CardTitle>
@@ -82,12 +101,11 @@ export default function EquipmentListStockMovement({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Button
                   type="button"
-                    className={`w-full ${
-                      movementType === 'entry'
-                        ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
-                        : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  
+                  className={`w-full ${
+                    movementType === 'entry'
+                      ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
+                      : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
                   onClick={() => setMovementType('entry')}
                 >
                   <ArrowDownToLine className="mr-2 size-4" />
@@ -96,10 +114,10 @@ export default function EquipmentListStockMovement({
                 <Button
                   type="button"
                   className={`w-full ${
-                      movementType === 'exit'
-                        ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
-                        : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
+                    movementType === 'exit'
+                      ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
+                      : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
                   onClick={() => setMovementType('exit')}
                 >
                   <ArrowUpFromLine className="mr-2 size-4" />
@@ -108,15 +126,40 @@ export default function EquipmentListStockMovement({
                 <Button
                   type="button"
                   className={`w-full ${
-                      movementType === 'scrap'
-                        ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
-                        : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
+                    movementType === 'scrap'
+                      ? 'bg-[#030213] text-white hover:bg-[#030213]/90'
+                      : 'border bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
                   onClick={() => setMovementType('scrap')}
                 >
                   <Trash2 className="mr-2 size-4" />
                   Hurda
                 </Button>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="counterparty">
+                  {movementType === 'entry'
+                    ? 'Teslim Eden'
+                    : movementType === 'exit'
+                      ? 'Teslim Alan'
+                      : 'İlgili Personel'}
+                </Label>
+                <Input
+                  id="counterparty"
+                  list="stock-personnel-list"
+                  placeholder="Personel seçin..."
+                  value={counterparty}
+                  onChange={(event) => {
+                    setCounterparty(event.target.value);
+                  }}
+                  className="focus:border-inventory-primary"
+                />
+                <datalist id="stock-personnel-list">
+                  {filteredPersonnel.map((personnel) => (
+                    <option key={personnel.personnelId} value={personnel.fullName} />
+                  ))}
+                </datalist>
               </div>
 
               <div className="space-y-2">
@@ -186,32 +229,31 @@ export default function EquipmentListStockMovement({
                 />
               </div>
 
-            <Button
-              type="submit"
-              className="w-full bg-[#030213] text-white hover:bg-[#030213]/90"
-            >
-              {movementType === 'entry'
-                ? 'Stok Girişi Yap'
-                : movementType === 'exit'
-                  ? 'Stok Çıkışı Yap'
-                  : 'Hurda Kaydı Oluştur'}
-            </Button>
+              <Button
+                type="submit"
+                className="w-full bg-[#030213] text-white hover:bg-[#030213]/90"
+              >
+                {movementType === 'entry'
+                  ? 'Stok Girişi Yap'
+                  : movementType === 'exit'
+                    ? 'Stok Çıkışı Yap'
+                    : 'Hurda Kaydı Oluştur'}
+              </Button>
             </form>
           </CardContent>
         </Card>
 
-        {/* SAĞ KART: HIZLI LİSTE */}
+        {/* Sağ kart */}
         <Card>
           <CardHeader>
-            <CardTitle>Hızlı Erişim — Malzeme Stokları</CardTitle>
+            <CardTitle>Hızlı Liste – Malzeme Stokları</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="max-h-[600px] space-y-3 overflow-y-auto">
               {items.map((it) => {
                 const qty = it.stok ?? 0;
                 const isLow = qty <= 25;
-                const isCritical = qty < 12; // eşik/2
-
+                const isCritical = qty < 12;
                 return (
                   <div
                     key={it.equipmentItemID}

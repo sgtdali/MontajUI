@@ -1,14 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { CSVLink } from 'react-csv';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Calendar } from '../ui/calendar';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '../ui/popover';
 import {
   Select,
   SelectContent,
@@ -33,14 +26,6 @@ type PersonnelFilterBarProps = {
 
 const CLEAR_SELECT_VALUE = '__clear__';
 
-const toSelectableDate = (value?: string) => {
-  if (!value) {
-    return undefined;
-  }
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-};
-
 const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
   departments,
   compact = false,
@@ -63,87 +48,31 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
     setSearch,
     resetFilters,
   } = usePersonnelFilters();
-  const [startCalendarOpen, setStartCalendarOpen] = useState(false);
-  const [endCalendarOpen, setEndCalendarOpen] = useState(false);
-
   const startDateValue = filters.startDate ? filters.startDate.slice(0, 10) : '';
   const endDateValue = filters.endDate ? filters.endDate.slice(0, 10) : '';
-
-  const handleStartDateSelect = (date?: Date) => {
-    if (!date) {
-      return;
-    }
-
-    const nextStart = new Date(date);
-    nextStart.setHours(0, 0, 0, 0);
-    setDateRange(nextStart.toISOString(), filters.endDate);
-    setStartCalendarOpen(false);
-  };
-
-  const handleEndDateSelect = (date?: Date) => {
-    if (!date) {
-      return;
-    }
-
-    const nextEnd = new Date(date);
-    nextEnd.setHours(23, 59, 59, 999);
-    setDateRange(filters.startDate, nextEnd.toISOString());
-    setEndCalendarOpen(false);
-  };
-
-  const selectedStartDate = toSelectableDate(filters.startDate);
-  const selectedEndDate = toSelectableDate(filters.endDate);
 
   return (
     <div className={`personnel-filter-bar${compact ? ' compact' : ''}`}>
       {showDateRange && (
         <div className="filter-group date-range">
-          <div className="date-field">
-            <label htmlFor="startDatePicker">Baslangic</label>
-            <Popover open={startCalendarOpen} onOpenChange={setStartCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Input
-                  id="startDatePicker"
-                  readOnly
-                  placeholder="gg/aa/yyyy"
-                  value={startDateValue}
-                  className="cursor-pointer"
-                  onFocus={() => setStartCalendarOpen(true)}
-                />
-              </PopoverTrigger>
-              <PopoverContent className="p-0">
-                <Calendar
-                  mode="single"
-                  selected={selectedStartDate}
-                  defaultMonth={selectedStartDate}
-                  onSelect={handleStartDateSelect}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          <div className="date-field">
-            <label htmlFor="endDatePicker">Bitis</label>
-            <Popover open={endCalendarOpen} onOpenChange={setEndCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Input
-                  id="endDatePicker"
-                  readOnly
-                  placeholder="gg/aa/yyyy"
-                  value={endDateValue}
-                  className="cursor-pointer"
-                  onFocus={() => setEndCalendarOpen(true)}
-                />
-              </PopoverTrigger>
-              <PopoverContent className="p-0">
-                <Calendar
-                  mode="single"
-                  selected={selectedEndDate}
-                  defaultMonth={selectedEndDate}
-                  onSelect={handleEndDateSelect}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
+          <label>
+            Baslangic
+            <input
+              type="date"
+              name="startDate"
+              value={startDateValue}
+              onChange={(event) => setDateRange(event.target.value, filters.endDate)}
+            />
+          </label>
+          <label>
+            Bitis
+            <input
+              type="date"
+              name="endDate"
+              value={endDateValue}
+              onChange={(event) => setDateRange(filters.startDate, event.target.value)}
+            />
+          </label>
         </div>
       )}
 
