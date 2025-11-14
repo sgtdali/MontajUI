@@ -41,6 +41,9 @@ export function EquipmentListAllProduct({
 }: EquipmentListAllProductProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const fontFamily =
+    'ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", Segoe UI Symbol, "Noto Color Emoji"';
+  const headerColor = 'hsl(var(--muted-foreground))';
 
   const categories = useMemo(() => {
     const set = new Set<string>(['all']);
@@ -75,7 +78,10 @@ export function EquipmentListAllProduct({
   }, [items, searchTerm, categoryFilter, lowStockOnly, lowStockThreshold]);
 
   return (
-    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
+    <div
+      className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]"
+      style={{ fontFamily }}
+    >
       <div className="mb-8 row-start-1 row-end-2">
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -123,22 +129,21 @@ export function EquipmentListAllProduct({
       </div>
 
        <div className="row-start-2 row-end-3 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
-           <Table className="w-full">
-             <TableHeader className="sticky top-0 z-10 bg-white">
-            <TableRow>
-              <TableHead className="w-[25%] min-w-[300px]">Product Name</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Supplier</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+        <Table className="w-full">
+          <TableHeader className="sticky top-0 z-10 bg-white">
+            <TableRow style={{ color: headerColor }}>
+              <TableHead className="w-[25%] min-w-[300px]" style={{ color: headerColor }}>Product Name</TableHead>
+              <TableHead style={{ color: headerColor }}>SKU</TableHead>
+              <TableHead style={{ color: headerColor }}>Category</TableHead>
+              <TableHead style={{ color: headerColor }}>Quantity</TableHead>
+              <TableHead style={{ color: headerColor }}>Status</TableHead>
+              <TableHead className="text-right" style={{ color: headerColor }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-slate-600">
+                <TableCell colSpan={6} className="text-center text-slate-600">
                   No products found
                 </TableCell>
               </TableRow>
@@ -150,7 +155,12 @@ export function EquipmentListAllProduct({
 
                 return (
                   <TableRow key={it.equipmentItemID}>
-                    <TableCell className="text-slate-700">{it.kalemTanim}</TableCell>
+                    <TableCell className="text-slate-700">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-semibold text-slate-900">{it.kalemTanim}</span>
+                        <span className="text-sm text-slate-600">{it.tedarikci ?? '-'}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="text-slate-600">{it.kalemNo}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{it.anaGrup ?? '-'}</Badge>
@@ -164,7 +174,6 @@ export function EquipmentListAllProduct({
                         </span>
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-slate-600">{it.tedarikci ?? '-'}</TableCell>
                     <TableCell>
                       {isCritical ? (
                         <Badge variant="destructive">Critical</Badge>
