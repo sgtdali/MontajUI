@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FC } from "react";
+import apiClient from "../../apiConfig";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -29,6 +30,12 @@ type EquipmentFormLike = {
   fiyat: string;
   gorselUrl: string;
 };
+
+interface LocationDto {
+  locationId: number;
+  code: string;
+  description?: string;
+}
 
 interface Props {
   isOpen: boolean;
@@ -64,6 +71,7 @@ const dateInputValue = (v?: string | null) => (v ? v.slice(0, 10) : "");
 const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }) => {
   const [form, setForm] = useState<EquipmentFormLike>(emptyForm);
   const editingId = item?.equipmentItemID ?? null;
+  const [locations, setLocations] = useState<LocationDto[]>([]);
 
   useEffect(() => {
     if (item) {
@@ -91,10 +99,26 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
     }
   }, [item, isOpen]);
 
+  const loadLocations = useCallback(async () => {
+    try {
+      const response = await apiClient.get<LocationDto[]>("/api/locations");
+      setLocations(response.data);
+    } catch (err) {
+      console.error("Lokasyonlar yüklenemedi", err);
+    }
+  }, []);
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave(form, editingId);
   };
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    void loadLocations();
+  }, [isOpen, loadLocations]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -148,7 +172,23 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
             </div>
             <div className="grid gap-2">
               <Label htmlFor="lokasyon">Lokasyon</Label>
-              <Input id="lokasyon" value={form.lokasyon} onChange={(e) => setForm({ ...form, lokasyon: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Select id="lokasyon" value={form.lokasyon} onValueChange={(value) => setForm({ ...form, lokasyon: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Bir lokasyon seçin" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations.map((loc) => (
+                    <SelectItem key={loc.locationId} value={loc.code}>
+                      {loc.code}
+                    </SelectItem>
+                  ))}
+                  {form.lokasyon && !locations.some((loc) => loc.code === form.lokasyon) && (
+                    <SelectItem key="custom" value={form.lokasyon}>
+                      {form.lokasyon}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

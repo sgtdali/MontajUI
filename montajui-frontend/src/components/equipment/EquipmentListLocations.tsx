@@ -29,7 +29,6 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
   const [locations, setLocations] = useState<LocationDto[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingLocation, setEditingLocation] = useState<LocationDto | null>(null);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
@@ -94,30 +93,17 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
 
   const handleDialogClose = () => {
     setIsDialogOpen(false);
-    setEditingLocation(null);
   };
 
-  const handleSaveLocation = async (
-    payload: { code: string; description?: string },
-    locationId?: number,
-  ) => {
+  const handleSaveLocation = async (payload: { code: string; description?: string }) => {
     setIsSavingLocation(true);
     try {
-      if (locationId) {
-        await apiClient.put(`/api/locations/${locationId}`, payload);
-        setFeedbackVariant('success');
-        setFeedbackMessage('Lokasyon güncellendi.');
-      } else {
-        await apiClient.post('/api/locations', payload);
-        setFeedbackVariant('success');
-        setFeedbackMessage('Lokasyon kaydedildi.');
-      }
+      await apiClient.post('/api/locations', payload);
+      setFeedbackVariant('success');
+      setFeedbackMessage('Lokasyon kaydedildi.');
       setFeedbackOpen(true);
       handleDialogClose();
       await loadLocations();
-      if (locationId) {
-        setSelectedLocation(payload.code);
-      }
     } catch (err) {
       console.error('Lokasyon kaydedilemedi', err);
       setFeedbackVariant('error');
@@ -126,18 +112,6 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
     } finally {
       setIsSavingLocation(false);
     }
-  };
-
-  const handleEditLocation = (loc: LocationRow) => {
-    if (!loc.locationId) {
-      return;
-    }
-    setEditingLocation({
-      locationId: loc.locationId,
-      code: loc.code,
-      description: loc.description,
-    });
-    setIsDialogOpen(true);
   };
 
   const handleDeleteLocation = async (loc: LocationRow) => {
@@ -179,7 +153,6 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
           className="bg-[#030213] text-white hover:bg-[#030213]/90"
           variant="default"
           onClick={() => {
-            setEditingLocation(null);
             setIsDialogOpen(true);
           }}
         >
@@ -225,17 +198,6 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
                       <span>{loc.code}</span>
                     </div>
                     <div className="flex items-center gap-2 text-slate-400">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!loc.locationId}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          handleEditLocation(loc);
-                        }}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -308,14 +270,7 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
       <EquipmentListLocationDialog
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
-        onSave={(payload) => handleSaveLocation(payload, editingLocation?.locationId)}
-        initialData={
-          editingLocation
-            ? { code: editingLocation.code, description: editingLocation.description }
-            : undefined
-        }
-        title={editingLocation ? 'Lokasyonu Düzenle' : undefined}
-        submitLabel={editingLocation ? 'Güncelle' : undefined}
+        onSave={handleSaveLocation}
         isSaving={isSavingLocation}
       />
       <InventoryFeedbackDialog
