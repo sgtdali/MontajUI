@@ -15,6 +15,7 @@ import EquipmentListInventoryNav from './EquipmentListInventoryNav';
 import EquipmentListProductDialog from './EquipmentListProductDialog';
 import InventoryFeedbackDialog from './InventoryFeedbackDialog';
 import InventoryConfirmDialog from "./InventoryConfirmDialog";
+import EquipmentListLocations from './EquipmentListLocations';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
@@ -38,7 +39,7 @@ export type EquipmentItem = {
   gorselUrl?: string | null;
 };
 
-type View = 'dashboard' | 'products' | 'low-stock' | 'stock-movement' | 'transactions';
+type View = 'dashboard' | 'products' | 'low-stock' | 'locations' | 'stock-movement' | 'transactions';
 
 export type TransactionRecord = {
   id: string;
@@ -304,11 +305,15 @@ const saveStockMovement = useCallback(async ({
   setStatusMessage,
 ]);
 
-const renderStockMovement = () => (
+  const renderStockMovement = () => (
     <EquipmentListStockMovement
       items={items}
       onStockMovement={handleStockMovement}
     />
+  );
+
+  const renderLocations = () => (
+    <EquipmentListLocations items={items} />
   );
 
   const renderTransactions = () => (
@@ -323,6 +328,8 @@ const renderStockMovement = () => (
         return renderProductListing(false);
       case 'low-stock':
         return renderProductListing(true);
+      case 'locations':
+        return renderLocations();
       case 'stock-movement':
         return renderStockMovement();
       case 'transactions':

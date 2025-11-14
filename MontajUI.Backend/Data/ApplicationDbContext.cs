@@ -23,6 +23,7 @@ namespace MontajUI.Backend.Data
         public DbSet<SiteLog> SiteLogs { get; set; }
         public DbSet<Issue> Issues { get; set; }
         public DbSet<EquipmentStockMovement> EquipmentStockMovements { get; set; }
+        public DbSet<InventoryLocation> InventoryLocations { get; set; }
         public DbSet<PlanProject> PlanProjects { get; set; }
         public DbSet<PlanTask> PlanTasks { get; set; }
         public DbSet<PlanTaskLink> PlanTaskLinks { get; set; }

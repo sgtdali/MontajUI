@@ -256,6 +256,28 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Instructions");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryLocation", b =>
+                {
+                    b.Property<int>("InventoryLocationID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryLocationID"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("InventoryLocationID");
+
+                    b.ToTable("InventoryLocations");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Issue", b =>
                 {
                     b.Property<int>("IssueId")

@@ -56,6 +56,14 @@
   background: white;
   z-index: 10;
 }
+.inventory-scroll th {
+  font-size: 1rem;
+}
+.inventory-scroll td,
+.inventory-scroll th {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
   .inventory-banner {
     @apply rounded-2xl border px-5 py-3 text-sm font-semibold;
   }

@@ -10,7 +10,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '../ui/select';
-import { Plus, Search, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, X } from 'lucide-react';
 
 interface EquipmentListAllProductProps {
   items: EquipmentItem[];
@@ -77,6 +77,8 @@ export function EquipmentListAllProduct({
     });
   }, [items, searchTerm, categoryFilter, lowStockOnly, lowStockThreshold]);
 
+  const clearSearch = () => setSearchTerm('');
+
   return (
     <div
       className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]"
@@ -110,8 +112,18 @@ export function EquipmentListAllProduct({
               placeholder="Search products..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 pr-10"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
+                aria-label="Clear search"
+              >
+                <X className="size-4" />
+              </button>
+            )}
           </div>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-[200px]">
@@ -132,12 +144,12 @@ export function EquipmentListAllProduct({
         <Table className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-white">
             <TableRow style={{ color: headerColor }}>
-              <TableHead className="w-[25%] min-w-[300px]" style={{ color: headerColor }}>Product Name</TableHead>
+              <TableHead className="w-[25%] min-w-[300px] pl-6" style={{ color: headerColor }}>Product Name</TableHead>
               <TableHead style={{ color: headerColor }}>SKU</TableHead>
               <TableHead style={{ color: headerColor }}>Category</TableHead>
               <TableHead style={{ color: headerColor }}>Quantity</TableHead>
               <TableHead style={{ color: headerColor }}>Status</TableHead>
-              <TableHead className="text-right" style={{ color: headerColor }}>Actions</TableHead>
+              <TableHead className="text-right pr-6" style={{ color: headerColor }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -155,13 +167,13 @@ export function EquipmentListAllProduct({
 
                 return (
                   <TableRow key={it.equipmentItemID}>
-                    <TableCell className="text-slate-700">
+                    <TableCell className="text-slate-700 pl-6">
                       <div className="flex flex-col gap-1">
                         <span className="font-semibold text-slate-900">{it.kalemTanim}</span>
                         <span className="text-sm text-slate-600">{it.tedarikci ?? '-'}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-slate-600">{it.kalemNo}</TableCell>
+                    <TableCell className="text-slate-600 font-semibold">{it.kalemNo}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{it.anaGrup ?? '-'}</Badge>
                     </TableCell>
@@ -185,7 +197,7 @@ export function EquipmentListAllProduct({
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right pr-6">
                       <div className="flex justify-end gap-2">
                         <Button variant="ghost" size="sm" onClick={() => onEdit(it)}>
                           <Pencil className="size-4" />
