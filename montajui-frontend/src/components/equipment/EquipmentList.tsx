@@ -40,7 +40,7 @@ export type EquipmentItem = {
 
 type View = 'dashboard' | 'products' | 'low-stock' | 'stock-movement' | 'transactions';
 
-type TransactionRecord = {
+export type TransactionRecord = {
   id: string;
   productId: number;
   productName: string;
@@ -251,6 +251,7 @@ const EquipmentList: React.FC = () => {
       onAddNew={openDialogForCreate}
       onEdit={handleEdit}
       onDelete={handleDelete}
+      transactions={transactions}
       onImportCsv={handleImportButtonClick}
       isImporting={isImporting}
     />
