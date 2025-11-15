@@ -20,15 +20,18 @@ namespace MontajUI.Backend.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IStockService _stockService;
         private readonly ICalibrationService _calibrationService;
+        private readonly IStockOverviewService _stockOverviewService;
 
         public InventoryController(
             ApplicationDbContext context,
             IStockService stockService,
-            ICalibrationService calibrationService)
+            ICalibrationService calibrationService,
+            IStockOverviewService stockOverviewService)
         {
             _context = context;
             _stockService = stockService;
             _calibrationService = calibrationService;
+            _stockOverviewService = stockOverviewService;
         }
 
         [HttpGet("assignments")]
@@ -176,11 +179,10 @@ namespace MontajUI.Backend.Controllers
         [HttpGet("reports/stock-overview")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<StockOverviewResultDto>> GetStockOverview(
-            [FromServices] IStockOverviewService stockOverviewService,
             [FromQuery] int? locationId,
             [FromQuery] string? search)
         {
-            var overview = await stockOverviewService.GetStockOverviewAsync(locationId);
+            var overview = await _stockOverviewService.GetStockOverviewAsync(locationId);
             var filtered = overview.Items.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -210,11 +212,10 @@ namespace MontajUI.Backend.Controllers
         [HttpGet("reports/critical-stock")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<CriticalStockReportDto>> GetCriticalStock(
-            [FromServices] IStockOverviewService stockOverviewService,
             [FromQuery] int? locationId,
             [FromQuery] string? search)
         {
-            var overview = await stockOverviewService.GetStockOverviewAsync(locationId);
+            var overview = await _stockOverviewService.GetStockOverviewAsync(locationId);
             var filtered = overview.Items
                 .Where(item => item.IsBelowMinStock);
 
@@ -243,6 +244,206 @@ namespace MontajUI.Backend.Controllers
             });
         }
 
+        [HttpPost("count-sessions")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryCountSessionDto>> CreateInventoryCountSession(
+            [FromBody] CreateInventoryCountSessionRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Name))
+            {
+                return BadRequest("Sesyon adı zorunludur.");
+            }
+
+            var session = new InventoryCountSession
+            {
+                Name = request.Name.Trim(),
+                LocationId = request.LocationId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = ResolveUser(request.CreatedBy),
+                Status = "Open",
+            };
+
+            var items = await _context.EquipmentItems
+                .AsNoTracking()
+                .Include(i => i.LocationStocks)
+                .Select(i => new
+                {
+                    i.EquipmentItemID,
+                    i.KalemTanim,
+                    i.KalemNo,
+                    i.Stok,
+                    LocationStocks = i.LocationStocks.Select(ls => new { ls.LocationId, ls.QuantityOnHand }).ToList(),
+                })
+                .ToListAsync();
+
+            foreach (var item in items)
+            {
+                int systemQuantity = request.LocationId.HasValue
+                    ? item.LocationStocks
+                        .Where(ls => ls.LocationId == request.LocationId.Value)
+                        .Sum(ls => ls.QuantityOnHand)
+                    : item.Stok;
+
+                session.Lines.Add(new InventoryCountLine
+                {
+                    EquipmentItemId = item.EquipmentItemID,
+                    SystemQuantity = systemQuantity,
+                });
+            }
+
+            _context.InventoryCountSessions.Add(session);
+            await _context.SaveChangesAsync();
+
+            var created = await _context.InventoryCountSessions
+                .Include(s => s.Location)
+                .Include(s => s.Lines)
+                    .ThenInclude(l => l.EquipmentItem)
+                .FirstAsync(s => s.InventoryCountSessionId == session.InventoryCountSessionId);
+
+            return CreatedAtAction(nameof(GetInventoryCountSession), new { sessionId = created.InventoryCountSessionId }, MapCountSession(created));
+        }
+
+        [HttpGet("count-sessions")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<IEnumerable<InventoryCountSessionSummaryDto>>> GetInventoryCountSessions()
+        {
+            var sessions = await _context.InventoryCountSessions
+                .AsNoTracking()
+                .Include(s => s.Location)
+                .Include(s => s.Lines)
+                .OrderByDescending(s => s.CreatedAt)
+                .ToListAsync();
+
+            return Ok(sessions.Select(MapCountSessionSummary));
+        }
+
+        [HttpGet("count-sessions/{sessionId:int}")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryCountSessionDto>> GetInventoryCountSession(int sessionId)
+        {
+            var session = await _context.InventoryCountSessions
+                .AsNoTracking()
+                .Include(s => s.Location)
+                .Include(s => s.Lines)
+                    .ThenInclude(l => l.EquipmentItem)
+                .FirstOrDefaultAsync(s => s.InventoryCountSessionId == sessionId);
+
+            if (session == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(MapCountSession(session));
+        }
+
+        [HttpPut("count-sessions/{sessionId:int}/lines/{lineId:int}")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult> UpdateCountLine(int sessionId, int lineId, [FromBody] UpdateInventoryCountLineRequest request)
+        {
+            var session = await _context.InventoryCountSessions
+                .Include(s => s.Lines)
+                .FirstOrDefaultAsync(s => s.InventoryCountSessionId == sessionId);
+
+            if (session == null)
+            {
+                return NotFound();
+            }
+
+            if (!string.Equals(session.Status, "Open", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest("Kapalı sayım oturumları güncellenemez.");
+            }
+
+            var line = session.Lines.FirstOrDefault(l => l.InventoryCountLineId == lineId);
+            if (line == null)
+            {
+                return NotFound();
+            }
+
+            line.CountedQuantity = request.CountedQuantity;
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpPost("count-sessions/{sessionId:int}/finalize")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryCountSessionDto>> FinalizeCountSession(int sessionId)
+        {
+            var session = await _context.InventoryCountSessions
+                .Include(s => s.Lines)
+                    .ThenInclude(l => l.EquipmentItem)
+                .FirstOrDefaultAsync(s => s.InventoryCountSessionId == sessionId);
+
+            if (session == null)
+            {
+                return NotFound();
+            }
+
+            if (!string.Equals(session.Status, "Open", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest("Bu oturum zaten kapatılmış.");
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                foreach (var line in session.Lines)
+                {
+                    if (!line.CountedQuantity.HasValue)
+                    {
+                        continue;
+                    }
+
+                    var difference = line.CountedQuantity.Value - line.SystemQuantity;
+                    if (difference == 0)
+                    {
+                        continue;
+                    }
+
+                    var movement = new InventoryMovement
+                    {
+                        EquipmentItemId = line.EquipmentItemId,
+                        MovementType = difference < 0 ? "LOST" : "ADJUST",
+                        Quantity = Math.Abs(difference),
+                        CreatedAt = DateTime.UtcNow,
+                        CreatedBy = ResolveUser(null),
+                        Reason = difference < 0
+                            ? $"Envanter sayımı eksikliği (Oturum: {session.Name})"
+                            : $"Envanter sayımı fazlası (Oturum: {session.Name})",
+                    };
+
+                    _context.InventoryMovements.Add(movement);
+                    await _context.SaveChangesAsync();
+
+                    await _stockService.ApplyWarehouseStockDeltaAsync(
+                        line.EquipmentItemId,
+                        difference,
+                        session.LocationId);
+
+                    line.AdjustmentMovementId = movement.InventoryMovementId;
+                }
+
+                session.Status = "Closed";
+                session.ClosedAt = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+
+            var updated = await _context.InventoryCountSessions
+                .AsNoTracking()
+                .Include(s => s.Location)
+                .Include(s => s.Lines)
+                    .ThenInclude(l => l.EquipmentItem)
+                .FirstAsync(s => s.InventoryCountSessionId == sessionId);
+
+            return Ok(MapCountSession(updated));
+        }
         [HttpGet("movements/report")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<InventoryMovementReportDto>> GetInventoryMovementReport(
@@ -654,6 +855,51 @@ namespace MontajUI.Backend.Controllers
             };
         }
 
+        private InventoryCountSessionSummaryDto MapCountSessionSummary(InventoryCountSession session)
+        {
+            var totalLines = session.Lines?.Count ?? 0;
+            var countedLines = session.Lines?.Count(l => l.CountedQuantity.HasValue) ?? 0;
+
+            return new InventoryCountSessionSummaryDto
+            {
+                SessionId = session.InventoryCountSessionId,
+                Name = session.Name,
+                LocationName = session.Location?.Name,
+                CreatedAt = session.CreatedAt,
+                ClosedAt = session.ClosedAt,
+                Status = session.Status,
+                TotalLines = totalLines,
+                CountedLines = countedLines,
+            };
+        }
+
+        private InventoryCountSessionDto MapCountSession(InventoryCountSession session)
+        {
+            var dto = new InventoryCountSessionDto
+            {
+                SessionId = session.InventoryCountSessionId,
+                Name = session.Name,
+                LocationName = session.Location?.Name,
+                CreatedAt = session.CreatedAt,
+                ClosedAt = session.ClosedAt,
+                Status = session.Status,
+                TotalLines = session.Lines.Count,
+                CountedLines = session.Lines.Count(l => l.CountedQuantity.HasValue),
+                Lines = session.Lines.Select(l => new InventoryCountLineDto
+                {
+                    LineId = l.InventoryCountLineId,
+                    ItemId = l.EquipmentItemId,
+                    ItemName = l.EquipmentItem?.KalemTanim ?? string.Empty,
+                    ItemCode = l.EquipmentItem?.KalemNo,
+                    SystemQuantity = l.SystemQuantity,
+                    CountedQuantity = l.CountedQuantity,
+                    AdjustmentMovementId = l.AdjustmentMovementId,
+                }).ToList(),
+            };
+
+            return dto;
+        }
+
         private string ResolveUser(string? provided) =>
             string.IsNullOrWhiteSpace(provided)
                 ? (User?.Identity?.Name ?? "system")
@@ -829,5 +1075,46 @@ namespace MontajUI.Backend.Controllers
     {
         public StockOverviewSummaryDto Summary { get; set; } = new();
         public List<ItemStockSnapshotDto> Items { get; set; } = new();
+    }
+
+    public class CreateInventoryCountSessionRequest
+    {
+        public string Name { get; set; } = string.Empty;
+        public int? LocationId { get; set; }
+        public string? CreatedBy { get; set; }
+    }
+
+    public class UpdateInventoryCountLineRequest
+    {
+        public int? CountedQuantity { get; set; }
+    }
+
+    public class InventoryCountSessionSummaryDto
+    {
+        public int SessionId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? LocationName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? ClosedAt { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public int TotalLines { get; set; }
+        public int CountedLines { get; set; }
+    }
+
+    public class InventoryCountSessionDto : InventoryCountSessionSummaryDto
+    {
+        public List<InventoryCountLineDto> Lines { get; set; } = new();
+    }
+
+    public class InventoryCountLineDto
+    {
+        public int LineId { get; set; }
+        public int ItemId { get; set; }
+        public string ItemName { get; set; } = string.Empty;
+        public string? ItemCode { get; set; }
+        public int SystemQuantity { get; set; }
+        public int? CountedQuantity { get; set; }
+        public int Difference => (CountedQuantity ?? SystemQuantity) - SystemQuantity;
+        public int? AdjustmentMovementId { get; set; }
     }
 }

@@ -21,6 +21,7 @@ import EquipmentScrapLossReport from './EquipmentScrapLossReport';
 import EquipmentMovementReport from './EquipmentMovementReport';
 import EquipmentStockOverview from './EquipmentStockOverview';
 import EquipmentCriticalStock from './EquipmentCriticalStock';
+import EquipmentInventoryCounts from './EquipmentInventoryCounts';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
@@ -61,7 +62,8 @@ type View =
   | 'scrap-loss-report'
   | 'movement-report'
   | 'stock-overview'
-  | 'critical-stock';
+  | 'critical-stock'
+  | 'count-sessions';
 
 export type InventoryOperationResult = {
   calibrationWarning?: boolean;
@@ -432,6 +434,10 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
     <EquipmentCriticalStock initialLocationId={preselectedLocationForCritical} />
   );
 
+  const renderCountSessions = () => (
+    <EquipmentInventoryCounts />
+  );
+
   const renderView = () => {
     switch (currentView) {
       case 'dashboard':
@@ -456,6 +462,8 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
         return renderStockOverview();
       case 'critical-stock':
         return renderCriticalStock();
+      case 'count-sessions':
+        return renderCountSessions();
       default:
         return renderDashboard();
     }

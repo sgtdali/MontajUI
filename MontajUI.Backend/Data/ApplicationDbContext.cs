@@ -27,6 +27,8 @@ namespace MontajUI.Backend.Data
         public DbSet<InventoryLocation> InventoryLocations { get; set; }
         public DbSet<Location> Locations { get; set; }
         public DbSet<ItemLocationStock> ItemLocationStocks { get; set; }
+        public DbSet<InventoryCountSession> InventoryCountSessions { get; set; }
+        public DbSet<InventoryCountLine> InventoryCountLines { get; set; }
         public DbSet<PlanProject> PlanProjects { get; set; }
         public DbSet<PlanTask> PlanTasks { get; set; }
         public DbSet<PlanTaskLink> PlanTaskLinks { get; set; }
@@ -132,6 +134,35 @@ namespace MontajUI.Backend.Data
                 .WithMany(l => l.ItemLocationStocks)
                 .HasForeignKey(ls => ls.LocationId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<InventoryCountSession>()
+                .HasOne(s => s.Location)
+                .WithMany()
+                .HasForeignKey(s => s.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryCountSession>()
+                .Property(s => s.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Open");
+
+            modelBuilder.Entity<InventoryCountLine>()
+                .HasOne(l => l.Session)
+                .WithMany(s => s.Lines)
+                .HasForeignKey(l => l.InventoryCountSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<InventoryCountLine>()
+                .HasOne(l => l.EquipmentItem)
+                .WithMany()
+                .HasForeignKey(l => l.EquipmentItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryCountLine>()
+                .HasOne(l => l.AdjustmentMovement)
+                .WithMany()
+                .HasForeignKey(l => l.AdjustmentMovementId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<SiteLog>()
                 .Property(l => l.Date)

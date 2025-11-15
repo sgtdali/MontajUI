@@ -276,6 +276,81 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("InventoryAssignments");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryCountLine", b =>
+                {
+                    b.Property<int>("InventoryCountLineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryCountLineId"));
+
+                    b.Property<int?>("AdjustmentMovementId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CountedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EquipmentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InventoryCountSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SystemQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("InventoryCountLineId");
+
+                    b.HasIndex("AdjustmentMovementId");
+
+                    b.HasIndex("EquipmentItemId");
+
+                    b.HasIndex("InventoryCountSessionId");
+
+                    b.ToTable("InventoryCountLines");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryCountSession", b =>
+                {
+                    b.Property<int>("InventoryCountSessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryCountSessionId"));
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Open");
+
+                    b.HasKey("InventoryCountSessionId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("InventoryCountSessions");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.InventoryLocation", b =>
                 {
                     b.Property<int>("InventoryLocationID")
@@ -894,6 +969,42 @@ namespace MontajUI.Backend.Migrations
                     b.Navigation("Personnel");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryCountLine", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.InventoryMovement", "AdjustmentMovement")
+                        .WithMany()
+                        .HasForeignKey("AdjustmentMovementId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MontajUI.Backend.Models.EquipmentItem", "EquipmentItem")
+                        .WithMany()
+                        .HasForeignKey("EquipmentItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.InventoryCountSession", "Session")
+                        .WithMany("Lines")
+                        .HasForeignKey("InventoryCountSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdjustmentMovement");
+
+                    b.Navigation("EquipmentItem");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryCountSession", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Location");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.InventoryMovement", b =>
                 {
                     b.HasOne("MontajUI.Backend.Models.EquipmentItem", "EquipmentItem")
@@ -1031,6 +1142,11 @@ namespace MontajUI.Backend.Migrations
             modelBuilder.Entity("MontajUI.Backend.Models.InventoryAssignment", b =>
                 {
                     b.Navigation("Movements");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryCountSession", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Location", b =>

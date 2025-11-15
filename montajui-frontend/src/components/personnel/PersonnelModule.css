@@ -371,35 +371,6 @@
     @apply border-b border-inventory-border-subtle px-4 py-3 text-left;
   }
 
-  .personnel-capacity-tab {
-    @apply flex flex-col gap-5;
-  }
-
-  .personnel-capacity-tab-switcher {
-    @apply grid gap-3;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  }
-
-  .personnel-capacity-tab-button {
-    @apply flex flex-col gap-1 rounded-2xl border border-inventory-border-subtle bg-white px-4 py-3 text-left text-inventory-text-main shadow-sm transition hover:-translate-y-0.5 hover:border-inventory-primary;
-  }
-
-  .personnel-capacity-tab-button small {
-    @apply text-xs font-normal text-inventory-text-muted;
-  }
-
-  .personnel-capacity-tab-label {
-    @apply text-sm font-semibold text-inventory-text-main;
-  }
-
-  .personnel-capacity-tab-button.active {
-    @apply border-inventory-primary shadow-lg shadow-inventory-primary/20;
-  }
-
-  .personnel-capacity-content {
-    @apply flex flex-col gap-6;
-  }
-
   .reports-toolbar {
     @apply flex flex-col gap-4 rounded-3xl border border-inventory-border-subtle bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between;
   }

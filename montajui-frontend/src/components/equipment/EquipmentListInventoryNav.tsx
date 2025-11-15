@@ -15,7 +15,8 @@ type View =
   | 'scrap-loss-report'
   | 'movement-report'
   | 'stock-overview'
-  | 'critical-stock';
+  | 'critical-stock'
+  | 'count-sessions';
 
 interface InventoryNavProps {
   currentView: View;
@@ -38,6 +39,7 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
     { id: 'movement-report', label: 'Hareket Raporu', icon: ListChecks },
     { id: 'stock-overview', label: 'Stok Genel Bakış', icon: Package },
     { id: 'critical-stock', label: 'Kritik Stoklar', icon: AlertCircle },
+    { id: 'count-sessions', label: 'Envanter Sayımı', icon: ClipboardList },
     { id: 'scrap-loss-report', label: 'Hurda & Kayıp Raporu', icon: AlertTriangle },
   ];
 
