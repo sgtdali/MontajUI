@@ -18,7 +18,6 @@ import PersonnelReportsView from './components/personnel/PersonnelReportsView';
 import SiteLogsPage from './components/SiteLogsPage';
 import IssuesPage from './components/IssuesPage';
 import OverviewDashboardPage from './components/OverviewDashboardPage';
-import PlanningPage from './components/planning/PlanningPage';
 
 import './components/ProjectList.css';
 import './components/NodeEditor.css';
@@ -28,7 +27,6 @@ import './components/MainNavigation.css';
 import './components/equipment/EquipmentList.css';
 import './components/personnel/PersonnelModule.css';
 import './components/OverviewDashboardPage.css';
-import './components/planning/PlanningPage.css';
 
 function App() {
   return (
@@ -44,7 +42,6 @@ function App() {
         <Route path="/site/logs" element={<SiteLogsPage />} />
         <Route path="/issues" element={<IssuesPage />} />
         <Route path="/reports/overview" element={<OverviewDashboardPage />} />
-        <Route path="/planning" element={<PlanningPage />} />
         <Route path="/personnel" element={<PersonnelModule />}>
           <Route index element={<Navigate to="list" replace />} />
           <Route path="list" element={<PersonnelListView />} />

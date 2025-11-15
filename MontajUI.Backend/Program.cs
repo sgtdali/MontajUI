@@ -24,7 +24,6 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-builder.Services.AddScoped<IPlanningScheduler, PlanningScheduler>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<ICalibrationService, CalibrationService>();
 builder.Services.AddScoped<IStockOverviewService, StockOverviewService>();
