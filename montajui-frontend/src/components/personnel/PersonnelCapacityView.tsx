@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import CapacityPeoplePage from '../CapacityPeoplePage';
-import CapacityMachinesPage from '../CapacityMachinesPage';
 import CapacityScenarioPage from '../CapacityScenarioPage';
 import PlanningPage from '../planning/PlanningPage';
 
-type CapacityViewKey = 'people' | 'machines' | 'scenario' | 'planning';
+type CapacityViewKey = 'people' | 'scenario' | 'planning';
 
 type CapacityView = {
   key: CapacityViewKey;
@@ -17,11 +16,6 @@ const capacityViews: CapacityView[] = [
     key: 'people',
     label: 'Personel',
     description: 'Haftalik dagilim ve yukler',
-  },
-  {
-    key: 'machines',
-    label: 'Makineler',
-    description: 'Tezgah ve ekipman kullanimi',
   },
   {
     key: 'scenario',

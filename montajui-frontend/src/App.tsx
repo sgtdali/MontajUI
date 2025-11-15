@@ -17,7 +17,6 @@ import PersonnelProfileView from './components/personnel/PersonnelProfileView';
 import PersonnelReportsView from './components/personnel/PersonnelReportsView';
 import PersonnelCapacityView from './components/personnel/PersonnelCapacityView';
 import CapacityPeoplePage from './components/CapacityPeoplePage';
-import CapacityMachinesPage from './components/CapacityMachinesPage';
 import CapacityScenarioPage from './components/CapacityScenarioPage';
 import SiteLogsPage from './components/SiteLogsPage';
 import IssuesPage from './components/IssuesPage';
@@ -47,7 +46,6 @@ function App() {
         <Route path="/editor/:projectId" element={<NodeEditor />} />
         <Route path="/dashboard/:projectId" element={<Dashboard />} />
         <Route path="/capacity/people" element={<CapacityPeoplePage />} />
-        <Route path="/capacity/machines" element={<CapacityMachinesPage />} />
         <Route path="/capacity/scenario" element={<CapacityScenarioPage />} />
         <Route path="/site/logs" element={<SiteLogsPage />} />
         <Route path="/issues" element={<IssuesPage />} />
