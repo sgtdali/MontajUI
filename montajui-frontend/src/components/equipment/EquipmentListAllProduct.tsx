@@ -11,6 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '../ui/select';
 import { Plus, Search, Pencil, Trash2, X } from 'lucide-react';
+import { Switch } from '../ui/switch';
 
 interface EquipmentListAllProductProps {
   items: EquipmentItem[];
@@ -39,6 +40,8 @@ export function EquipmentListAllProduct({
 }: EquipmentListAllProductProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [belowMinOnly, setBelowMinOnly] = useState(false);
+  const [overdueCalibrationOnly, setOverdueCalibrationOnly] = useState(false);
   const fontFamily =
     'ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", Segoe UI Symbol, "Noto Color Emoji"';
   const headerColor = 'hsl(var(--muted-foreground))';
@@ -58,12 +61,33 @@ export function EquipmentListAllProduct({
         it.kalemNo.toLowerCase().includes(q);
       const matchesCategory =
         categoryFilter === 'all' || (it.anaGrup ?? '') === categoryFilter;
+      const qty = it.stok ?? 0;
+      const minStock = it.minStock ?? 0;
+      const isBelowMin = minStock > 0 && qty < minStock;
       const matchesLowStock =
         !lowStockOnly || (it.stok ?? 0) <= lowStockThreshold;
+      const matchesMinFilter = !belowMinOnly || isBelowMin;
+      const matchesCalibration =
+        !overdueCalibrationOnly ||
+        (it.calibrationStatus ?? '').toUpperCase() === 'OVERDUE';
 
-      return matchesSearch && matchesCategory && matchesLowStock;
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesLowStock &&
+        matchesMinFilter &&
+        matchesCalibration
+      );
     });
-  }, [items, searchTerm, categoryFilter, lowStockOnly, lowStockThreshold]);
+  }, [
+    items,
+    searchTerm,
+    categoryFilter,
+    lowStockOnly,
+    lowStockThreshold,
+    belowMinOnly,
+    overdueCalibrationOnly,
+  ]);
 
   const clearSearch = () => setSearchTerm('');
 
@@ -93,7 +117,7 @@ export function EquipmentListAllProduct({
           </div>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 transform text-slate-400" />
             <Input
@@ -125,6 +149,34 @@ export function EquipmentListAllProduct({
               ))}
             </SelectContent>
           </Select>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3 rounded-full border border-slate-200 px-4 py-1">
+              <Switch
+                id="below-min-toggle"
+                checked={belowMinOnly}
+                onCheckedChange={setBelowMinOnly}
+              />
+              <label
+                htmlFor="below-min-toggle"
+                className="text-sm font-medium text-slate-700"
+              >
+                Sadece minimum stok altı
+              </label>
+            </div>
+            <div className="flex items-center gap-3 rounded-full border border-amber-200 px-4 py-1">
+              <Switch
+                id="overdue-calibration-toggle"
+                checked={overdueCalibrationOnly}
+                onCheckedChange={setOverdueCalibrationOnly}
+              />
+              <label
+                htmlFor="overdue-calibration-toggle"
+                className="text-sm font-medium text-amber-900"
+              >
+                Kalibrasyonu gecikmiş
+              </label>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -136,6 +188,7 @@ export function EquipmentListAllProduct({
               <TableHead style={{ color: headerColor }}>SKU</TableHead>
               <TableHead style={{ color: headerColor }}>Category</TableHead>
               <TableHead style={{ color: headerColor }}>Quantity</TableHead>
+              <TableHead style={{ color: headerColor }}>Min. Stok</TableHead>
               <TableHead style={{ color: headerColor }}>Status</TableHead>
               <TableHead className="text-right pr-6" style={{ color: headerColor }}>Actions</TableHead>
             </TableRow>
@@ -143,7 +196,7 @@ export function EquipmentListAllProduct({
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-slate-600">
+                <TableCell colSpan={7} className="text-center text-slate-600">
                   No products found
                 </TableCell>
               </TableRow>
@@ -152,9 +205,28 @@ export function EquipmentListAllProduct({
                 const qty = it.stok ?? 0;
                 const isLow = qty <= lowStockThreshold;
                 const isCritical = qty < lowStockThreshold / 2;
+                const minStock = it.minStock ?? 0;
+                const isBelowMin = minStock > 0 && qty < minStock;
+                const calibrationStatus = (it.calibrationStatus ?? '').toUpperCase();
+                const isCalibrationOverdue = calibrationStatus === 'OVERDUE';
 
                 return (
-                  <TableRow key={it.equipmentItemID}>
+                  <TableRow
+                    key={it.equipmentItemID}
+                    className={[
+                      isBelowMin ? 'bg-rose-50/70' : '',
+                      isCalibrationOverdue ? 'ring-1 ring-amber-200' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined}
+                    title={
+                      isBelowMin
+                        ? 'Minimum stok değerinin altında'
+                        : isCalibrationOverdue
+                          ? 'Kalibrasyon gecikmiş'
+                          : undefined
+                    }
+                  >
                     <TableCell className="text-slate-700 pl-6">
                       <div className="flex flex-col gap-1">
                         <span className="font-semibold text-slate-900">{it.kalemTanim}</span>
@@ -166,7 +238,10 @@ export function EquipmentListAllProduct({
                       <Badge variant="outline">{it.anaGrup ?? '-'}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={isBelowMin ? 'destructive' : 'outline'}
+                        className="flex flex-wrap items-center gap-2"
+                      >
                         <span>Stok : {qty.toLocaleString('tr-TR')} adet</span>
                         <span className="text-slate-400">|</span>
                         <span>
@@ -174,16 +249,37 @@ export function EquipmentListAllProduct({
                         </span>
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      {isCritical ? (
-                        <Badge variant="destructive">Critical</Badge>
-                      ) : isLow ? (
-                        <Badge variant="secondary">Low Stock</Badge>
+                    <TableCell className="text-slate-700">
+                      {minStock > 0 ? (
+                        <span className="font-semibold">
+                          {minStock.toLocaleString('tr-TR')} adet
+                        </span>
                       ) : (
-                        <Badge variant="default" className="bg-green-600">
-                          In Stock
-                        </Badge>
+                        <span className="text-slate-400">—</span>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        {isBelowMin ? (
+                          <Badge variant="destructive">Min Altı</Badge>
+                        ) : isCritical ? (
+                          <Badge variant="secondary">Critical</Badge>
+                        ) : isLow ? (
+                          <Badge variant="secondary">Low Stock</Badge>
+                        ) : (
+                          <Badge variant="default" className="bg-green-600">
+                            In Stock
+                          </Badge>
+                        )}
+                        {isCalibrationOverdue && (
+                          <Badge
+                            variant="destructive"
+                            className="border-amber-300 bg-amber-100 text-amber-900"
+                          >
+                            Kalibrasyon Gecikmiş
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right pr-6">
                       <div className="flex justify-end gap-2">

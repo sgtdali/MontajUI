@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MontajUI.Backend.Models
 {
@@ -51,6 +52,14 @@ namespace MontajUI.Backend.Models
 
         public int AssignedQuantity { get; set; }
 
+        public int? MinStock { get; set; }
+
+        public bool IsCalibrationRequired { get; set; }
+
+        public DateTime? LastCalibrationDate { get; set; }
+
+        public int? CalibrationIntervalDays { get; set; }
+
         public DateTime? SonKullanimTarihi { get; set; }
 
         public DateTime? SayimTarihi { get; set; }
@@ -61,8 +70,13 @@ namespace MontajUI.Backend.Models
         [MaxLength(300)]
         public string? GorselUrl { get; set; }
 
+        [NotMapped]
+        public CalibrationStatus CalibrationStatus { get; set; } = CalibrationStatus.NotRequired;
+
         public ICollection<InventoryAssignment> Assignments { get; set; } = new List<InventoryAssignment>();
 
         public ICollection<InventoryMovement> Movements { get; set; } = new List<InventoryMovement>();
+
+        public ICollection<ItemLocationStock> LocationStocks { get; set; } = new List<ItemLocationStock>();
     }
 }

@@ -10,6 +10,8 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../ui/select";
 import type { EquipmentItem } from "./EquipmentList"; // mevcut tipinden al
+import { Badge } from "../ui/badge";
+import { Switch } from "../ui/switch";
 
 type EquipmentFormLike = {
   siraNo: string;
@@ -25,10 +27,14 @@ type EquipmentFormLike = {
   stok: string;
   durum: "aktif" | "bakimda" | "taslak";
   lokasyon: string;
+  minStock: string;
   sonKullanimTarihi: string;
   sayimTarihi: string;
   fiyat: string;
   gorselUrl: string;
+  isCalibrationRequired: boolean;
+  lastCalibrationDate: string;
+  calibrationIntervalDays: string;
 };
 
 interface LocationDto {
@@ -60,18 +66,95 @@ const emptyForm: EquipmentFormLike = {
   stok: "",
   durum: "aktif",
   lokasyon: "",
+  minStock: "",
   sonKullanimTarihi: "",
   sayimTarihi: "",
   fiyat: "",
   gorselUrl: "",
+  isCalibrationRequired: false,
+  lastCalibrationDate: "",
+  calibrationIntervalDays: "",
 };
 
 const dateInputValue = (v?: string | null) => (v ? v.slice(0, 10) : "");
+
+type CalibrationStatusKey = "NOTREQUIRED" | "OK" | "DUESOON" | "OVERDUE" | "UNKNOWN";
+
+const CALIBRATION_STATUS_META: Record<CalibrationStatusKey, { label: string; description: string; className: string }> =
+  {
+    NOTREQUIRED: {
+      label: "Kalibrasyon Gerekmez",
+      description: "Bu ekipman için kalibrasyon takibi zorunlu değil.",
+      className: "bg-slate-200 text-slate-800",
+    },
+    OK: {
+      label: "Kalibrasyon Güncel",
+      description: "Belirlenen aralık içinde, teslimata hazır.",
+      className: "bg-emerald-100 text-emerald-800",
+    },
+    DUESOON: {
+      label: "Kalibrasyon Yaklaşıyor",
+      description: "Aralık dolmak üzere, planlama önerilir.",
+      className: "bg-amber-100 text-amber-900",
+    },
+    OVERDUE: {
+      label: "Kalibrasyon Gecikmiş",
+      description: "Kalibrasyon süresi dolmuş. İşleme kapatmayı düşünün.",
+      className: "bg-red-100 text-red-800",
+    },
+    UNKNOWN: {
+      label: "Kalibrasyon Bilgisi Eksik",
+      description: "Kalibrasyon tarihi veya aralığı tanımlı değil.",
+      className: "bg-slate-100 text-slate-700",
+    },
+  };
+
+const resolveCalibrationStatusKey = (
+  status?: string | null,
+  isRequired?: boolean,
+): CalibrationStatusKey => {
+  if (!isRequired) {
+    return "NOTREQUIRED";
+  }
+
+  if (!status) {
+    return "UNKNOWN";
+  }
+
+  const normalized = status.toUpperCase() as CalibrationStatusKey;
+  return CALIBRATION_STATUS_META[normalized] ? normalized : "UNKNOWN";
+};
+
+const formatDisplayDate = (value?: string | null) => {
+  if (!value) {
+    return "—";
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return "—";
+  }
+  return parsed.toLocaleDateString("tr-TR");
+};
 
 const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }) => {
   const [form, setForm] = useState<EquipmentFormLike>(emptyForm);
   const editingId = item?.equipmentItemID ?? null;
   const [locations, setLocations] = useState<LocationDto[]>([]);
+
+  const calibrationStatusKey = resolveCalibrationStatusKey(
+    item?.calibrationStatus,
+    form.isCalibrationRequired,
+  );
+  const calibrationStatusMeta = CALIBRATION_STATUS_META[calibrationStatusKey];
+  const displayLastCalibration =
+    form.lastCalibrationDate || item?.lastCalibrationDate || null;
+  const displayInterval =
+    form.calibrationIntervalDays ||
+    (item?.calibrationIntervalDays != null
+      ? item.calibrationIntervalDays.toString()
+      : "") ||
+    "";
+  const intervalLabel = displayInterval ? `${displayInterval} gün` : "—";
 
   useEffect(() => {
     if (item) {
@@ -89,10 +172,14 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
         stok: item.stok?.toString() ?? "",
         durum: (item.durum as any) ?? "aktif",
         lokasyon: item.lokasyon ?? "",
+        minStock: item.minStock?.toString() ?? "",
         sonKullanimTarihi: dateInputValue(item.sonKullanimTarihi),
         sayimTarihi: dateInputValue(item.sayimTarihi),
         fiyat: item.fiyat?.toString() ?? "",
         gorselUrl: item.gorselUrl ?? "",
+        isCalibrationRequired: Boolean(item.isCalibrationRequired),
+        lastCalibrationDate: dateInputValue(item.lastCalibrationDate),
+        calibrationIntervalDays: item.calibrationIntervalDays?.toString() ?? "",
       });
     } else {
       setForm(emptyForm);
@@ -226,6 +313,97 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
           <div className="grid gap-2">
             <Label htmlFor="olcuAciklama">Ölçü Açıklaması*</Label>
             <Textarea id="olcuAciklama" rows={3} value={form.olcuAciklama} onChange={(e) => setForm({ ...form, olcuAciklama: e.target.value })} required  className="bg-[#f3f3f5]"/>
+          </div>
+
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-base font-semibold text-slate-900">Kalibrasyon</p>
+                <p className="text-sm text-slate-600">{calibrationStatusMeta.description}</p>
+              </div>
+              <Badge className={calibrationStatusMeta.className}>
+                {calibrationStatusMeta.label}
+              </Badge>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Son Kalibrasyon</p>
+                <p className="text-base font-semibold text-slate-900">
+                  {formatDisplayDate(displayLastCalibration)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Kalibrasyon Aralığı</p>
+                <p className="text-base font-semibold text-slate-900">{intervalLabel}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Takip Durumu</p>
+                <p className="text-base font-semibold text-slate-900">
+                  {form.isCalibrationRequired ? "Takip Ediliyor" : "Gerekli Değil"}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3">
+                <div>
+                  <Label htmlFor="isCalibrationRequired" className="font-semibold">
+                    Kalibrasyon gerekli mi?
+                  </Label>
+                  <p className="text-sm text-slate-500">
+                    {form.isCalibrationRequired
+                      ? "Kalibrasyon takibini zorunlu kılar."
+                      : "Bu ekipman için kalibrasyon zorunlu değil."}
+                  </p>
+                </div>
+                <Switch
+                  id="isCalibrationRequired"
+                  checked={form.isCalibrationRequired}
+                  onCheckedChange={(checked) =>
+                    setForm((prev) => ({ ...prev, isCalibrationRequired: checked }))
+                  }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="calibrationIntervalDays">Kalibrasyon aralığı (gün)</Label>
+                <Input
+                  id="calibrationIntervalDays"
+                  type="number"
+                  min={0}
+                  placeholder="Örn. 180"
+                  value={form.calibrationIntervalDays}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, calibrationIntervalDays: e.target.value }))
+                  }
+                  disabled={!form.isCalibrationRequired}
+                  className="bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="lastCalibrationDate">Son kalibrasyon tarihi</Label>
+                <Input
+                  id="lastCalibrationDate"
+                  type="date"
+                  value={form.lastCalibrationDate}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, lastCalibrationDate: e.target.value }))
+                  }
+                  disabled={!form.isCalibrationRequired}
+                  className="bg-white"
+                />
+              </div>
+              <div className="grid gap-1 text-sm text-slate-600">
+                <p className="font-semibold text-slate-700">Bilgilendirme</p>
+                <p>
+                  Kalibrasyon aralığı ve tarihini güncellemek, zimmet işlemlerinde kullanıcıya
+                  hatırlatma yapılmasını sağlar.
+                </p>
+              </div>
+            </div>
           </div>
 
           <DialogFooter>

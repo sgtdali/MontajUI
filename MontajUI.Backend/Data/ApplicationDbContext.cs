@@ -25,6 +25,8 @@ namespace MontajUI.Backend.Data
         public DbSet<InventoryMovement> InventoryMovements { get; set; }
         public DbSet<InventoryAssignment> InventoryAssignments { get; set; }
         public DbSet<InventoryLocation> InventoryLocations { get; set; }
+        public DbSet<Location> Locations { get; set; }
+        public DbSet<ItemLocationStock> ItemLocationStocks { get; set; }
         public DbSet<PlanProject> PlanProjects { get; set; }
         public DbSet<PlanTask> PlanTasks { get; set; }
         public DbSet<PlanTaskLink> PlanTaskLinks { get; set; }
@@ -106,6 +108,30 @@ namespace MontajUI.Backend.Data
             modelBuilder.Entity<InventoryMovement>()
                 .Property(m => m.CreatedAt)
                 .HasColumnType("datetime2");
+
+            modelBuilder.Entity<Location>()
+                .Property(l => l.Name)
+                .HasMaxLength(150);
+
+            modelBuilder.Entity<Location>()
+                .Property(l => l.Code)
+                .HasMaxLength(50);
+
+            modelBuilder.Entity<Location>()
+                .Property(l => l.Description)
+                .HasMaxLength(400);
+
+            modelBuilder.Entity<ItemLocationStock>()
+                .HasOne(ls => ls.EquipmentItem)
+                .WithMany(i => i.LocationStocks)
+                .HasForeignKey(ls => ls.EquipmentItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ItemLocationStock>()
+                .HasOne(ls => ls.Location)
+                .WithMany(l => l.ItemLocationStocks)
+                .HasForeignKey(ls => ls.LocationId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<SiteLog>()
                 .Property(l => l.Date)

@@ -129,6 +129,9 @@ namespace MontajUI.Backend.Migrations
                     b.Property<int>("AssignedQuantity")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CalibrationIntervalDays")
+                        .HasColumnType("int");
+
                     b.Property<string>("Durum")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -142,6 +145,9 @@ namespace MontajUI.Backend.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<bool>("IsCalibrationRequired")
+                        .HasColumnType("bit");
+
                     b.Property<string>("KalemNo")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -152,9 +158,15 @@ namespace MontajUI.Backend.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTime?>("LastCalibrationDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Lokasyon")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("MinStock")
+                        .HasColumnType("int");
 
                     b.Property<string>("OlcuAciklama")
                         .IsRequired()
@@ -382,6 +394,61 @@ namespace MontajUI.Backend.Migrations
                     b.HasKey("IssueId");
 
                     b.ToTable("Issues");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.ItemLocationStock", b =>
+                {
+                    b.Property<int>("ItemLocationStockId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ItemLocationStockId"));
+
+                    b.Property<int>("EquipmentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
+
+                    b.HasKey("ItemLocationStockId");
+
+                    b.HasIndex("EquipmentItemId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("ItemLocationStocks");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Location", b =>
+                {
+                    b.Property<int>("LocationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LocationId"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("LocationId");
+
+                    b.ToTable("Locations");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.MachineReservation", b =>
@@ -852,6 +919,25 @@ namespace MontajUI.Backend.Migrations
                     b.Navigation("Personnel");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.ItemLocationStock", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.EquipmentItem", "EquipmentItem")
+                        .WithMany("LocationStocks")
+                        .HasForeignKey("EquipmentItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.Location", "Location")
+                        .WithMany("ItemLocationStocks")
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EquipmentItem");
+
+                    b.Navigation("Location");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
                     b.HasOne("MontajUI.Backend.Models.Node", "ParentNode")
@@ -937,12 +1023,19 @@ namespace MontajUI.Backend.Migrations
                 {
                     b.Navigation("Assignments");
 
+                    b.Navigation("LocationStocks");
+
                     b.Navigation("Movements");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.InventoryAssignment", b =>
                 {
                     b.Navigation("Movements");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Location", b =>
+                {
+                    b.Navigation("ItemLocationStocks");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>

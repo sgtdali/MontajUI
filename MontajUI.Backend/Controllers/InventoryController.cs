@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MontajUI.Backend.Data;
 using MontajUI.Backend.Models;
+using MontajUI.Backend.Services;
 
 namespace MontajUI.Backend.Controllers
 {
@@ -17,10 +18,17 @@ namespace MontajUI.Backend.Controllers
     public class InventoryController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IStockService _stockService;
+        private readonly ICalibrationService _calibrationService;
 
-        public InventoryController(ApplicationDbContext context)
+        public InventoryController(
+            ApplicationDbContext context,
+            IStockService stockService,
+            ICalibrationService calibrationService)
         {
             _context = context;
+            _stockService = stockService;
+            _calibrationService = calibrationService;
         }
 
         [HttpGet("assignments")]
@@ -84,6 +92,24 @@ namespace MontajUI.Backend.Controllers
 
             var rows = await query.Take(take).ToListAsync();
             return Ok(rows.Select(MapMovement));
+        }
+
+        [HttpGet("locations")]
+        public async Task<ActionResult<IEnumerable<LocationListItemDto>>> GetLocations()
+        {
+            var locations = await _context.Locations
+                .AsNoTracking()
+                .Where(l => l.IsActive)
+                .OrderBy(l => l.Name)
+                .Select(l => new LocationListItemDto
+                {
+                    LocationId = l.LocationId,
+                    Name = l.Name,
+                    Code = l.Code,
+                })
+                .ToListAsync();
+
+            return Ok(locations);
         }
 
         [HttpGet("scrap-loss")]
@@ -165,11 +191,6 @@ namespace MontajUI.Backend.Controllers
                 return NotFound("Malzeme bulunamadı.");
             }
 
-            if (item.Stok < request.Quantity)
-            {
-                return BadRequest("Depoda yeterli stok yok.");
-            }
-
             var personnel = await _context.Personnel.FindAsync(request.PersonnelId);
             if (personnel == null)
             {
@@ -182,7 +203,7 @@ namespace MontajUI.Backend.Controllers
             assignment.ClosedAt = null;
             assignment.Note = request.Note ?? assignment.Note;
 
-            item.Stok -= request.Quantity;
+            await _stockService.ApplyWarehouseStockDeltaAsync(item.EquipmentItemID, -request.Quantity, request.LocationId);
             item.AssignedQuantity += request.Quantity;
 
             var movement = new InventoryMovement
@@ -198,7 +219,18 @@ namespace MontajUI.Backend.Controllers
 
             await PersistWithTransactionAsync(movement);
 
-            return Ok(BuildOperationResult(item, assignment, movement));
+            var calibrationStatus = _calibrationService.GetCalibrationStatus(item);
+            string? calibrationWarningMessage = null;
+            if (calibrationStatus == CalibrationStatus.Overdue)
+            {
+                calibrationWarningMessage = "Bu ekipmanın kalibrasyon süresi geçmiş durumda.";
+            }
+            else if (calibrationStatus == CalibrationStatus.Unknown)
+            {
+                calibrationWarningMessage = "Kalibrasyon bilgileri eksik, lütfen kalibrasyon tarihini ve periyodunu kontrol edin.";
+            }
+
+            return Ok(BuildOperationResult(item, assignment, movement, calibrationStatus, calibrationWarningMessage));
         }
 
         [HttpPost("in")]
@@ -229,7 +261,7 @@ namespace MontajUI.Backend.Controllers
                 assignment.ClosedAt = DateTime.UtcNow;
             }
 
-            item.Stok += request.Quantity;
+            await _stockService.ApplyWarehouseStockDeltaAsync(item.EquipmentItemID, request.Quantity, request.LocationId);
             item.AssignedQuantity = Math.Max(0, item.AssignedQuantity - request.Quantity);
 
             var movement = new InventoryMovement
@@ -288,7 +320,7 @@ namespace MontajUI.Backend.Controllers
                 {
                     return BadRequest("Depoda yeterli stok yok.");
                 }
-                item.Stok -= request.Quantity;
+                await _stockService.ApplyWarehouseStockDeltaAsync(item.EquipmentItemID, -request.Quantity, request.LocationId);
             }
 
             var movement = new InventoryMovement
@@ -348,7 +380,7 @@ namespace MontajUI.Backend.Controllers
                     return BadRequest("Depoda yeterli stok yok.");
                 }
 
-                item.Stok -= request.Quantity;
+                await _stockService.ApplyWarehouseStockDeltaAsync(item.EquipmentItemID, -request.Quantity, request.LocationId);
             }
 
             var movement = new InventoryMovement
@@ -445,8 +477,19 @@ namespace MontajUI.Backend.Controllers
             }
         }
 
-        private InventoryOperationResult BuildOperationResult(EquipmentItem item, InventoryAssignment? assignment, InventoryMovement movement) =>
-            new InventoryOperationResult
+        private InventoryOperationResult BuildOperationResult(
+            EquipmentItem item,
+            InventoryAssignment? assignment,
+            InventoryMovement movement,
+            CalibrationStatus? calibrationStatus = null,
+            string? calibrationWarningMessage = null)
+        {
+            var resolvedStatus = calibrationStatus ??
+                                 (item.IsCalibrationRequired
+                                     ? _calibrationService.GetCalibrationStatus(item)
+                                     : CalibrationStatus.NotRequired);
+
+            return new InventoryOperationResult
             {
                 Stock = new StockSnapshotDto
                 {
@@ -456,7 +499,11 @@ namespace MontajUI.Backend.Controllers
                 },
                 Assignment = assignment != null ? MapAssignment(assignment) : null,
                 Movement = MapMovement(movement),
+                CalibrationStatus = resolvedStatus.ToString(),
+                CalibrationWarning = !string.IsNullOrWhiteSpace(calibrationWarningMessage),
+                CalibrationWarningMessage = calibrationWarningMessage,
             };
+        }
 
         private string ResolveUser(string? provided) =>
             string.IsNullOrWhiteSpace(provided)
@@ -478,6 +525,8 @@ namespace MontajUI.Backend.Controllers
         public string? Note { get; set; }
 
         public string? PerformedBy { get; set; }
+
+        public int? LocationId { get; set; }
     }
 
     public class InventoryInRequest
@@ -494,6 +543,8 @@ namespace MontajUI.Backend.Controllers
         public string? Note { get; set; }
 
         public string? PerformedBy { get; set; }
+
+        public int? LocationId { get; set; }
     }
 
     public class InventoryAdjustmentRequest
@@ -509,6 +560,8 @@ namespace MontajUI.Backend.Controllers
         public string? Reason { get; set; }
 
         public string? PerformedBy { get; set; }
+
+        public int? LocationId { get; set; }
     }
 
     public class InventoryAssignmentDto
@@ -553,6 +606,9 @@ namespace MontajUI.Backend.Controllers
         public StockSnapshotDto Stock { get; set; } = new();
         public InventoryAssignmentDto? Assignment { get; set; }
         public InventoryMovementDto Movement { get; set; } = new();
+        public bool CalibrationWarning { get; set; }
+        public string? CalibrationWarningMessage { get; set; }
+        public string? CalibrationStatus { get; set; }
     }
 
     public class ScrapLossReportFilterDto
@@ -576,5 +632,12 @@ namespace MontajUI.Backend.Controllers
         public int? PersonnelId { get; set; }
         public string? PersonnelName { get; set; }
         public string? Reason { get; set; }
+    }
+
+    public class LocationListItemDto
+    {
+        public int LocationId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Code { get; set; }
     }
 }

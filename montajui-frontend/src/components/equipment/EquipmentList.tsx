@@ -40,9 +40,20 @@ export type EquipmentItem = {
   sayimTarihi?: string | null;
   fiyat?: number | null;
   gorselUrl?: string | null;
+  minStock?: number | null;
+  isCalibrationRequired?: boolean;
+  lastCalibrationDate?: string | null;
+  calibrationIntervalDays?: number | null;
+  calibrationStatus?: string | null;
 };
 
 type View = 'dashboard' | 'products' | 'low-stock' | 'locations' | 'stock-movement' | 'transactions' | 'assignments' | 'scrap-loss-report';
+
+export type InventoryOperationResult = {
+  calibrationWarning?: boolean;
+  calibrationWarningMessage?: string | null;
+  calibrationStatus?: string | null;
+};
 
 export type TransactionRecord = {
   id: string;
@@ -67,6 +78,7 @@ export type InventoryActionPayload =
       quantity: number;
       note?: string;
       performedBy?: string;
+      locationId?: number;
     }
   | {
       action: 'SCRAP' | 'LOST';
@@ -75,6 +87,7 @@ export type InventoryActionPayload =
       personnelId?: number;
       note?: string;
       performedBy?: string;
+      locationId?: number;
     };
 
 const normalizeStatus = (value?: string | null): EquipmentStatus => {
@@ -207,7 +220,7 @@ const EquipmentList: React.FC = () => {
   };
 
   const handleSaveFromDialog = async (data: any, editingIdFromDialog: number | null) => {
-    // dialog bize string’ler gönderiyor; payload’ı senin eski handleSubmit’tekiyle aynı kur.
+    // dialog bize string'ler gönderiyor; payload'ı senin eski handleSubmit'tekiyle aynı kur.
     const payload = {
       siraNo: Number(data.siraNo) || 0,
       kalemNo: data.kalemNo.trim(),
@@ -222,10 +235,18 @@ const EquipmentList: React.FC = () => {
       stok: Number(data.stok) || 0,
       durum: data.durum,
       lokasyon: data.lokasyon?.trim() || null,
+      minStock: data.minStock ? Number(data.minStock) : null,
       sonKullanimTarihi: data.sonKullanimTarihi ? new Date(data.sonKullanimTarihi).toISOString() : null,
       sayimTarihi: data.sayimTarihi ? new Date(data.sayimTarihi).toISOString() : null,
       fiyat: data.fiyat ? Number(data.fiyat) : null,
       gorselUrl: data.gorselUrl?.trim() || null,
+      isCalibrationRequired: Boolean(data.isCalibrationRequired),
+      lastCalibrationDate: data.lastCalibrationDate
+        ? new Date(data.lastCalibrationDate).toISOString()
+        : null,
+      calibrationIntervalDays: data.calibrationIntervalDays
+        ? Math.max(0, Number(data.calibrationIntervalDays))
+        : null,
     };
 
     try {
@@ -260,13 +281,15 @@ const EquipmentList: React.FC = () => {
     setConfirmOpen(true);
   };
 
-  const handleInventoryAction = async (payload: InventoryActionPayload) => {
+  const handleInventoryAction = async (
+    payload: InventoryActionPayload,
+  ): Promise<InventoryOperationResult | null> => {
     const product = items.find((i) => i.equipmentItemID === payload.itemId);
     if (!product) {
-      setError('Malzeme bulunamad?.');
-      return;
+      setError('Malzeme bulunamadı.');
+      return null;
     }
-    await saveInventoryAction(payload);
+    return saveInventoryAction(payload);
   };
 
   const handleNavChange = (view: View) => {
@@ -300,7 +323,7 @@ const EquipmentList: React.FC = () => {
 // ... tüm useState'ler, helpers ve handler'lar TANIMLANDIKTAN SONRA:
 
 
-const saveInventoryAction = useCallback(async (payload: InventoryActionPayload) => {
+const saveInventoryAction = useCallback(async (payload: InventoryActionPayload): Promise<InventoryOperationResult | null> => {
   try {
     setIsSaving(true);
     setStatusMessage(null);
@@ -317,6 +340,7 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload) 
         quantity: payload.quantity,
         note: payload.note,
         performedBy: payload.performedBy,
+        locationId: payload.locationId,
       };
     } else {
       url = payload.action === 'SCRAP' ? '/api/inventory/scrap' : '/api/inventory/lost';
@@ -326,17 +350,20 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload) 
         quantity: payload.quantity,
         reason: payload.note,
         performedBy: payload.performedBy,
+        locationId: payload.locationId,
       };
     }
 
-    await apiClient.post(url, body);
+    const response = await apiClient.post(url, body);
 
     setStatusMessage('İşlem kaydedildi.');
     await loadItems();
     await loadTransactions();
+    return response.data as InventoryOperationResult;
   } catch (err) {
     console.error('Inventory movement save failed', err);
     setError('İşlem kaydedilemedi.');
+    return null;
   } finally {
     setIsSaving(false);
   }

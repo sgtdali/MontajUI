@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MontajUI.Backend.Data;
 using MontajUI.Backend.Models;
+using MontajUI.Backend.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,10 +21,12 @@ namespace MontajUI.Backend.Controllers
     public class EquipmentItemsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICalibrationService _calibrationService;
 
-        public EquipmentItemsController(ApplicationDbContext context)
+        public EquipmentItemsController(ApplicationDbContext context, ICalibrationService calibrationService)
         {
             _context = context;
+            _calibrationService = calibrationService;
         }
 
         [HttpPost("import-csv")]
@@ -108,6 +111,11 @@ namespace MontajUI.Backend.Controllers
                 .ThenBy(item => item.KalemNo)
                 .ToListAsync();
 
+            foreach (var item in items)
+            {
+                item.CalibrationStatus = _calibrationService.GetCalibrationStatus(item);
+            }
+
             return Ok(items);
         }
 
@@ -120,6 +128,8 @@ namespace MontajUI.Backend.Controllers
             {
                 return NotFound();
             }
+
+            item.CalibrationStatus = _calibrationService.GetCalibrationStatus(item);
 
             return Ok(item);
         }
@@ -149,6 +159,10 @@ namespace MontajUI.Backend.Controllers
                 Durum = request.Durum.Trim(),
                 Lokasyon = request.Lokasyon?.Trim(),
                 Stok = request.Stok,
+                MinStock = request.MinStock,
+                IsCalibrationRequired = request.IsCalibrationRequired,
+                LastCalibrationDate = request.LastCalibrationDate,
+                CalibrationIntervalDays = request.CalibrationIntervalDays,
                 SonKullanimTarihi = request.SonKullanimTarihi,
                 SayimTarihi = request.SayimTarihi,
                 Fiyat = request.Fiyat,
@@ -157,6 +171,8 @@ namespace MontajUI.Backend.Controllers
 
             _context.EquipmentItems.Add(newItem);
             await _context.SaveChangesAsync();
+
+            newItem.CalibrationStatus = _calibrationService.GetCalibrationStatus(newItem);
 
             return CreatedAtAction(nameof(GetEquipmentItem), new { id = newItem.EquipmentItemID }, newItem);
         }
@@ -190,6 +206,10 @@ namespace MontajUI.Backend.Controllers
             existing.Durum = request.Durum.Trim();
             existing.Lokasyon = request.Lokasyon?.Trim();
             existing.Stok = request.Stok;
+            existing.MinStock = request.MinStock;
+            existing.IsCalibrationRequired = request.IsCalibrationRequired;
+            existing.LastCalibrationDate = request.LastCalibrationDate;
+            existing.CalibrationIntervalDays = request.CalibrationIntervalDays;
             existing.SonKullanimTarihi = request.SonKullanimTarihi;
             existing.SayimTarihi = request.SayimTarihi;
             existing.Fiyat = request.Fiyat;
@@ -262,6 +282,15 @@ namespace MontajUI.Backend.Controllers
 
         [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
         public int Stok { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
+        public int? MinStock { get; set; }
+
+        public bool IsCalibrationRequired { get; set; }
+
+        public DateTime? LastCalibrationDate { get; set; }
+
+        public int? CalibrationIntervalDays { get; set; }
 
         public DateTime? SonKullanimTarihi { get; set; }
 
