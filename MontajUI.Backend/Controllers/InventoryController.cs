@@ -86,6 +86,67 @@ namespace MontajUI.Backend.Controllers
             return Ok(rows.Select(MapMovement));
         }
 
+        [HttpGet("scrap-loss")]
+        public async Task<ActionResult<IEnumerable<ScrapLossReportRowDto>>> GetScrapLossReport(
+            [FromQuery] ScrapLossReportFilterDto filters)
+        {
+            var query = _context.InventoryMovements
+                .AsNoTracking()
+                .Include(m => m.EquipmentItem)
+                .Include(m => m.Personnel)
+                .Where(m => m.MovementType == "SCRAP" || m.MovementType == "LOST")
+                .AsQueryable();
+
+            if (filters.StartDate.HasValue)
+            {
+                var start = filters.StartDate.Value.Date;
+                query = query.Where(m => m.CreatedAt >= start);
+            }
+
+            if (filters.EndDate.HasValue)
+            {
+                var endExclusive = filters.EndDate.Value.Date.AddDays(1);
+                query = query.Where(m => m.CreatedAt < endExclusive);
+            }
+
+            if (!string.IsNullOrWhiteSpace(filters.MovementType) &&
+                (string.Equals(filters.MovementType, "SCRAP", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(filters.MovementType, "LOST", StringComparison.OrdinalIgnoreCase)))
+            {
+                var normalizedType = filters.MovementType!.ToUpperInvariant();
+                query = query.Where(m => m.MovementType == normalizedType);
+            }
+
+            if (filters.ItemId.HasValue)
+            {
+                query = query.Where(m => m.EquipmentItemId == filters.ItemId.Value);
+            }
+
+            if (filters.PersonnelId.HasValue)
+            {
+                query = query.Where(m => m.PersonnelId == filters.PersonnelId.Value);
+            }
+
+            var rows = await query
+                .OrderByDescending(m => m.CreatedAt)
+                .Select(m => new ScrapLossReportRowDto
+                {
+                    MovementId = m.InventoryMovementId,
+                    CreatedAt = m.CreatedAt,
+                    MovementType = m.MovementType,
+                    ItemId = m.EquipmentItemId,
+                    ItemName = m.EquipmentItem!.KalemTanim,
+                    ItemCode = m.EquipmentItem.KalemNo,
+                    Quantity = m.Quantity,
+                    PersonnelId = m.PersonnelId,
+                    PersonnelName = m.Personnel != null ? m.Personnel.FullName : null,
+                    Reason = m.Reason,
+                })
+                .ToListAsync();
+
+            return Ok(rows);
+        }
+
         [HttpPost("out")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<InventoryOperationResult>> AssignToPersonnel([FromBody] InventoryOutRequest request)
@@ -492,5 +553,28 @@ namespace MontajUI.Backend.Controllers
         public StockSnapshotDto Stock { get; set; } = new();
         public InventoryAssignmentDto? Assignment { get; set; }
         public InventoryMovementDto Movement { get; set; } = new();
+    }
+
+    public class ScrapLossReportFilterDto
+    {
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public string? MovementType { get; set; }
+        public int? ItemId { get; set; }
+        public int? PersonnelId { get; set; }
+    }
+
+    public class ScrapLossReportRowDto
+    {
+        public int MovementId { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string MovementType { get; set; } = string.Empty;
+        public int ItemId { get; set; }
+        public string ItemName { get; set; } = string.Empty;
+        public string ItemCode { get; set; } = string.Empty;
+        public int Quantity { get; set; }
+        public int? PersonnelId { get; set; }
+        public string? PersonnelName { get; set; }
+        public string? Reason { get; set; }
     }
 }

@@ -1,10 +1,10 @@
-import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, History, MapPin, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, History, MapPin, ClipboardList, AlertTriangle } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
 // EquipmentList.tsx'teki View tipi ile birebir
-type View = 'dashboard' | 'products' | 'low-stock' | 'locations' | 'stock-movement' | 'transactions' | 'assignments';
+type View = 'dashboard' | 'products' | 'low-stock' | 'locations' | 'stock-movement' | 'transactions' | 'assignments' | 'scrap-loss-report';
 
 interface InventoryNavProps {
   currentView: View;
@@ -24,6 +24,7 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
     { id: 'stock-movement', label: 'Stok Hareketi',  icon: ArrowRightLeft },
     { id: 'transactions',   label: 'İşlem Geçmişi',  icon: History },
     { id: 'assignments',    label: 'Aktif Zimmetler', icon: ClipboardList },
+    { id: 'scrap-loss-report', label: 'Hurda & Kayıp Raporu', icon: AlertTriangle },
   ];
 
   return (

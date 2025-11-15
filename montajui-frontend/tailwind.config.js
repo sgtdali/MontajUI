@@ -12,6 +12,7 @@ module.exports = {
     extend: {
       // 🔹 shadcn/ui ve senin komponentlerin beklediği genel tema anahtarları
       colors: {
+     
         background: '#ffffff',
         foreground: '#0f172a',
         ring: '#2563eb', 
@@ -36,7 +37,7 @@ module.exports = {
           foreground: "#0f172a",        // metin rengi
         },
         input: {
-          DEFAULT: "#f8fafc",
+          DEFAULT: "#e2e8f0",
           background: "#ffffff",
         },
         // 🔹 Card ve muted için eksik olan anahtarlar
@@ -62,6 +63,7 @@ module.exports = {
           border: {
             subtle: '#e0e0e3',
             strong: '#d0d0d5',
+           
           },
         },
       },
