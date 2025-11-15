@@ -27,6 +27,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IPlanningScheduler, PlanningScheduler>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<ICalibrationService, CalibrationService>();
+builder.Services.AddScoped<IStockOverviewService, StockOverviewService>();
 
 // JWT authentication ekle
 builder.Services.AddAuthentication(options =>

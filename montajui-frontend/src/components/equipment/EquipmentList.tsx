@@ -18,6 +18,9 @@ import InventoryConfirmDialog from "./InventoryConfirmDialog";
 import EquipmentListLocations from './EquipmentListLocations';
 import EquipmentListAssignments from './EquipmentListAssignments';
 import EquipmentScrapLossReport from './EquipmentScrapLossReport';
+import EquipmentMovementReport from './EquipmentMovementReport';
+import EquipmentStockOverview from './EquipmentStockOverview';
+import EquipmentCriticalStock from './EquipmentCriticalStock';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
@@ -47,7 +50,18 @@ export type EquipmentItem = {
   calibrationStatus?: string | null;
 };
 
-type View = 'dashboard' | 'products' | 'low-stock' | 'locations' | 'stock-movement' | 'transactions' | 'assignments' | 'scrap-loss-report';
+type View =
+  | 'dashboard'
+  | 'products'
+  | 'low-stock'
+  | 'locations'
+  | 'stock-movement'
+  | 'transactions'
+  | 'assignments'
+  | 'scrap-loss-report'
+  | 'movement-report'
+  | 'stock-overview'
+  | 'critical-stock';
 
 export type InventoryOperationResult = {
   calibrationWarning?: boolean;
@@ -388,7 +402,7 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
   );
 
   const renderAssignments = () => (
-    <EquipmentListAssignments />
+    <EquipmentListAssignments items={items} />
   );
 
   const renderTransactions = () => (
@@ -397,6 +411,25 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
 
   const renderScrapLossReport = () => (
     <EquipmentScrapLossReport items={items} />
+  );
+
+  const renderMovementReport = () => (
+    <EquipmentMovementReport items={items} />
+  );
+
+  const [preselectedLocationForCritical, setPreselectedLocationForCritical] = useState<string>('all');
+
+  const renderStockOverview = () => (
+    <EquipmentStockOverview
+      onShowCriticalStock={(locationId) => {
+        setPreselectedLocationForCritical(locationId);
+        setCurrentView('critical-stock');
+      }}
+    />
+  );
+
+  const renderCriticalStock = () => (
+    <EquipmentCriticalStock initialLocationId={preselectedLocationForCritical} />
   );
 
   const renderView = () => {
@@ -417,6 +450,12 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
         return renderAssignments();
       case 'scrap-loss-report':
         return renderScrapLossReport();
+      case 'movement-report':
+        return renderMovementReport();
+      case 'stock-overview':
+        return renderStockOverview();
+      case 'critical-stock':
+        return renderCriticalStock();
       default:
         return renderDashboard();
     }

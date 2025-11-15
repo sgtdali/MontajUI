@@ -173,6 +173,155 @@ namespace MontajUI.Backend.Controllers
             return Ok(rows);
         }
 
+        [HttpGet("reports/stock-overview")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<StockOverviewResultDto>> GetStockOverview(
+            [FromServices] IStockOverviewService stockOverviewService,
+            [FromQuery] int? locationId,
+            [FromQuery] string? search)
+        {
+            var overview = await stockOverviewService.GetStockOverviewAsync(locationId);
+            var filtered = overview.Items.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var normalized = search.Trim().ToLower();
+                filtered = filtered.Where(item =>
+                    item.ItemName.ToLower().Contains(normalized) ||
+                    (!string.IsNullOrEmpty(item.ItemCode) && item.ItemCode.ToLower().Contains(normalized)));
+            }
+
+            var filteredList = filtered.ToList();
+            var summary = new StockOverviewSummaryDto
+            {
+                TotalItems = filteredList.Count,
+                TotalQuantityOnHand = filteredList.Sum(i => i.TotalOnHand),
+                TotalQuantityAssigned = filteredList.Sum(i => i.TotalAssigned),
+                TotalCriticalItems = filteredList.Count(i => i.IsBelowMinStock),
+            };
+
+            return Ok(new StockOverviewResultDto
+            {
+                Summary = summary,
+                Items = filteredList,
+            });
+        }
+
+        [HttpGet("reports/critical-stock")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<CriticalStockReportDto>> GetCriticalStock(
+            [FromServices] IStockOverviewService stockOverviewService,
+            [FromQuery] int? locationId,
+            [FromQuery] string? search)
+        {
+            var overview = await stockOverviewService.GetStockOverviewAsync(locationId);
+            var filtered = overview.Items
+                .Where(item => item.IsBelowMinStock);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var normalized = search.Trim().ToLower();
+                filtered = filtered.Where(item =>
+                    item.ItemName.ToLower().Contains(normalized) ||
+                    (!string.IsNullOrEmpty(item.ItemCode) && item.ItemCode.ToLower().Contains(normalized)));
+            }
+
+            var criticalList = filtered.ToList();
+
+            var summary = new StockOverviewSummaryDto
+            {
+                TotalItems = criticalList.Count,
+                TotalQuantityOnHand = criticalList.Sum(i => i.TotalOnHand),
+                TotalQuantityAssigned = criticalList.Sum(i => i.TotalAssigned),
+                TotalCriticalItems = criticalList.Count,
+            };
+
+            return Ok(new CriticalStockReportDto
+            {
+                Summary = summary,
+                Items = criticalList,
+            });
+        }
+
+        [HttpGet("movements/report")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryMovementReportDto>> GetInventoryMovementReport(
+            [FromQuery] InventoryMovementReportFilterDto filters)
+        {
+            var query = _context.InventoryMovements
+                .AsNoTracking()
+                .Include(m => m.EquipmentItem)
+                .Include(m => m.Personnel)
+                .AsQueryable();
+
+            if (filters.StartDate.HasValue)
+            {
+                var startDate = filters.StartDate.Value.Date;
+                query = query.Where(m => m.CreatedAt >= startDate);
+            }
+
+            if (filters.EndDate.HasValue)
+            {
+                var endDate = filters.EndDate.Value.Date.AddDays(1).AddTicks(-1);
+                query = query.Where(m => m.CreatedAt <= endDate);
+            }
+
+            if (!string.IsNullOrWhiteSpace(filters.MovementTypes))
+            {
+                var allowedTypes = filters.MovementTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(t => t.ToUpperInvariant())
+                    .ToList();
+
+                if (allowedTypes.Count > 0)
+                {
+                    query = query.Where(m => allowedTypes.Contains(m.MovementType.ToUpper()));
+                }
+            }
+
+            if (filters.ItemId.HasValue)
+            {
+                query = query.Where(m => m.EquipmentItemId == filters.ItemId.Value);
+            }
+
+            if (filters.PersonnelId.HasValue)
+            {
+                query = query.Where(m => m.PersonnelId == filters.PersonnelId.Value);
+            }
+
+            var rows = await query
+                .OrderByDescending(m => m.CreatedAt)
+                .Select(m => new InventoryMovementReportRowDto
+                {
+                    MovementId = m.InventoryMovementId,
+                    CreatedAt = m.CreatedAt,
+                    MovementType = m.MovementType,
+                    ItemId = m.EquipmentItemId,
+                    ItemName = m.EquipmentItem != null ? m.EquipmentItem.KalemTanim : string.Empty,
+                    ItemCode = m.EquipmentItem != null ? m.EquipmentItem.KalemNo : null,
+                    Quantity = m.Quantity,
+                    PersonnelId = m.PersonnelId,
+                    PersonnelName = m.Personnel != null ? m.Personnel.FullName : null,
+                    Reason = m.Reason,
+                })
+                .ToListAsync();
+
+            var summary = new InventoryMovementReportSummaryDto
+            {
+                TotalCount = rows.Count,
+                QuantityByMovementType = rows
+                    .GroupBy(r => r.MovementType)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Sum(r => r.Quantity)),
+            };
+
+            return Ok(new InventoryMovementReportDto
+            {
+                Summary = summary,
+                Rows = rows,
+            });
+        }
+
         [HttpPost("out")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<InventoryOperationResult>> AssignToPersonnel([FromBody] InventoryOutRequest request)
@@ -639,5 +788,46 @@ namespace MontajUI.Backend.Controllers
         public int LocationId { get; set; }
         public string Name { get; set; } = string.Empty;
         public string? Code { get; set; }
+    }
+
+    public class InventoryMovementReportFilterDto
+    {
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public string? MovementTypes { get; set; }
+        public int? ItemId { get; set; }
+        public int? PersonnelId { get; set; }
+    }
+
+    public class InventoryMovementReportRowDto
+    {
+        public int MovementId { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string MovementType { get; set; } = string.Empty;
+        public int ItemId { get; set; }
+        public string ItemName { get; set; } = string.Empty;
+        public string? ItemCode { get; set; }
+        public int Quantity { get; set; }
+        public int? PersonnelId { get; set; }
+        public string? PersonnelName { get; set; }
+        public string? Reason { get; set; }
+    }
+
+    public class InventoryMovementReportSummaryDto
+    {
+        public int TotalCount { get; set; }
+        public Dictionary<string, int> QuantityByMovementType { get; set; } = new();
+    }
+
+    public class InventoryMovementReportDto
+    {
+        public InventoryMovementReportSummaryDto Summary { get; set; } = new();
+        public List<InventoryMovementReportRowDto> Rows { get; set; } = new();
+    }
+
+    public class CriticalStockReportDto
+    {
+        public StockOverviewSummaryDto Summary { get; set; } = new();
+        public List<ItemStockSnapshotDto> Items { get; set; } = new();
     }
 }
