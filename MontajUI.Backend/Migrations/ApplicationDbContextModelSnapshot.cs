@@ -126,6 +126,9 @@ namespace MontajUI.Backend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("AssignedQuantity")
+                        .HasColumnType("int");
+
                     b.Property<string>("Durum")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -187,45 +190,6 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("EquipmentItems");
                 });
 
-            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentStockMovement", b =>
-                {
-                    b.Property<int>("EquipmentStockMovementID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EquipmentStockMovementID"));
-
-                    b.Property<int>("EquipmentItemID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("MovementType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime>("Timestamp")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("UserName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.HasKey("EquipmentStockMovementID");
-
-                    b.HasIndex("EquipmentItemID");
-
-                    b.ToTable("EquipmentStockMovements");
-                });
-
             modelBuilder.Entity("MontajUI.Backend.Models.Instruction", b =>
                 {
                     b.Property<int>("InstructionID")
@@ -256,6 +220,50 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Instructions");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryAssignment", b =>
+                {
+                    b.Property<int>("InventoryAssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryAssignmentId"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EquipmentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("PersonnelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityRemaining")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Active");
+
+                    b.HasKey("InventoryAssignmentId");
+
+                    b.HasIndex("PersonnelId");
+
+                    b.HasIndex("EquipmentItemId", "PersonnelId", "Status")
+                        .HasDatabaseName("IX_Assignments_Item_Person_Status");
+
+                    b.ToTable("InventoryAssignments");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.InventoryLocation", b =>
                 {
                     b.Property<int>("InventoryLocationID")
@@ -276,6 +284,54 @@ namespace MontajUI.Backend.Migrations
                     b.HasKey("InventoryLocationID");
 
                     b.ToTable("InventoryLocations");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryMovement", b =>
+                {
+                    b.Property<int>("InventoryMovementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryMovementId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("EquipmentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InventoryAssignmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("PersonnelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("InventoryMovementId");
+
+                    b.HasIndex("EquipmentItemId");
+
+                    b.HasIndex("InventoryAssignmentId");
+
+                    b.HasIndex("PersonnelId");
+
+                    b.ToTable("InventoryMovements");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Issue", b =>
@@ -752,15 +808,48 @@ namespace MontajUI.Backend.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentStockMovement", b =>
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryAssignment", b =>
                 {
                     b.HasOne("MontajUI.Backend.Models.EquipmentItem", "EquipmentItem")
+                        .WithMany("Assignments")
+                        .HasForeignKey("EquipmentItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.Personnel", "Personnel")
                         .WithMany()
-                        .HasForeignKey("EquipmentItemID")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("PersonnelId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("EquipmentItem");
+
+                    b.Navigation("Personnel");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryMovement", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.EquipmentItem", "EquipmentItem")
+                        .WithMany("Movements")
+                        .HasForeignKey("EquipmentItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Backend.Models.InventoryAssignment", "InventoryAssignment")
+                        .WithMany("Movements")
+                        .HasForeignKey("InventoryAssignmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MontajUI.Backend.Models.Personnel", "Personnel")
+                        .WithMany()
+                        .HasForeignKey("PersonnelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("EquipmentItem");
+
+                    b.Navigation("InventoryAssignment");
+
+                    b.Navigation("Personnel");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
@@ -842,6 +931,18 @@ namespace MontajUI.Backend.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("SuccessorTask");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentItem", b =>
+                {
+                    b.Navigation("Assignments");
+
+                    b.Navigation("Movements");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.InventoryAssignment", b =>
+                {
+                    b.Navigation("Movements");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>

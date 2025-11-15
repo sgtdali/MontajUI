@@ -34,6 +34,7 @@ export type EquipmentItem = {
   durum?: string | null;
   lokasyon?: string | null;
   stok: number;
+  assignedQuantity?: number;
   sonKullanimTarihi?: string | null;
   sayimTarihi?: string | null;
   fiyat?: number | null;
@@ -47,7 +48,7 @@ export type TransactionRecord = {
   productId: number;
   productName: string;
   sku: string;
-  type: 'entry' | 'exit' | 'scrap';
+  type: 'OUT' | 'IN' | 'SCRAP' | 'LOST';
   quantity: number;
   reason: string;
   user?: string;
@@ -55,7 +56,25 @@ export type TransactionRecord = {
   time: string;
 };
 
-type MovementKind = 'entry' | 'exit' | 'scrap';
+type InventoryActionType = 'OUT' | 'IN' | 'SCRAP' | 'LOST';
+
+export type InventoryActionPayload =
+  | {
+      action: 'OUT' | 'IN';
+      itemId: number;
+      personnelId: number;
+      quantity: number;
+      note?: string;
+      performedBy?: string;
+    }
+  | {
+      action: 'SCRAP' | 'LOST';
+      itemId: number;
+      quantity: number;
+      personnelId?: number;
+      note?: string;
+      performedBy?: string;
+    };
 
 const normalizeStatus = (value?: string | null): EquipmentStatus => {
   const normalized = (value ?? 'aktif').toLowerCase();
@@ -98,8 +117,39 @@ const EquipmentList: React.FC = () => {
 
   const loadTransactions = useCallback(async () => {
     try {
-      const response = await apiClient.get<TransactionRecord[]>('/api/equipmentstockmovements');
-      setTransactions(response.data);
+      const response = await apiClient.get<Array<{
+        movementId: number;
+        itemId: number;
+        itemName: string;
+        itemCode: string;
+        movementType: InventoryActionType;
+        quantity: number;
+        reason?: string;
+        createdAt: string;
+        createdBy: string;
+      }>>('/api/inventory/movements?take=200');
+
+      const mapped: TransactionRecord[] = response.data.map((movement) => {
+        const created = new Date(movement.createdAt);
+        const formattedDate = created.toLocaleDateString('tr-TR');
+        const formattedTime = created.toLocaleTimeString('tr-TR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        return {
+          id: String(movement.movementId),
+          productId: movement.itemId,
+          productName: movement.itemName,
+          sku: movement.itemCode,
+          type: movement.movementType,
+          quantity: movement.quantity,
+          reason: movement.reason ?? '',
+          user: movement.createdBy,
+          date: formattedDate,
+          time: formattedTime,
+        };
+      });
+      setTransactions(mapped);
     } catch (err) {
       console.error('Stock movements could not be loaded', err);
     }
@@ -209,25 +259,13 @@ const EquipmentList: React.FC = () => {
     setConfirmOpen(true);
   };
 
-  const handleStockMovement = async ({
-    productId,
-    type,
-    quantity,
-    reason,
-    user,
-  }: {
-    productId: number;
-    type: MovementKind;
-    quantity: number;
-    reason: string;
-    user?: string;
-  }) => {
-    const product = items.find((i) => i.equipmentItemID === productId);
+  const handleInventoryAction = async (payload: InventoryActionPayload) => {
+    const product = items.find((i) => i.equipmentItemID === payload.itemId);
     if (!product) {
-      setError('Malzeme bulunamadı.');
+      setError('Malzeme bulunamad?.');
       return;
     }
-    await saveStockMovement({ product, type, quantity, reason, user });
+    await saveInventoryAction(payload);
   };
 
   const handleNavChange = (view: View) => {
@@ -253,7 +291,6 @@ const EquipmentList: React.FC = () => {
       onAddNew={openDialogForCreate}
       onEdit={handleEdit}
       onDelete={handleDelete}
-      transactions={transactions}
       onImportCsv={handleImportButtonClick}
       isImporting={isImporting}
     />
@@ -262,38 +299,43 @@ const EquipmentList: React.FC = () => {
 // ... tüm useState'ler, helpers ve handler'lar TANIMLANDIKTAN SONRA:
 
 
-const saveStockMovement = useCallback(async ({
-  product,
-  type,
-  quantity,
-  reason,
-  user,
-}: {
-  product: EquipmentItem;
-  type: MovementKind;
-  quantity: number;
-  reason: string;
-  user?: string;
-}) => {
+const saveInventoryAction = useCallback(async (payload: InventoryActionPayload) => {
   try {
     setIsSaving(true);
     setStatusMessage(null);
     setError(null);
 
-    await apiClient.post('/api/equipmentstockmovements', {
-      equipmentItemId: product.equipmentItemID,
-      type,
-      quantity,
-      reason,
-      user: user ?? '',
-    });
+    let url = '';
+    let body: Record<string, unknown> = {};
 
-    setStatusMessage('Stok hareketi kaydedildi.');
+    if (payload.action === 'OUT' || payload.action === 'IN') {
+      url = payload.action === 'OUT' ? '/api/inventory/out' : '/api/inventory/in';
+      body = {
+        itemId: payload.itemId,
+        personnelId: payload.personnelId,
+        quantity: payload.quantity,
+        note: payload.note,
+        performedBy: payload.performedBy,
+      };
+    } else {
+      url = payload.action === 'SCRAP' ? '/api/inventory/scrap' : '/api/inventory/lost';
+      body = {
+        itemId: payload.itemId,
+        personnelId: payload.personnelId,
+        quantity: payload.quantity,
+        reason: payload.note,
+        performedBy: payload.performedBy,
+      };
+    }
+
+    await apiClient.post(url, body);
+
+    setStatusMessage('İşlem kaydedildi.');
     await loadItems();
     await loadTransactions();
   } catch (err) {
-    console.error('Equipment movement save failed', err);
-    setError('Stok hareketi kaydedilemedi.');
+    console.error('Inventory movement save failed', err);
+    setError('İşlem kaydedilemedi.');
   } finally {
     setIsSaving(false);
   }
@@ -309,7 +351,7 @@ const saveStockMovement = useCallback(async ({
   const renderStockMovement = () => (
     <EquipmentListStockMovement
       items={items}
-      onStockMovement={handleStockMovement}
+      onInventoryAction={handleInventoryAction}
     />
   );
 

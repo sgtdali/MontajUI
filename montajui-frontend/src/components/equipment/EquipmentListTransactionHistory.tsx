@@ -17,7 +17,7 @@ export type EquipmentTransaction = {
   productId: number;
   productName: string;
   sku: string;
-  type: 'entry' | 'exit' | 'scrap'; // burada entry/exit/hurda geliyor
+  type: 'OUT' | 'IN' | 'SCRAP' | 'LOST';
   quantity: number;
   reason: string;
   date: string; // "dd.mm.yyyy" gibi string
@@ -36,11 +36,11 @@ const EquipmentListTransactionHistory: FC<Props> = ({ transactions }) => {
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month'>('all');
 
   // entry/exit → in/out eşlemesi
-  const normalized = useMemo(
+const normalized = useMemo(
     () =>
       transactions.map(t => ({
         ...t,
-        ioType: t.type === 'entry' ? 'in' as const : 'out' as const,
+        ioType: t.type === 'IN' ? 'in' as const : 'out' as const,
         // Date objesi oluştur (tarih filtrelemede kullanılacak)
         _dateObj: toDate(t.date, t.time),
       })),

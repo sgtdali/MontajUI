@@ -22,7 +22,8 @@ namespace MontajUI.Backend.Data
         public DbSet<MachineReservation> MachineReservations { get; set; }
         public DbSet<SiteLog> SiteLogs { get; set; }
         public DbSet<Issue> Issues { get; set; }
-        public DbSet<EquipmentStockMovement> EquipmentStockMovements { get; set; }
+        public DbSet<InventoryMovement> InventoryMovements { get; set; }
+        public DbSet<InventoryAssignment> InventoryAssignments { get; set; }
         public DbSet<InventoryLocation> InventoryLocations { get; set; }
         public DbSet<PlanProject> PlanProjects { get; set; }
         public DbSet<PlanTask> PlanTasks { get; set; }
@@ -63,14 +64,47 @@ namespace MontajUI.Backend.Data
                 .Property(r => r.EndDate)
                 .HasColumnType("date");
 
-            modelBuilder.Entity<EquipmentStockMovement>()
-                .HasOne(m => m.EquipmentItem)
+            modelBuilder.Entity<InventoryAssignment>()
+                .HasIndex(a => new { a.EquipmentItemId, a.PersonnelId, a.Status })
+                .HasDatabaseName("IX_Assignments_Item_Person_Status");
+
+            modelBuilder.Entity<InventoryAssignment>()
+                .Property(a => a.Status)
+                .HasMaxLength(30)
+                .HasDefaultValue("Active");
+
+            modelBuilder.Entity<InventoryAssignment>()
+                .HasOne(a => a.EquipmentItem)
+                .WithMany(i => i.Assignments)
+                .HasForeignKey(a => a.EquipmentItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryAssignment>()
+                .HasOne(a => a.Personnel)
                 .WithMany()
-                .HasForeignKey(m => m.EquipmentItemID)
+                .HasForeignKey(a => a.PersonnelId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryMovement>()
+                .HasOne(m => m.EquipmentItem)
+                .WithMany(i => i.Movements)
+                .HasForeignKey(m => m.EquipmentItemId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<EquipmentStockMovement>()
-                .Property(m => m.Timestamp)
+            modelBuilder.Entity<InventoryMovement>()
+                .HasOne(m => m.Personnel)
+                .WithMany()
+                .HasForeignKey(m => m.PersonnelId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryMovement>()
+                .HasOne(m => m.InventoryAssignment)
+                .WithMany(a => a.Movements)
+                .HasForeignKey(m => m.InventoryAssignmentId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<InventoryMovement>()
+                .Property(m => m.CreatedAt)
                 .HasColumnType("datetime2");
 
             modelBuilder.Entity<SiteLog>()

@@ -49,6 +49,8 @@ namespace MontajUI.Backend.Models
 
         public int Stok { get; set; }
 
+        public int AssignedQuantity { get; set; }
+
         public DateTime? SonKullanimTarihi { get; set; }
 
         public DateTime? SayimTarihi { get; set; }
@@ -58,5 +60,9 @@ namespace MontajUI.Backend.Models
 
         [MaxLength(300)]
         public string? GorselUrl { get; set; }
+
+        public ICollection<InventoryAssignment> Assignments { get; set; } = new List<InventoryAssignment>();
+
+        public ICollection<InventoryMovement> Movements { get; set; } = new List<InventoryMovement>();
     }
 }

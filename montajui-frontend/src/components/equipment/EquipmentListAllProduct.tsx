@@ -1,6 +1,6 @@
 // src/components/inventory/EquipmentListAllProduct.tsx
 import { useMemo, useState } from 'react';
-import type { EquipmentItem, TransactionRecord } from './EquipmentList'; // aynı tip tanımını kullanıyoruz
+import type { EquipmentItem } from './EquipmentList'; // aynı tip tanımını kullanıyoruz
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
@@ -16,7 +16,6 @@ interface EquipmentListAllProductProps {
   items: EquipmentItem[];
   lowStockOnly: boolean;
   lowStockThreshold?: number;
-  transactions: TransactionRecord[];
 
   // Entegrasyon: mevcut sayfanızdaki handler'lar
   onAddNew: () => void;                // Yeni malzeme (drawer aç)
@@ -37,7 +36,6 @@ export function EquipmentListAllProduct({
   onDelete,
   onImportCsv,
   isImporting,
-  transactions,
 }: EquipmentListAllProductProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -50,16 +48,6 @@ export function EquipmentListAllProduct({
     items.forEach((i) => i.anaGrup && set.add(i.anaGrup));
     return Array.from(set);
   }, [items]);
-
-  const zimmetTotals = useMemo(() => {
-    const map = new Map<number, number>();
-    transactions.forEach((t) => {
-      if (t.type === 'exit') {
-        map.set(t.productId, (map.get(t.productId) ?? 0) + t.quantity);
-      }
-    });
-    return map;
-  }, [transactions]);
 
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -182,7 +170,7 @@ export function EquipmentListAllProduct({
                         <span>Stok : {qty.toLocaleString('tr-TR')} adet</span>
                         <span className="text-slate-400">|</span>
                         <span>
-                          Zimmet : {(zimmetTotals.get(it.equipmentItemID) ?? 0).toLocaleString('tr-TR')}
+                          Zimmet : {(it.assignedQuantity ?? 0).toLocaleString('tr-TR')}
                         </span>
                       </Badge>
                     </TableCell>

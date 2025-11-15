@@ -1,0 +1,496 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MontajUI.Backend.Data;
+using MontajUI.Backend.Models;
+
+namespace MontajUI.Backend.Controllers
+{
+    [ApiController]
+    [Route("api/inventory")]
+    [Authorize]
+    public class InventoryController : ControllerBase
+    {
+        private readonly ApplicationDbContext _context;
+
+        public InventoryController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet("assignments")]
+        public async Task<ActionResult<IEnumerable<InventoryAssignmentDto>>> GetAssignments(
+            [FromQuery] int? personnelId,
+            [FromQuery] int? itemId,
+            [FromQuery] bool activeOnly = true)
+        {
+            var query = _context.InventoryAssignments
+                .AsNoTracking()
+                .Include(a => a.EquipmentItem)
+                .Include(a => a.Personnel)
+                .AsQueryable();
+
+            if (personnelId.HasValue)
+            {
+                query = query.Where(a => a.PersonnelId == personnelId);
+            }
+
+            if (itemId.HasValue)
+            {
+                query = query.Where(a => a.EquipmentItemId == itemId);
+            }
+
+            if (activeOnly)
+            {
+                query = query.Where(a => a.Status == "Active" && a.QuantityRemaining > 0);
+            }
+
+            var rows = await query
+                .OrderByDescending(a => a.AssignedAt)
+                .ToListAsync();
+
+            return Ok(rows.Select(MapAssignment));
+        }
+
+        [HttpGet("movements")]
+        public async Task<ActionResult<IEnumerable<InventoryMovementDto>>> GetMovements(
+            [FromQuery] int? itemId,
+            [FromQuery] int? personnelId,
+            [FromQuery] int take = 200)
+        {
+            var query = _context.InventoryMovements
+                .AsNoTracking()
+                .Include(m => m.EquipmentItem)
+                .Include(m => m.Personnel)
+                .OrderByDescending(m => m.CreatedAt)
+                .AsQueryable();
+
+            if (itemId.HasValue)
+            {
+                query = query.Where(m => m.EquipmentItemId == itemId);
+            }
+
+            if (personnelId.HasValue)
+            {
+                query = query.Where(m => m.PersonnelId == personnelId);
+            }
+
+            take = Math.Clamp(take, 20, 500);
+
+            var rows = await query.Take(take).ToListAsync();
+            return Ok(rows.Select(MapMovement));
+        }
+
+        [HttpPost("out")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryOperationResult>> AssignToPersonnel([FromBody] InventoryOutRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            var item = await _context.EquipmentItems
+                .Include(i => i.Assignments)
+                .FirstOrDefaultAsync(i => i.EquipmentItemID == request.ItemId);
+
+            if (item == null)
+            {
+                return NotFound("Malzeme bulunamadı.");
+            }
+
+            if (item.Stok < request.Quantity)
+            {
+                return BadRequest("Depoda yeterli stok yok.");
+            }
+
+            var personnel = await _context.Personnel.FindAsync(request.PersonnelId);
+            if (personnel == null)
+            {
+                return NotFound("Personel bulunamadı.");
+            }
+
+            var assignment = await GetOrCreateActiveAssignment(request.ItemId, request.PersonnelId);
+            assignment.QuantityRemaining += request.Quantity;
+            assignment.Status = "Active";
+            assignment.ClosedAt = null;
+            assignment.Note = request.Note ?? assignment.Note;
+
+            item.Stok -= request.Quantity;
+            item.AssignedQuantity += request.Quantity;
+
+            var movement = new InventoryMovement
+            {
+                EquipmentItemId = item.EquipmentItemID,
+                PersonnelId = request.PersonnelId,
+                MovementType = "OUT",
+                Quantity = request.Quantity,
+                CreatedBy = ResolveUser(request.PerformedBy),
+                Reason = request.Note,
+                InventoryAssignment = assignment,
+            };
+
+            await PersistWithTransactionAsync(movement);
+
+            return Ok(BuildOperationResult(item, assignment, movement));
+        }
+
+        [HttpPost("in")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryOperationResult>> ReturnFromPersonnel([FromBody] InventoryInRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            var assignment = await GetActiveAssignment(request.ItemId, request.PersonnelId);
+            if (assignment == null || assignment.QuantityRemaining < request.Quantity)
+            {
+                return BadRequest("Personelde bu kadar zimmet bulunmuyor.");
+            }
+
+            var item = await _context.EquipmentItems.FindAsync(request.ItemId);
+            if (item == null)
+            {
+                return NotFound("Malzeme bulunamadı.");
+            }
+
+            assignment.QuantityRemaining -= request.Quantity;
+            if (assignment.QuantityRemaining == 0)
+            {
+                assignment.Status = "Returned";
+                assignment.ClosedAt = DateTime.UtcNow;
+            }
+
+            item.Stok += request.Quantity;
+            item.AssignedQuantity = Math.Max(0, item.AssignedQuantity - request.Quantity);
+
+            var movement = new InventoryMovement
+            {
+                EquipmentItemId = request.ItemId,
+                PersonnelId = request.PersonnelId,
+                MovementType = "IN",
+                Quantity = request.Quantity,
+                CreatedBy = ResolveUser(request.PerformedBy),
+                Reason = request.Note,
+                InventoryAssignment = assignment,
+            };
+
+            await PersistWithTransactionAsync(movement);
+
+            return Ok(BuildOperationResult(item, assignment, movement));
+        }
+
+        [HttpPost("scrap")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryOperationResult>> Scrap([FromBody] InventoryAdjustmentRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            var item = await _context.EquipmentItems.FindAsync(request.ItemId);
+            if (item == null)
+            {
+                return NotFound("Malzeme bulunamadı.");
+            }
+
+            InventoryAssignment? assignment = null;
+
+            if (request.PersonnelId.HasValue)
+            {
+                assignment = await GetActiveAssignment(request.ItemId, request.PersonnelId.Value);
+                if (assignment == null || assignment.QuantityRemaining < request.Quantity)
+                {
+                    return BadRequest("Personelde bu kadar zimmet bulunmuyor.");
+                }
+
+                assignment.QuantityRemaining -= request.Quantity;
+                if (assignment.QuantityRemaining == 0)
+                {
+                    assignment.Status = "Scrapped";
+                    assignment.ClosedAt = DateTime.UtcNow;
+                }
+
+                item.AssignedQuantity = Math.Max(0, item.AssignedQuantity - request.Quantity);
+            }
+            else
+            {
+                if (item.Stok < request.Quantity)
+                {
+                    return BadRequest("Depoda yeterli stok yok.");
+                }
+                item.Stok -= request.Quantity;
+            }
+
+            var movement = new InventoryMovement
+            {
+                EquipmentItemId = request.ItemId,
+                PersonnelId = request.PersonnelId,
+                MovementType = "SCRAP",
+                Quantity = request.Quantity,
+                CreatedBy = ResolveUser(request.PerformedBy),
+                Reason = request.Reason,
+                InventoryAssignment = assignment,
+            };
+
+            await PersistWithTransactionAsync(movement);
+
+            return Ok(BuildOperationResult(item, assignment, movement));
+        }
+
+        [HttpPost("lost")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<InventoryOperationResult>> Lost([FromBody] InventoryAdjustmentRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            var item = await _context.EquipmentItems.FindAsync(request.ItemId);
+            if (item == null)
+            {
+                return NotFound("Malzeme bulunamadı.");
+            }
+
+            InventoryAssignment? assignment = null;
+
+            if (request.PersonnelId.HasValue)
+            {
+                assignment = await GetActiveAssignment(request.ItemId, request.PersonnelId.Value);
+                if (assignment == null || assignment.QuantityRemaining < request.Quantity)
+                {
+                    return BadRequest("Personelde bu kadar zimmet bulunmuyor.");
+                }
+
+                assignment.QuantityRemaining -= request.Quantity;
+                if (assignment.QuantityRemaining == 0)
+                {
+                    assignment.Status = "Lost";
+                    assignment.ClosedAt = DateTime.UtcNow;
+                }
+
+                item.AssignedQuantity = Math.Max(0, item.AssignedQuantity - request.Quantity);
+            }
+            else
+            {
+                if (item.Stok < request.Quantity)
+                {
+                    return BadRequest("Depoda yeterli stok yok.");
+                }
+
+                item.Stok -= request.Quantity;
+            }
+
+            var movement = new InventoryMovement
+            {
+                EquipmentItemId = request.ItemId,
+                PersonnelId = request.PersonnelId,
+                MovementType = "LOST",
+                Quantity = request.Quantity,
+                CreatedBy = ResolveUser(request.PerformedBy),
+                Reason = request.Reason,
+                InventoryAssignment = assignment,
+            };
+
+            await PersistWithTransactionAsync(movement);
+
+            return Ok(BuildOperationResult(item, assignment, movement));
+        }
+
+        private InventoryAssignmentDto MapAssignment(InventoryAssignment assignment) =>
+            new InventoryAssignmentDto
+            {
+                AssignmentId = assignment.InventoryAssignmentId,
+                ItemId = assignment.EquipmentItemId,
+                ItemCode = assignment.EquipmentItem?.KalemNo ?? string.Empty,
+                ItemName = assignment.EquipmentItem?.KalemTanim ?? string.Empty,
+                PersonnelId = assignment.PersonnelId,
+                PersonnelName = assignment.Personnel?.FullName ?? string.Empty,
+                QuantityRemaining = assignment.QuantityRemaining,
+                Status = assignment.Status,
+                AssignedAt = assignment.AssignedAt,
+                ClosedAt = assignment.ClosedAt,
+                Note = assignment.Note,
+            };
+
+        private InventoryMovementDto MapMovement(InventoryMovement movement) =>
+            new InventoryMovementDto
+            {
+                MovementId = movement.InventoryMovementId,
+                ItemId = movement.EquipmentItemId,
+                ItemCode = movement.EquipmentItem?.KalemNo ?? string.Empty,
+                ItemName = movement.EquipmentItem?.KalemTanim ?? string.Empty,
+                PersonnelId = movement.PersonnelId,
+                PersonnelName = movement.Personnel?.FullName,
+                MovementType = movement.MovementType,
+                Quantity = movement.Quantity,
+                CreatedAt = movement.CreatedAt,
+                CreatedBy = movement.CreatedBy,
+                Reason = movement.Reason,
+            };
+
+        private async Task<InventoryAssignment?> GetActiveAssignment(int itemId, int personnelId) =>
+            await _context.InventoryAssignments
+                .Include(a => a.EquipmentItem)
+                .FirstOrDefaultAsync(a =>
+                    a.EquipmentItemId == itemId &&
+                    a.PersonnelId == personnelId &&
+                    a.Status == "Active" &&
+                    a.QuantityRemaining > 0);
+
+        private async Task<InventoryAssignment> GetOrCreateActiveAssignment(int itemId, int personnelId)
+        {
+            var assignment = await GetActiveAssignment(itemId, personnelId);
+            if (assignment != null)
+            {
+                return assignment;
+            }
+
+            assignment = new InventoryAssignment
+            {
+                EquipmentItemId = itemId,
+                PersonnelId = personnelId,
+                QuantityRemaining = 0,
+                Status = "Active",
+                AssignedAt = DateTime.UtcNow,
+            };
+
+            _context.InventoryAssignments.Add(assignment);
+            return assignment;
+        }
+
+        private async Task PersistWithTransactionAsync(InventoryMovement movement)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                _context.InventoryMovements.Add(movement);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        private InventoryOperationResult BuildOperationResult(EquipmentItem item, InventoryAssignment? assignment, InventoryMovement movement) =>
+            new InventoryOperationResult
+            {
+                Stock = new StockSnapshotDto
+                {
+                    ItemId = item.EquipmentItemID,
+                    OnHandQuantity = item.Stok,
+                    AssignedQuantity = item.AssignedQuantity,
+                },
+                Assignment = assignment != null ? MapAssignment(assignment) : null,
+                Movement = MapMovement(movement),
+            };
+
+        private string ResolveUser(string? provided) =>
+            string.IsNullOrWhiteSpace(provided)
+                ? (User?.Identity?.Name ?? "system")
+                : provided.Trim();
+    }
+
+    public class InventoryOutRequest
+    {
+        [Required]
+        public int ItemId { get; set; }
+
+        [Required]
+        public int PersonnelId { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int Quantity { get; set; }
+
+        public string? Note { get; set; }
+
+        public string? PerformedBy { get; set; }
+    }
+
+    public class InventoryInRequest
+    {
+        [Required]
+        public int ItemId { get; set; }
+
+        [Required]
+        public int PersonnelId { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int Quantity { get; set; }
+
+        public string? Note { get; set; }
+
+        public string? PerformedBy { get; set; }
+    }
+
+    public class InventoryAdjustmentRequest
+    {
+        [Required]
+        public int ItemId { get; set; }
+
+        public int? PersonnelId { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int Quantity { get; set; }
+
+        public string? Reason { get; set; }
+
+        public string? PerformedBy { get; set; }
+    }
+
+    public class InventoryAssignmentDto
+    {
+        public int AssignmentId { get; set; }
+        public int ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
+        public string ItemName { get; set; } = string.Empty;
+        public int PersonnelId { get; set; }
+        public string PersonnelName { get; set; } = string.Empty;
+        public int QuantityRemaining { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public DateTime AssignedAt { get; set; }
+        public DateTime? ClosedAt { get; set; }
+        public string? Note { get; set; }
+    }
+
+    public class InventoryMovementDto
+    {
+        public int MovementId { get; set; }
+        public int ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
+        public string ItemName { get; set; } = string.Empty;
+        public int? PersonnelId { get; set; }
+        public string? PersonnelName { get; set; }
+        public string MovementType { get; set; } = string.Empty;
+        public int Quantity { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string CreatedBy { get; set; } = string.Empty;
+        public string? Reason { get; set; }
+    }
+
+    public class StockSnapshotDto
+    {
+        public int ItemId { get; set; }
+        public int OnHandQuantity { get; set; }
+        public int AssignedQuantity { get; set; }
+    }
+
+    public class InventoryOperationResult
+    {
+        public StockSnapshotDto Stock { get; set; } = new();
+        public InventoryAssignmentDto? Assignment { get; set; }
+        public InventoryMovementDto Movement { get; set; } = new();
+    }
+}
