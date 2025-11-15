@@ -3,7 +3,7 @@ import type { EquipmentItem } from './EquipmentList';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
-import { MapPin, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Plus, Trash2 } from 'lucide-react';
 import apiClient from '../../apiConfig';
 import EquipmentListLocationDialog from './EquipmentListLocationDialog';
 import InventoryFeedbackDialog from './InventoryFeedbackDialog';
@@ -145,19 +145,21 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
   return (
     <div className="p-8 space-y-8">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <h2 className="text-slate-900 text-xl font-bold">Lokasyon Yönetimi</h2>
+        <div>
+          <h2 className="mb-1 text-slate-900 text-xl font-bold">Lokasyon Yönetimi</h2>
           <p className="text-sm text-slate-600">Depo lokasyonlarını yönetin</p>
         </div>
-        <Button
-          className="bg-[#030213] text-white hover:bg-[#030213]/90"
-          variant="default"
-          onClick={() => {
-            setIsDialogOpen(true);
-          }}
-        >
-          + Yeni Lokasyon
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="default"
+            onClick={() => {
+              setIsDialogOpen(true);
+            }}
+          >
+            <Plus className="mr-2 size-4" />
+            Yeni Lokasyon
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

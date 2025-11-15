@@ -172,8 +172,8 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
             </div>
             <div className="grid gap-2">
               <Label htmlFor="lokasyon">Lokasyon</Label>
-              <Select id="lokasyon" value={form.lokasyon} onValueChange={(value) => setForm({ ...form, lokasyon: value })}>
-                <SelectTrigger>
+              <Select value={form.lokasyon} onValueChange={(value) => setForm({ ...form, lokasyon: value })}>
+                <SelectTrigger id="lokasyon">
                   <SelectValue placeholder="Bir lokasyon seçin" />
                 </SelectTrigger>
                 <SelectContent>
