@@ -18,7 +18,6 @@ namespace MontajUI.Backend.Data
         public DbSet<Instruction> Instructions { get; set; }
         public DbSet<Personnel> Personnel { get; set; }
         public DbSet<DailyStatus> DailyStatuses { get; set; }
-        public DbSet<MachineReservation> MachineReservations { get; set; }
         public DbSet<SiteLog> SiteLogs { get; set; }
         public DbSet<Issue> Issues { get; set; }
         public DbSet<InventoryMovement> InventoryMovements { get; set; }
@@ -54,14 +53,6 @@ namespace MontajUI.Backend.Data
             modelBuilder.Entity<Issue>()
                 .Property(i => i.Status)
                 .HasConversion<int>();
-
-            modelBuilder.Entity<MachineReservation>()
-                .Property(r => r.StartDate)
-                .HasColumnType("date");
-
-            modelBuilder.Entity<MachineReservation>()
-                .Property(r => r.EndDate)
-                .HasColumnType("date");
 
             modelBuilder.Entity<InventoryAssignment>()
                 .HasIndex(a => new { a.EquipmentItemId, a.PersonnelId, a.Status })

@@ -71,37 +71,6 @@ namespace MontajUI.Backend.Data
                 context.SaveChanges();
             }
 
-            if (!context.MachineReservations.Any())
-            {
-                context.MachineReservations.AddRange(
-                    new MachineReservation
-                    {
-                        MachineName = "HF-905 Line",
-                        ProjectName = "MRO-142",
-                        Location = "TR - Fabrika",
-                        StartDate = DateTime.UtcNow.Date.AddDays(-2),
-                        EndDate = DateTime.UtcNow.Date.AddDays(5),
-                    },
-                    new MachineReservation
-                    {
-                        MachineName = "HF-908 Line",
-                        ProjectName = "HF-908 Devreye Alma",
-                        Location = "US - Site B",
-                        StartDate = DateTime.UtcNow.Date.AddDays(1),
-                        EndDate = DateTime.UtcNow.Date.AddDays(7),
-                    },
-                    new MachineReservation
-                    {
-                        MachineName = "N615 Pres",
-                        ProjectName = "Test Rig",
-                        Location = "US - Site A",
-                        StartDate = DateTime.UtcNow.Date.AddDays(-1),
-                        EndDate = DateTime.UtcNow.Date.AddDays(3),
-                    }
-                );
-                context.SaveChanges();
-            }
-
             if (!context.SiteLogs.Any())
             {
                 context.SiteLogs.AddRange(

@@ -99,30 +99,6 @@ namespace MontajUI.Backend.Controllers
             return Ok(response);
         }
 
-        [HttpGet("machines")]
-        public async Task<ActionResult<IEnumerable<MachineReservation>>> GetMachineReservations(
-            [FromQuery] string? machineName,
-            [FromQuery] string? location)
-        {
-            var query = _context.MachineReservations
-                .AsNoTracking()
-                .OrderBy(r => r.StartDate)
-                .AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(machineName))
-            {
-                query = query.Where(r => r.MachineName == machineName);
-            }
-
-            if (!string.IsNullOrWhiteSpace(location))
-            {
-                query = query.Where(r => r.Location == location);
-            }
-
-            var reservations = await query.ToListAsync();
-            return Ok(reservations);
-        }
-
         [HttpPost("scenario")]
         public ActionResult<ScenarioResultDto> CalculateScenario([FromBody] ScenarioRequestDto request)
         {

@@ -17,7 +17,7 @@ import {
 } from '../ui/table';
 import { Badge } from '../ui/badge';
 import { usePersonnelList } from '../../hooks/usePersonnelData';
-import { Download } from 'lucide-react';
+import { Download, ArrowUp, ArrowDown, Slash, RefreshCcw, AlertTriangle } from 'lucide-react';
 
 type MovementFilters = {
   startDate: string;
@@ -68,6 +68,26 @@ const movementTypeLabels: Record<string, string> = {
   ADJUST: 'Düzeltme',
 };
 
+const movementTypeMeta: Record<
+  string,
+  { label: string; bg: string; fg: string; icon: typeof ArrowUp }
+> = {
+  OUT: { label: 'Çıkış', bg: 'bg-red-50', fg: 'text-red-600', icon: ArrowUp },
+  IN: { label: 'Giriş', bg: 'bg-emerald-50', fg: 'text-emerald-700', icon: ArrowDown },
+  SCRAP: { label: 'Hurda', bg: 'bg-amber-50', fg: 'text-amber-600', icon: Slash },
+  LOST: { label: 'Kayıp', bg: 'bg-rose-50', fg: 'text-rose-600', icon: AlertTriangle },
+  ADJUST: { label: 'Düzeltme', bg: 'bg-slate-100', fg: 'text-slate-700', icon: RefreshCcw },
+};
+
+const getQuantityBadge = (movementType: string) => {
+  const positive = new Set(['IN', 'ADJUST']);
+  const negative = new Set(['OUT', 'SCRAP', 'LOST']);
+  if (positive.has(movementType)) {
+    return { sign: '+', color: 'text-emerald-600' };
+  }
+  return { sign: '-', color: 'text-rose-600' };
+};
+
 const formatDateInputValue = (value: Date) => value.toISOString().slice(0, 10);
 
 const now = new Date();
@@ -114,7 +134,7 @@ const EquipmentMovementReport = ({ items }: Props) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get<MovementReportResponse>('/api/reports/inventory-movements', {
+      const response = await apiClient.get<MovementReportResponse>('/api/inventory/movements/report', {
         params: {
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -166,7 +186,8 @@ const EquipmentMovementReport = ({ items }: Props) => {
   };
 
   const formatDateTime = (value: string) => {
-    const parsed = new Date(value);
+    const normalized = value.endsWith('Z') ? value : `${value}Z`;
+    const parsed = new Date(normalized);
     return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('tr-TR');
   };
 
@@ -412,9 +433,23 @@ const EquipmentMovementReport = ({ items }: Props) => {
                   <TableRow key={row.movementId} className="hover:bg-slate-50">
                     <TableCell className="pl-6">{formatDateTime(row.createdAt)}</TableCell>
                     <TableCell>
-                      <Badge className="text-xs">
-                        {movementTypeLabels[row.movementType] ?? row.movementType}
-                      </Badge>
+                      {(() => {
+                        const meta = movementTypeMeta[row.movementType] ?? {
+                          label: movementTypeLabels[row.movementType] ?? row.movementType,
+                          bg: 'bg-slate-100',
+                          fg: 'text-slate-700',
+                          icon: ArrowDown,
+                        };
+                        const Icon = meta.icon;
+                        return (
+                          <span
+                            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide ${meta.bg} ${meta.fg}`}
+                          >
+                            <Icon className="size-3" />
+                            {meta.label}
+                          </span>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col">
@@ -422,8 +457,15 @@ const EquipmentMovementReport = ({ items }: Props) => {
                         <span className="text-xs text-slate-500">{row.itemCode ?? '—'}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right font-semibold text-slate-900">
-                      {row.quantity.toLocaleString('tr-TR')}
+                    <TableCell className="text-right font-semibold">
+                      <span
+                        className={`text-right font-semibold ${
+                          getQuantityBadge(row.movementType).color
+                        }`}
+                      >
+                        {getQuantityBadge(row.movementType).sign}
+                        {row.quantity.toLocaleString('tr-TR')}
+                      </span>
                     </TableCell>
                     <TableCell>
                       {row.personnelName ?? (

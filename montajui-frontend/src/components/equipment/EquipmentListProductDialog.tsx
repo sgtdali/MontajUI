@@ -10,7 +10,6 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../ui/select";
 import type { EquipmentItem } from "./EquipmentList"; // mevcut tipinden al
-import { Badge } from "../ui/badge";
 import { Switch } from "../ui/switch";
 
 type EquipmentFormLike = {
@@ -319,91 +318,90 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-base font-semibold text-slate-900">Kalibrasyon</p>
-                <p className="text-sm text-slate-600">{calibrationStatusMeta.description}</p>
-              </div>
-              <Badge className={calibrationStatusMeta.className}>
-                {calibrationStatusMeta.label}
-              </Badge>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 bg-white p-3">
-                <p className="text-xs uppercase tracking-wide text-slate-500">Son Kalibrasyon</p>
-                <p className="text-base font-semibold text-slate-900">
-                  {formatDisplayDate(displayLastCalibration)}
+                <p className="text-sm text-slate-600">
+                  {form.isCalibrationRequired
+                    ? calibrationStatusMeta.description
+                    : "Bu ekipman için kalibrasyon takibi zorunlu değil."}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-3">
-                <p className="text-xs uppercase tracking-wide text-slate-500">Kalibrasyon Aralığı</p>
-                <p className="text-base font-semibold text-slate-900">{intervalLabel}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-3">
-                <p className="text-xs uppercase tracking-wide text-slate-500">Takip Durumu</p>
-                <p className="text-base font-semibold text-slate-900">
-                  {form.isCalibrationRequired ? "Takip Ediliyor" : "Gerekli Değil"}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3">
-                <div>
-                  <Label htmlFor="isCalibrationRequired" className="font-semibold">
-                    Kalibrasyon gerekli mi?
-                  </Label>
-                  <p className="text-sm text-slate-500">
-                    {form.isCalibrationRequired
-                      ? "Kalibrasyon takibini zorunlu kılar."
-                      : "Bu ekipman için kalibrasyon zorunlu değil."}
-                  </p>
-                </div>
+              <div className="flex items-center gap-3 text-sm font-semibold text-slate-700">
                 <Switch
                   id="isCalibrationRequired"
                   checked={form.isCalibrationRequired}
                   onCheckedChange={(checked) =>
                     setForm((prev) => ({ ...prev, isCalibrationRequired: checked }))
                   }
+                  className="h-5 w-10"
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="calibrationIntervalDays">Kalibrasyon aralığı (gün)</Label>
-                <Input
-                  id="calibrationIntervalDays"
-                  type="number"
-                  min={0}
-                  placeholder="Örn. 180"
-                  value={form.calibrationIntervalDays}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, calibrationIntervalDays: e.target.value }))
-                  }
-                  disabled={!form.isCalibrationRequired}
-                  className="bg-white"
-                />
+                <span aria-live="polite">
+                  {form.isCalibrationRequired ? "Kalibrasyon gerekli" : "Kalibrasyon kapalı"}
+                </span>
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="lastCalibrationDate">Son kalibrasyon tarihi</Label>
-                <Input
-                  id="lastCalibrationDate"
-                  type="date"
-                  value={form.lastCalibrationDate}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, lastCalibrationDate: e.target.value }))
-                  }
-                  disabled={!form.isCalibrationRequired}
-                  className="bg-white"
-                />
-              </div>
-              <div className="grid gap-1 text-sm text-slate-600">
-                <p className="font-semibold text-slate-700">Bilgilendirme</p>
-                <p>
-                  Kalibrasyon aralığı ve tarihini güncellemek, zimmet işlemlerinde kullanıcıya
-                  hatırlatma yapılmasını sağlar.
-                </p>
-              </div>
-            </div>
+            {form.isCalibrationRequired ? (
+              <>
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Son Kalibrasyon</p>
+                    <p className="text-base font-semibold text-slate-900">
+                      {formatDisplayDate(displayLastCalibration)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                      Kalibrasyon Aralığı
+                    </p>
+                    <p className="text-base font-semibold text-slate-900">{intervalLabel}</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Takip Durumu</p>
+                    <p className="text-base font-semibold text-slate-900">Takip Ediliyor</p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="calibrationIntervalDays">Kalibrasyon aralığı (gün)</Label>
+                    <Input
+                      id="calibrationIntervalDays"
+                      type="number"
+                      min={0}
+                      placeholder="Örn. 180"
+                      value={form.calibrationIntervalDays}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, calibrationIntervalDays: e.target.value }))
+                      }
+                      className="bg-white"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="lastCalibrationDate">Son kalibrasyon tarihi</Label>
+                    <Input
+                      id="lastCalibrationDate"
+                      type="date"
+                      value={form.lastCalibrationDate}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, lastCalibrationDate: e.target.value }))
+                      }
+                      className="bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-1 text-sm text-slate-600">
+                  <p className="font-semibold text-slate-700">Bilgilendirme</p>
+                  <p>
+                    Kalibrasyon aralığı ve tarihini güncellemek, zimmet işlemlerinde kullanıcının
+                    hatırlatma almasını sağlar.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">
+                Kalibrasyon takibi devredışı; bu ekipmanın kalibrasyona ihtiyacı yok.
+              </p>
+            )}
           </div>
 
           <DialogFooter>

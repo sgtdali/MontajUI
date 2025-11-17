@@ -26,7 +26,6 @@ namespace MontajUI.Backend.Controllers
         {
             var projects = await _context.Projects.AsNoTracking().ToListAsync();
             var issues = await _context.Issues.AsNoTracking().ToListAsync();
-            var machineReservations = await _context.MachineReservations.AsNoTracking().ToListAsync();
             var personnelCount = await _context.Personnel.CountAsync();
             var activeStatuses = await _context.DailyStatuses
                 .AsNoTracking()
@@ -59,9 +58,7 @@ namespace MontajUI.Backend.Controllers
                 .Take(10)
                 .ToListAsync();
 
-            var machineCountByProject = machineReservations
-                .GroupBy(reservation => reservation.ProjectName ?? "Unnamed")
-                .ToDictionary(group => group.Key, group => group.Count());
+            var machineCountByProject = new Dictionary<string, int>();
 
             var openIssuesByProject = issues
                 .Where(issue => issue.Status != Models.IssueStatus.Closed)

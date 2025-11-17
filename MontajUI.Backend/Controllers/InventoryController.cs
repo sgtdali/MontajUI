@@ -244,6 +244,92 @@ namespace MontajUI.Backend.Controllers
             });
         }
 
+        [HttpGet("reports/active-assignments")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<ActionResult<ActiveAssignmentsReportDto>> GetActiveAssignments(
+            [FromQuery] int? itemId,
+            [FromQuery] int? personnelId,
+            [FromQuery] string? aging,
+            [FromQuery] DateTime? assignedFrom,
+            [FromQuery] DateTime? assignedTo)
+        {
+            var query = _context.InventoryAssignments
+                .AsNoTracking()
+                .Include(a => a.EquipmentItem)
+                .Include(a => a.Personnel)
+                .Where(a => a.Status == "Active" && a.QuantityRemaining > 0)
+                .AsQueryable();
+
+            if (itemId.HasValue)
+            {
+                query = query.Where(a => a.EquipmentItemId == itemId.Value);
+            }
+
+            if (personnelId.HasValue)
+            {
+                query = query.Where(a => a.PersonnelId == personnelId.Value);
+            }
+
+            if (assignedFrom.HasValue)
+            {
+                var fromDate = assignedFrom.Value.Date;
+                query = query.Where(a => a.AssignedAt >= fromDate);
+            }
+
+            if (assignedTo.HasValue)
+            {
+                var toDate = assignedTo.Value.Date.AddDays(1).AddTicks(-1);
+                query = query.Where(a => a.AssignedAt <= toDate);
+            }
+
+            if (!string.IsNullOrWhiteSpace(aging) && !string.Equals(aging, "ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                if (int.TryParse(aging, out var minDays))
+                {
+                    var threshold = DateTime.UtcNow.AddDays(-minDays);
+                    query = query.Where(a => a.AssignedAt <= threshold);
+                }
+            }
+
+            var assignments = await query
+                .OrderByDescending(a => a.AssignedAt)
+                .ToListAsync();
+
+            var now = DateTime.UtcNow;
+            var rows = assignments.Select(a =>
+            {
+                var daysInUse = Math.Max(0, (int)(now - a.AssignedAt).TotalDays);
+                return new ActiveAssignmentRowDto
+                {
+                    AssignmentId = a.InventoryAssignmentId,
+                    ItemId = a.EquipmentItemId,
+                    ItemName = a.EquipmentItem?.KalemTanim ?? string.Empty,
+                    ItemCode = a.EquipmentItem?.KalemNo ?? string.Empty,
+                    PersonnelId = a.PersonnelId,
+                    PersonnelName = a.Personnel?.FullName ?? string.Empty,
+                    QuantityRemaining = a.QuantityRemaining,
+                    AssignedAt = a.AssignedAt,
+                    DaysInUse = daysInUse,
+                    AgingBucket = DetermineAgingBucket(daysInUse),
+                };
+            }).ToList();
+
+            var summary = new ActiveAssignmentsSummaryDto
+            {
+                TotalCount = rows.Count,
+                Bucket0To30 = rows.Count(r => r.AgingBucket == "0-30"),
+                Bucket31To60 = rows.Count(r => r.AgingBucket == "31-60"),
+                Bucket61To90 = rows.Count(r => r.AgingBucket == "61-90"),
+                Bucket90Plus = rows.Count(r => r.AgingBucket == "90+"),
+            };
+
+            return Ok(new ActiveAssignmentsReportDto
+            {
+                Rows = rows,
+                Summary = summary,
+            });
+        }
+
         [HttpPost("count-sessions")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<InventoryCountSessionDto>> CreateInventoryCountSession(
@@ -469,13 +555,25 @@ namespace MontajUI.Backend.Controllers
 
             if (!string.IsNullOrWhiteSpace(filters.MovementTypes))
             {
-                var allowedTypes = filters.MovementTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                var allowedTypes = filters.MovementTypes
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(t => t.ToUpperInvariant())
-                    .ToList();
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
                 if (allowedTypes.Count > 0)
                 {
-                    query = query.Where(m => allowedTypes.Contains(m.MovementType.ToUpper()));
+                    var includeOut = allowedTypes.Contains("OUT");
+                    var includeIn = allowedTypes.Contains("IN");
+                    var includeScrap = allowedTypes.Contains("SCRAP");
+                    var includeLost = allowedTypes.Contains("LOST");
+                    var includeAdjust = allowedTypes.Contains("ADJUST");
+
+                    query = query.Where(m =>
+                        (includeOut && m.MovementType == "OUT") ||
+                        (includeIn && m.MovementType == "IN") ||
+                        (includeScrap && m.MovementType == "SCRAP") ||
+                        (includeLost && m.MovementType == "LOST") ||
+                        (includeAdjust && m.MovementType == "ADJUST"));
                 }
             }
 
@@ -781,6 +879,23 @@ namespace MontajUI.Backend.Controllers
                 Reason = movement.Reason,
             };
 
+        private static string? DetermineAgingBucket(int daysInUse)
+        {
+            if (daysInUse <= 30)
+            {
+                return "0-30";
+            }
+            if (daysInUse <= 60)
+            {
+                return "31-60";
+            }
+            if (daysInUse <= 90)
+            {
+                return "61-90";
+            }
+            return "90+";
+        }
+
         private async Task<InventoryAssignment?> GetActiveAssignment(int itemId, int personnelId) =>
             await _context.InventoryAssignments
                 .Include(a => a.EquipmentItem)
@@ -825,6 +940,35 @@ namespace MontajUI.Backend.Controllers
                 await transaction.RollbackAsync();
                 throw;
             }
+        }
+
+        public class ActiveAssignmentsReportDto
+        {
+            public List<ActiveAssignmentRowDto> Rows { get; set; } = new();
+            public ActiveAssignmentsSummaryDto Summary { get; set; } = new();
+        }
+
+        public class ActiveAssignmentRowDto
+        {
+            public int AssignmentId { get; set; }
+            public int ItemId { get; set; }
+            public string ItemName { get; set; } = string.Empty;
+            public string ItemCode { get; set; } = string.Empty;
+            public int PersonnelId { get; set; }
+            public string PersonnelName { get; set; } = string.Empty;
+            public int QuantityRemaining { get; set; }
+            public DateTime AssignedAt { get; set; }
+            public int DaysInUse { get; set; }
+            public string AgingBucket { get; set; } = string.Empty;
+        }
+
+        public class ActiveAssignmentsSummaryDto
+        {
+            public int TotalCount { get; set; }
+            public int Bucket0To30 { get; set; }
+            public int Bucket31To60 { get; set; }
+            public int Bucket61To90 { get; set; }
+            public int Bucket90Plus { get; set; }
         }
 
         private InventoryOperationResult BuildOperationResult(

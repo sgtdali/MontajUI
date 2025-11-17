@@ -14,7 +14,6 @@ type View =
   | 'assignments'
   | 'scrap-loss-report'
   | 'movement-report'
-  | 'stock-overview'
   | 'critical-stock'
   | 'count-sessions';
 
@@ -37,7 +36,6 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
     { id: 'transactions',   label: 'İşlem Geçmişi',  icon: History },
     { id: 'assignments',    label: 'Aktif Zimmetler', icon: ClipboardList },
     { id: 'movement-report', label: 'Hareket Raporu', icon: ListChecks },
-    { id: 'stock-overview', label: 'Stok Genel Bakış', icon: Package },
     { id: 'critical-stock', label: 'Kritik Stoklar', icon: AlertCircle },
     { id: 'count-sessions', label: 'Envanter Sayımı', icon: ClipboardList },
     { id: 'scrap-loss-report', label: 'Hurda & Kayıp Raporu', icon: AlertTriangle },

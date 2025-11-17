@@ -526,45 +526,6 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("Locations");
                 });
 
-            modelBuilder.Entity("MontajUI.Backend.Models.MachineReservation", b =>
-                {
-                    b.Property<int>("MachineReservationId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MachineReservationId"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("EndDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Location")
-                        .HasMaxLength(160)
-                        .HasColumnType("nvarchar(160)");
-
-                    b.Property<string>("MachineName")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("ProjectName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("MachineReservationId");
-
-                    b.ToTable("MachineReservations");
-                });
-
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
                     b.Property<string>("NodeID")

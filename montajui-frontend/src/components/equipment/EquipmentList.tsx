@@ -19,7 +19,6 @@ import EquipmentListLocations from './EquipmentListLocations';
 import EquipmentListAssignments from './EquipmentListAssignments';
 import EquipmentScrapLossReport from './EquipmentScrapLossReport';
 import EquipmentMovementReport from './EquipmentMovementReport';
-import EquipmentStockOverview from './EquipmentStockOverview';
 import EquipmentCriticalStock from './EquipmentCriticalStock';
 import EquipmentInventoryCounts from './EquipmentInventoryCounts';
 
@@ -61,7 +60,6 @@ type View =
   | 'assignments'
   | 'scrap-loss-report'
   | 'movement-report'
-  | 'stock-overview'
   | 'critical-stock'
   | 'count-sessions';
 
@@ -419,19 +417,8 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
     <EquipmentMovementReport items={items} />
   );
 
-  const [preselectedLocationForCritical, setPreselectedLocationForCritical] = useState<string>('all');
-
-  const renderStockOverview = () => (
-    <EquipmentStockOverview
-      onShowCriticalStock={(locationId) => {
-        setPreselectedLocationForCritical(locationId);
-        setCurrentView('critical-stock');
-      }}
-    />
-  );
-
   const renderCriticalStock = () => (
-    <EquipmentCriticalStock initialLocationId={preselectedLocationForCritical} />
+    <EquipmentCriticalStock />
   );
 
   const renderCountSessions = () => (
@@ -458,8 +445,6 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
         return renderScrapLossReport();
       case 'movement-report':
         return renderMovementReport();
-      case 'stock-overview':
-        return renderStockOverview();
       case 'critical-stock':
         return renderCriticalStock();
       case 'count-sessions':

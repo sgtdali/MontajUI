@@ -69,7 +69,7 @@ const EquipmentCriticalStock = ({ initialLocationId = 'all' }: Props) => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await apiClient.get<CriticalStockReport>('/api/reports/critical-stock', {
+      const response = await apiClient.get<CriticalStockReport>('/api/inventory/reports/critical-stock', {
         params: {
           locationId: selectedLocationId === 'all' ? undefined : Number(selectedLocationId),
           search: search.trim() || undefined,
