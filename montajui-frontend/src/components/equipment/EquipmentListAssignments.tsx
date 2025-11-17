@@ -224,31 +224,23 @@ const EquipmentListAssignments = ({ items }: Props) => {
   };
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+      <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-slate-900 text-2xl font-bold">Aktif Zimmetler</h2>
-          <p className="text-sm text-slate-600">
-            Personellerde bulunan tüm malzemeleri yaşlandırma bilgisiyle birlikte görüntüleyin.
-          </p>
+
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleExportCsv} disabled={rows.length === 0}>
             <Download className="mr-2 size-4" />
             CSV Aktar
           </Button>
-          <Button variant="ghost" onClick={() => void fetchAssignments()} disabled={isLoading}>
-            <Filter className="mr-2 size-4" />
-            Filtreleri Uygula
-          </Button>
+
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtreler</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Card className='mb-2'>
+        <CardContent className="space-y-4 !pt-6">
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="itemId">Malzeme</Label>
@@ -342,13 +334,13 @@ const EquipmentListAssignments = ({ items }: Props) => {
       </Card>
 
       {summary && (
-        <div className="grid gap-4 md:grid-cols-5">
-          <Card className="bg-slate-900 text-white">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Toplam Aktif Zimmet</CardTitle>
+        <div className="mb-2 grid gap-8 md:grid-cols-5">
+          <Card className="gap-0">
+            <CardHeader className="!pb-0 px-1 py-1">
+              <CardTitle className="text-sm font-medium text-center">Toplam Aktif Zimmet</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{summary.totalCount}</div>
+            <CardContent className="!pb-0 !pt-0 px-1 py-0">
+              <div className="text-2xl font-bold text-center ">{summary.totalCount}</div>
             </CardContent>
           </Card>
           {([
@@ -357,26 +349,22 @@ const EquipmentListAssignments = ({ items }: Props) => {
             { label: '61-90 gün', value: summary.bucket61To90, color: 'text-orange-700' },
             { label: '90+ gün', value: summary.bucket90Plus, color: 'text-red-700' },
           ]).map((bucket) => (
-            <Card key={bucket.label}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold text-slate-600">
+            <Card key={bucket.label} className='gap-0' >
+              <CardHeader className="!pb-0 px-1 py-1">
+                <CardTitle className="text-center text-sm font-semibold text-slate-600">
                   {bucket.label}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className={`text-2xl font-bold ${bucket.color}`}>{bucket.value}</div>
+              <CardContent className="!pb-0 !pt-0 px-1 py-0">
+                <div className={`text-center text-2xl font-bold ${bucket.color}`}>{bucket.value}</div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
 
-      <Card className="min-h-[320px]">
-        <CardHeader>
-          <CardTitle>Zimmet Listesi</CardTitle>
-        </CardHeader>
-        <CardContent className="inventory-scroll max-h-[60vh] overflow-auto px-0">
-          <Table>
+      <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table className="w-full">
             <TableHeader className="sticky top-0 bg-white">
               <TableRow>
                 <TableHead className="pl-6">Personel</TableHead>
@@ -426,7 +414,7 @@ const EquipmentListAssignments = ({ items }: Props) => {
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-semibold text-slate-900">
-                      {row.quantityRemaining.toLocaleString('tr-TR')} adet
+                      {row.quantityRemaining.toLocaleString('tr-TR')}
                     </TableCell>
                     <TableCell>{formatDate(row.assignedAt)}</TableCell>
                     <TableCell className={highlightClass(row.daysInUse)}>
@@ -445,8 +433,7 @@ const EquipmentListAssignments = ({ items }: Props) => {
                 ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+          </div>
     </div>
   );
 };

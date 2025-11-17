@@ -147,7 +147,7 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="mb-1 text-slate-900 text-xl font-bold">Lokasyon Yönetimi</h2>
-          <p className="text-sm text-slate-600">Depo lokasyonlarını yönetin</p>
+         
         </div>
         <div className="flex gap-2">
           <Button

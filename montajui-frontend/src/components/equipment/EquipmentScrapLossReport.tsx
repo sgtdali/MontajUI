@@ -145,9 +145,6 @@ export default function EquipmentScrapLossReport({ items }: Props) {
     <div className="p-8 space-y-6">
       <div className="space-y-1">
         <h2 className="text-slate-900 text-xl font-bold">Hurda & Kayıp Raporu</h2>
-        <p className="text-sm text-slate-600">
-          Hurda ve kayıp kayıtlarını filtreleyerek görüntüleyin.
-        </p>
       </div>
 
       <Card>

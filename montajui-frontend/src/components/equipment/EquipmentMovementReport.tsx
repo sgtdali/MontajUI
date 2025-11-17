@@ -102,20 +102,6 @@ const initialFilters: MovementFilters = {
   selectedTypes: movementTypeOptions.map((opt) => opt.value),
 };
 
-const buildSummaryFromRows = (rows: MovementReportRow[]): MovementReportSummary => {
-  const summary: MovementReportSummary = {
-    totalCount: rows.length,
-    quantityByMovementType: {},
-  };
-
-  rows.forEach((row) => {
-    summary.quantityByMovementType[row.movementType] =
-      (summary.quantityByMovementType[row.movementType] ?? 0) + row.quantity;
-  });
-
-  return summary;
-};
-
 interface Props {
   items: EquipmentItem[];
 }
@@ -123,7 +109,6 @@ interface Props {
 const EquipmentMovementReport = ({ items }: Props) => {
   const [filters, setFilters] = useState<MovementFilters>(initialFilters);
   const [rows, setRows] = useState<MovementReportRow[]>([]);
-  const [summary, setSummary] = useState<MovementReportSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,14 +134,10 @@ const EquipmentMovementReport = ({ items }: Props) => {
 
       const payload = response.data;
       const payloadRows = Array.isArray(payload) ? payload : payload.rows ?? [];
-      const payloadSummary = Array.isArray(payload) ? null : payload.summary ?? null;
-
       setRows(payloadRows);
-      setSummary(payloadSummary ?? buildSummaryFromRows(payloadRows));
     } catch (err) {
       console.error('Movement report failed', err);
       setRows([]);
-      setSummary(null);
       setError('Hareket raporu yüklenemedi.');
     } finally {
       setIsLoading(false);
@@ -181,14 +162,24 @@ const EquipmentMovementReport = ({ items }: Props) => {
     });
   };
 
-  const handleSelectAllTypes = () => {
-    setFilters((prev) => ({ ...prev, selectedTypes: movementTypeOptions.map((opt) => opt.value) }));
-  };
-
-  const formatDateTime = (value: string) => {
+  const formatDateTime = (value: string): { date: string; time: string } => {
     const normalized = value.endsWith('Z') ? value : `${value}Z`;
     const parsed = new Date(normalized);
-    return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('tr-TR');
+    if (Number.isNaN(parsed.getTime())) {
+      return { date: '—', time: '' };
+    }
+    return {
+      date: parsed.toLocaleDateString('tr-TR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }),
+      time: parsed.toLocaleTimeString('tr-TR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
+    };
   };
 
   const handleExportCsv = () => {
@@ -197,6 +188,7 @@ const EquipmentMovementReport = ({ items }: Props) => {
     }
     const header = [
       'Tarih',
+      'Saat',
       'Hareket Türü',
       'Malzeme ID',
       'Malzeme',
@@ -207,17 +199,21 @@ const EquipmentMovementReport = ({ items }: Props) => {
       'Açıklama',
     ];
 
-    const csvRows = rows.map((row) => [
-      formatDateTime(row.createdAt),
-      movementTypeLabels[row.movementType] ?? row.movementType,
-      row.itemId,
-      row.itemName,
-      row.itemCode ?? '',
-      row.quantity,
-      row.personnelId ?? '',
-      row.personnelName ?? 'Depo',
-      row.reason ?? '',
-    ]);
+    const csvRows = rows.map((row) => {
+      const formatted = formatDateTime(row.createdAt);
+      return [
+        formatted.date,
+        formatted.time,
+        movementTypeLabels[row.movementType] ?? row.movementType,
+        row.itemId,
+        row.itemName,
+        row.itemCode ?? '',
+        row.quantity,
+        row.personnelId ?? '',
+        row.personnelName ?? 'Depo',
+        row.reason ?? '',
+      ];
+    });
 
     const csvContent = [header, ...csvRows]
       .map((line) => line.join(';'))
@@ -242,31 +238,24 @@ const EquipmentMovementReport = ({ items }: Props) => {
   };
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+      <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-slate-900 text-2xl font-bold">Hareket Raporu</h2>
-          <p className="text-sm text-slate-600">
-            Stok giriş, çıkış, hurda ve düzeltme hareketlerini tek ekrandan takip edin.
-          </p>
+
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleExportCsv} disabled={rows.length === 0}>
             <Download className="mr-2 size-4" />
             CSV Aktar
           </Button>
-          <Button onClick={() => void fetchReport()} disabled={isLoading}>
-            Filtreleri Uygula
-          </Button>
+
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtreler</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+      <Card className="mb-8">
+        <CardContent className="space-y-4 !pt-6">
+          <div className="grid gap-4 md:grid-cols-4">
             <div className="space-y-1">
               <Label htmlFor="startDate">Başlangıç tarihi</Label>
               <Input
@@ -285,31 +274,6 @@ const EquipmentMovementReport = ({ items }: Props) => {
                 onChange={(e) => handleFilterChange('endDate', e.target.value)}
               />
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Hareket türleri</Label>
-            <div className="flex flex-wrap gap-2">
-              {movementTypeOptions.map((option) => {
-                const isActive = filters.selectedTypes.includes(option.value);
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    variant={isActive ? 'default' : 'outline'}
-                    onClick={() => handleMovementTypeToggle(option.value)}
-                  >
-                    {option.label}
-                  </Button>
-                );
-              })}
-              <Button type="button" variant="ghost" onClick={handleSelectAllTypes}>
-                Tümünü Seç
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="itemId">Malzeme</Label>
               <Select
@@ -329,7 +293,6 @@ const EquipmentMovementReport = ({ items }: Props) => {
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-1">
               <Label htmlFor="personnelId">Personel</Label>
               <Select
@@ -350,59 +313,41 @@ const EquipmentMovementReport = ({ items }: Props) => {
               </Select>
             </div>
           </div>
-
-          <div className="flex gap-3">
-            <Button type="button" onClick={() => void fetchReport()} disabled={isLoading}>
-              Filtreleri Uygula
-            </Button>
-            <Button type="button" variant="outline" onClick={handleClear} disabled={isLoading}>
-              Temizle
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {summary && (
-        <div className="grid gap-4 md:grid-cols-5">
-          <Card className="bg-slate-900 text-white">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Toplam Hareket</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{summary.totalCount}</div>
-            </CardContent>
-          </Card>
-          {Object.entries(summary.quantityByMovementType).map(([type, qty]) => (
-            <Card key={type}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold text-slate-600">
-                  {movementTypeLabels[type] ?? type}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-slate-900">
-                  {qty.toLocaleString('tr-TR')}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                   
+          <div className="space-y-2">
+            <Label>Hareket türleri</Label>
+            <div className="flex flex-wrap gap-2">
+              {movementTypeOptions.map((option) => {
+                const isActive = filters.selectedTypes.includes(option.value);
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    variant={isActive ? 'filter' : 'outline'}
+                    onClick={() => handleMovementTypeToggle(option.value)}
+                  >
+                    {option.label}
+                  </Button>
+                );
+              })}
+          <Button type="button" variant="outline" onClick={handleClear} disabled={isLoading}>
+            Temizle
+          </Button>
         </div>
-      )}
+      </div>
+    </CardContent>
+  </Card>
 
-      <Card className="min-h-[320px]">
-        <CardHeader>
-          <CardTitle>Hareket Listesi</CardTitle>
-        </CardHeader>
-        <CardContent className="inventory-scroll max-h-[60vh] overflow-auto px-0">
-          <Table>
-            <TableHeader className="sticky top-0 bg-white">
+      <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table className="w-full">
+            <TableHeader>
               <TableRow>
-                <TableHead className="pl-6">Tarih</TableHead>
-                <TableHead>Hareket</TableHead>
-                <TableHead>Malzeme</TableHead>
-                <TableHead className="text-right">Miktar</TableHead>
-                <TableHead>Personel</TableHead>
-                <TableHead className="pr-6">Açıklama</TableHead>
+                <TableHead className='pl-3'>Tarih & Saat</TableHead>
+                <TableHead >Hareket</TableHead>
+                <TableHead >Malzeme</TableHead>
+                <TableHead >Miktar</TableHead>
+                <TableHead >Personel</TableHead>
+                <TableHead >Açıklama</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -431,7 +376,17 @@ const EquipmentMovementReport = ({ items }: Props) => {
                 !error &&
                 rows.map((row) => (
                   <TableRow key={row.movementId} className="hover:bg-slate-50">
-                    <TableCell className="pl-6">{formatDateTime(row.createdAt)}</TableCell>
+                    <TableCell>
+                      {(() => {
+                        const formatted = formatDateTime(row.createdAt);
+                        return (
+                          <div className="pl-1 text-sm">
+                            <div className="text-slate-900">{formatted.date}</div>
+                            <div className="text-slate-600">{formatted.time}</div>
+                          </div>
+                        );
+                      })()}
+                    </TableCell>
                     <TableCell>
                       {(() => {
                         const meta = movementTypeMeta[row.movementType] ?? {
@@ -457,9 +412,9 @@ const EquipmentMovementReport = ({ items }: Props) => {
                         <span className="text-xs text-slate-500">{row.itemCode ?? '—'}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right font-semibold">
+                    <TableCell className="text-left font-semibold">
                       <span
-                        className={`text-right font-semibold ${
+                        className={`text-left font-semibold ${
                           getQuantityBadge(row.movementType).color
                         }`}
                       >
@@ -479,8 +434,7 @@ const EquipmentMovementReport = ({ items }: Props) => {
                 ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </div>
     </div>
   );
 };

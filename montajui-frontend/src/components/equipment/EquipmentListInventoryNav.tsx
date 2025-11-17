@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, History, MapPin, ClipboardList, AlertTriangle, ListChecks } from 'lucide-react';
+import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft,  MapPin, ClipboardList, AlertTriangle, ListChecks } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -30,10 +30,8 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
   const navItems: { id: View; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
     { id: 'products',       label: 'Tüm Ürünler',    icon: Package },
-    { id: 'low-stock',      label: 'Düşük Stok',     icon: AlertCircle },
     { id: 'locations',      label: 'Lokasyonlar',    icon: MapPin },
     { id: 'stock-movement', label: 'Stok Hareketi',  icon: ArrowRightLeft },
-    { id: 'transactions',   label: 'İşlem Geçmişi',  icon: History },
     { id: 'assignments',    label: 'Aktif Zimmetler', icon: ClipboardList },
     { id: 'movement-report', label: 'Hareket Raporu', icon: ListChecks },
     { id: 'critical-stock', label: 'Kritik Stoklar', icon: AlertCircle },

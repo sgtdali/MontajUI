@@ -102,9 +102,6 @@ export function EquipmentListAllProduct({
             <h2 className="mb-1 text-slate-900 text-xl font-bold">
               {lowStockOnly ? 'Low Stock Items' : 'All Products'}
             </h2>
-            <p className="text-slate-600">
-              {lowStockOnly ? 'Products that need reordering' : 'Manage your inventory items'}
-            </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onImportCsv} disabled={isImporting}>

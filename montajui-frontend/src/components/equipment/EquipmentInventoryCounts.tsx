@@ -195,7 +195,6 @@ const EquipmentInventoryCounts = () => {
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Envanter Sayım Oturumları</h2>
-          <p className="text-sm text-slate-600">Sayım oturumlarını oluşturun ve ilerlemelerini takip edin.</p>
         </div>
         <Button onClick={() => setCreateFormOpen((prev) => !prev)}>
           {createFormOpen ? 'Formu Gizle' : 'Yeni Oturum Oluştur'}

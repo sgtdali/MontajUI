@@ -10,7 +10,6 @@ import './EquipmentList.css';
 import { EquipmentListDashboard } from './EquipmentListDashboard';
 import EquipmentListAllProduct from './EquipmentListAllProduct';
 import EquipmentListStockMovement from './EquipmentListStockMovement';
-import EquipmentListTransactionHistory from './EquipmentListTransactionHistory';
 import EquipmentListInventoryNav from './EquipmentListInventoryNav';
 import EquipmentListProductDialog from './EquipmentListProductDialog';
 import InventoryFeedbackDialog from './InventoryFeedbackDialog';
@@ -69,19 +68,6 @@ export type InventoryOperationResult = {
   calibrationStatus?: string | null;
 };
 
-export type TransactionRecord = {
-  id: string;
-  productId: number;
-  productName: string;
-  sku: string;
-  type: 'OUT' | 'IN' | 'SCRAP' | 'LOST';
-  quantity: number;
-  reason: string;
-  user?: string;
-  date: string;
-  time: string;
-};
-
 type InventoryActionType = 'OUT' | 'IN' | 'SCRAP' | 'LOST';
 
 export type InventoryActionPayload =
@@ -128,7 +114,6 @@ const EquipmentList: React.FC = () => {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
-  const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const loadItems = async () => {
     try {
       setIsFetching(true);
@@ -143,53 +128,9 @@ const EquipmentList: React.FC = () => {
     }
   };
 
-  const loadTransactions = useCallback(async () => {
-    try {
-      const response = await apiClient.get<Array<{
-        movementId: number;
-        itemId: number;
-        itemName: string;
-        itemCode: string;
-        movementType: InventoryActionType;
-        quantity: number;
-        reason?: string;
-        createdAt: string;
-        createdBy: string;
-      }>>('/api/inventory/movements?take=200');
-
-      const mapped: TransactionRecord[] = response.data.map((movement) => {
-        const created = new Date(movement.createdAt);
-        const formattedDate = created.toLocaleDateString('tr-TR');
-        const formattedTime = created.toLocaleTimeString('tr-TR', {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-        return {
-          id: String(movement.movementId),
-          productId: movement.itemId,
-          productName: movement.itemName,
-          sku: movement.itemCode,
-          type: movement.movementType,
-          quantity: movement.quantity,
-          reason: movement.reason ?? '',
-          user: movement.createdBy,
-          date: formattedDate,
-          time: formattedTime,
-        };
-      });
-      setTransactions(mapped);
-    } catch (err) {
-      console.error('Stock movements could not be loaded', err);
-    }
-  }, []);
-
   useEffect(() => {
     void loadItems();
   }, []);
-
-  useEffect(() => {
-    void loadTransactions();
-  }, [loadTransactions]);
 
   useEffect(() => {
     if (statusMessage || error) {
@@ -372,7 +313,6 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
 
     setStatusMessage('İşlem kaydedildi.');
     await loadItems();
-    await loadTransactions();
     return response.data as InventoryOperationResult;
   } catch (err) {
     console.error('Inventory movement save failed', err);
@@ -384,7 +324,6 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
 }, [
   apiClient,
   loadItems,
-  loadTransactions,
   setError,
   setIsSaving,
   setStatusMessage,
@@ -403,10 +342,6 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
 
   const renderAssignments = () => (
     <EquipmentListAssignments items={items} />
-  );
-
-  const renderTransactions = () => (
-    <EquipmentListTransactionHistory transactions={transactions} />
   );
 
   const renderScrapLossReport = () => (
@@ -431,14 +366,10 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
         return renderDashboard();
       case 'products':
         return renderProductListing(false);
-      case 'low-stock':
-        return renderProductListing(true);
       case 'locations':
         return renderLocations();
       case 'stock-movement':
         return renderStockMovement();
-      case 'transactions':
-        return renderTransactions();
       case 'assignments':
         return renderAssignments();
       case 'scrap-loss-report':

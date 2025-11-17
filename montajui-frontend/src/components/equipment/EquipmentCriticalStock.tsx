@@ -120,9 +120,7 @@ const EquipmentCriticalStock = ({ initialLocationId = 'all' }: Props) => {
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Kritik Stoklar</h2>
-          <p className="text-sm text-slate-600">
-            Minimum stok değerinin altındaki tüm malzemeleri görüntüleyin.
-          </p>
+
         </div>
         <Button onClick={() => void fetchCriticalStock()} disabled={isLoading}>
           Yenile
