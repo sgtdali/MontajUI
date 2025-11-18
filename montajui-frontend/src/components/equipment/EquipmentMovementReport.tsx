@@ -242,7 +242,6 @@ const EquipmentMovementReport = ({ items }: Props) => {
       <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-slate-900 text-2xl font-bold">Hareket Raporu</h2>
-
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleExportCsv} disabled={rows.length === 0}>
@@ -254,89 +253,89 @@ const EquipmentMovementReport = ({ items }: Props) => {
       </div>
 
       <Card className="mb-8">
-        <CardContent className="space-y-4 !pt-6">
-          <div className="grid gap-4 md:grid-cols-4">
-            <div className="space-y-1">
-              <Label htmlFor="startDate">Başlangıç tarihi</Label>
-              <Input
-                id="startDate"
-                type="date"
-                value={filters.startDate}
-                onChange={(e) => handleFilterChange('startDate', e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="endDate">Bitiş tarihi</Label>
-              <Input
-                id="endDate"
-                type="date"
-                value={filters.endDate}
-                onChange={(e) => handleFilterChange('endDate', e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="itemId">Malzeme</Label>
-              <Select
-                value={filters.itemId}
-                onValueChange={(value) => handleFilterChange('itemId', value)}
-              >
-                <SelectTrigger id="itemId">
-                  <SelectValue placeholder="Malzeme seçin" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tümü</SelectItem>
-                  {items.map((item) => (
-                    <SelectItem key={item.equipmentItemID} value={String(item.equipmentItemID)}>
-                      {item.kalemTanim}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="personnelId">Personel</Label>
-              <Select
-                value={filters.personnelId}
-                onValueChange={(value) => handleFilterChange('personnelId', value)}
-              >
-                <SelectTrigger id="personnelId">
-                  <SelectValue placeholder="Personel seçin" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tümü</SelectItem>
-                  {(personnelList ?? []).map((person) => (
-                    <SelectItem key={person.personnelId} value={String(person.personnelId)}>
-                      {person.fullName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <CardContent className="space-y-4 !pt-6">
+              <div className="grid gap-4 md:grid-cols-4">
+                <div className="space-y-1">
+                  <Label htmlFor="startDate">Başlangıç tarihi</Label>
+                  <Input
+                    id="startDate"
+                    type="date"
+                    value={filters.startDate}
+                    onChange={(e) => handleFilterChange('startDate', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="endDate">Bitiş tarihi</Label>
+                  <Input
+                    id="endDate"
+                    type="date"
+                    value={filters.endDate}
+                    onChange={(e) => handleFilterChange('endDate', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="itemId">Malzeme</Label>
+                  <Select
+                    value={filters.itemId}
+                    onValueChange={(value) => handleFilterChange('itemId', value)}
+                  >
+                    <SelectTrigger id="itemId">
+                      <SelectValue placeholder="Malzeme seçin" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tümü</SelectItem>
+                      {items.map((item) => (
+                        <SelectItem key={item.equipmentItemID} value={String(item.equipmentItemID)}>
+                          {item.kalemTanim}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="personnelId">Personel</Label>
+                  <Select
+                    value={filters.personnelId}
+                    onValueChange={(value) => handleFilterChange('personnelId', value)}
+                  >
+                    <SelectTrigger id="personnelId">
+                      <SelectValue placeholder="Personel seçin" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tümü</SelectItem>
+                      {(personnelList ?? []).map((person) => (
+                        <SelectItem key={person.personnelId} value={String(person.personnelId)}>
+                          {person.fullName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+                      
+              <div className="space-y-2">
+                <Label>Hareket türleri</Label>
+                <div className="flex flex-wrap gap-2">
+                  {movementTypeOptions.map((option) => {
+                    const isActive = filters.selectedTypes.includes(option.value);
+                    return (
+                      <Button
+                        key={option.value}
+                        type="button"
+                        variant={isActive ? 'filter' : 'outline'}
+                        onClick={() => handleMovementTypeToggle(option.value)}
+                      >
+                        {option.label}
+                      </Button>
+                    );
+                  })}
+              <Button type="button" variant="outline" onClick={handleClear} disabled={isLoading}>
+                Temizle
+              </Button>
             </div>
           </div>
-                   
-          <div className="space-y-2">
-            <Label>Hareket türleri</Label>
-            <div className="flex flex-wrap gap-2">
-              {movementTypeOptions.map((option) => {
-                const isActive = filters.selectedTypes.includes(option.value);
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    variant={isActive ? 'filter' : 'outline'}
-                    onClick={() => handleMovementTypeToggle(option.value)}
-                  >
-                    {option.label}
-                  </Button>
-                );
-              })}
-          <Button type="button" variant="outline" onClick={handleClear} disabled={isLoading}>
-            Temizle
-          </Button>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
+        </CardContent>
+      </Card>
 
       <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
           <Table className="w-full">

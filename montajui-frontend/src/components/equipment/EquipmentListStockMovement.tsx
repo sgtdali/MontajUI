@@ -164,6 +164,43 @@ type LocationOption = {
 
 
 
+
+const SHARED_IMAGE_FOLDER =
+  'C:/Users/tvural.REPKON/Desktop/Pic';
+const SHARED_IMAGE_BASE_URL = encodeURI(SHARED_IMAGE_FOLDER);
+const NETWORK_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg'];
+
+type SharedNetworkImageProps = {
+  sku: string;
+  alt: string;
+  className?: string;
+};
+
+const SharedNetworkImage = ({ sku, alt, className = '' }: SharedNetworkImageProps) => {
+  const [sourceIndex, setSourceIndex] = useState(0);
+
+  useEffect(() => {
+    setSourceIndex(0);
+  }, [sku]);
+
+  const handleError = () => {
+    setSourceIndex((current) =>
+      current + 1 < NETWORK_IMAGE_EXTENSIONS.length ? current + 1 : current,
+    );
+  };
+
+  const normalizedSku = sku.trim();
+  const source = `${SHARED_IMAGE_BASE_URL}/${encodeURIComponent(normalizedSku)}.${NETWORK_IMAGE_EXTENSIONS[sourceIndex]}`;
+
+  return (
+    <img
+      src={source}
+      alt={alt}
+      className={className}
+      onError={handleError}
+    />
+  );
+};
 interface Props {
 
   items: EquipmentItem[];
@@ -285,6 +322,14 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
 
 
 
+
+  
+
+  const featuredItems = useMemo(() => {
+    const sorted = [...items];
+    sorted.sort((a, b) => (b.stok ?? 0) - (a.stok ?? 0));
+    return sorted.slice(0, 6);
+  }, [items]);
 
   const requiresPersonnel =
 
@@ -1711,74 +1756,61 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
 
 
 
+        
         <Card className="bg-slate-50">
-
-
-
           <CardHeader>
-
-
-
-            <CardTitle>Ã„Â°pucu</CardTitle>
-
-
-
+            <CardTitle>Takımhane Görselleri</CardTitle>
           </CardHeader>
-
-
-
-          <CardContent className="space-y-4 text-sm text-slate-600">
-
-
-
-            <p>
-
-
-
-              Zimmet veya iade iÃ…Å¸lemlerinde ÃƒÂ¶nce personeli seÃƒÂ§in; aktif zimmetleri
-
-
-
-              otomatik olarak listeliyoruz. Hurda ve kayÃ„Â±p iÃ…Å¸lemlerinde depodan mÃ„Â± yoksa
-
-
-
-              personelden mi dÃƒÂ¼Ã…Å¸ÃƒÂ¼leceÃ„Å¸ini seÃƒÂ§ebilirsiniz.
-
-
-
+          <CardContent className="space-y-4">
+            <p className="text-sm text-slate-600">
+              Malzeme görsellerini ortak sunucudaki paylaşılan klasörden alıyoruz; SKU’ya karşılık
+              gelen PNG/JPG dosyaları göstermeye çalışıyoruz. Tarayıcınızın sunucuya erişimi yoksa
+              görseller yüklenmeyebilir.
             </p>
-
-
-
-            <p>
-
-
-
-              TÃƒÂ¼m iÃ…Å¸lemler, detaylÃ„Â± geÃƒÂ§miÃ…Å¸ ekranÃ„Â±nda otomatik olarak gÃƒÂ¶rÃƒÂ¼ntÃƒÂ¼lenir. SaÃ„Å¸
-
-
-
-              taraftaki ÃƒÂ¶zet, seÃƒÂ§tiÃ„Å¸iniz malzemenin depo stokunu ve aktif zimmetlerini
-
-
-
-              gÃƒÂ¶sterir.
-
-
-
-            </p>
-
-
-
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {featuredItems.length === 0 ? (
+                <p className="text-sm text-slate-600">
+                  Stokta malzeme bulunamadı veya SKU tanımlı değil.
+                </p>
+              ) : (
+                featuredItems.map((item) => {
+                  const sku = item.kalemNo?.trim() ?? '';
+                  return (
+                    <div
+                      key={item.equipmentItemID}
+                      className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+                    >
+                      <div className="h-32 w-full bg-slate-100">
+                        {sku ? (
+                          <SharedNetworkImage
+                            sku={sku}
+                            alt={item.kalemTanim ? `${item.kalemTanim} görseli` : `${sku} görseli`}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            SKU tanımlı değil
+                          </div>
+                        )}
+                      </div>
+                      <div className="space-y-1 px-3 py-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          {sku || 'SKU yok'}
+                        </p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {item.kalemTanim}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Stok: {(item.stok ?? 0).toLocaleString('tr-TR')} adet
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </CardContent>
-
-
-
         </Card>
-
-
-
       </div>
 
 

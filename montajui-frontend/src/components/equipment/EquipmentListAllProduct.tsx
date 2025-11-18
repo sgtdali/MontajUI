@@ -99,7 +99,7 @@ export function EquipmentListAllProduct({
       <div className="mb-8 row-start-1 row-end-2">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="mb-1 text-slate-900 text-xl font-bold">
+            <h2 className="text-slate-900 text-2xl font-bold">
               {lowStockOnly ? 'Low Stock Items' : 'All Products'}
             </h2>
           </div>

@@ -17,6 +17,7 @@ import {
 } from '../ui/table';
 import { Badge } from '../ui/badge';
 import { usePersonnelList } from '../../hooks/usePersonnelData';
+import { Download } from 'lucide-react';
 
 type MovementTypeFilter = 'ALL' | 'SCRAP' | 'LOST';
 
@@ -142,16 +143,22 @@ export default function EquipmentScrapLossReport({ items }: Props) {
   };
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-slate-900 text-xl font-bold">Hurda & Kayıp Raporu</h2>
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+       <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      <div >
+        <h2 className="text-slate-900 text-2xl font-bold">Hurda  Kayıp Raporu</h2>
       </div>
+              <div className="flex gap-3">
+          <Button variant="outline" onClick={handleExportCsv} disabled={rows.length === 0}>
+            <Download className="mr-2 size-4" />
+            CSV Aktar
+          </Button>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtreler</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+        </div>
+    </div>
+      <Card className="mb-8">
+
+        <CardContent className="space-y-4 !pt-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="startDate">Başlangıç Tarihi</Label>
@@ -238,21 +245,14 @@ export default function EquipmentScrapLossReport({ items }: Props) {
               <Button type="button" variant="outline" onClick={handleClear} disabled={isLoading}>
                 Temizle
               </Button>
-              <Button type="button" variant="outline" onClick={handleExportCsv} disabled={rows.length === 0}>
-                CSV Aktar
-              </Button>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="min-h-[300px]">
-        <CardHeader>
-          <CardTitle>İşlem Listesi</CardTitle>
-        </CardHeader>
-        <CardContent className="inventory-scroll max-h-[60vh] overflow-auto px-0">
-          <Table>
-            <TableHeader className="sticky top-0 bg-white">
+      <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table className="w-full">
+            <TableHeader>
               <TableRow>
                 <TableHead className="pl-6">İşlem Tarihi</TableHead>
                 <TableHead>İşlem Türü</TableHead>
@@ -312,8 +312,7 @@ export default function EquipmentScrapLossReport({ items }: Props) {
                 ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </div>
     </div>
   );
 }
