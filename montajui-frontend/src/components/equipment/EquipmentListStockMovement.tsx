@@ -21,7 +21,8 @@ import {
 import { Badge } from '../ui/badge';
 import { useAuth } from '../../context/AuthContext';
 import { usePersonnelList } from '../../hooks/usePersonnelData';
-import apiClient from '../../apiConfig';
+import apiClient, { API_BASE_URL } from '../../apiConfig';
+
 type InventoryActionType = InventoryActionPayload['action'];
 type AssignmentPreview = {
   assignmentId: number;
@@ -36,36 +37,50 @@ type LocationOption = {
   name: string;
   code?: string | null;
 };
-const SHARED_IMAGE_FOLDER =
-  'C:/Users/tvural.REPKON/Desktop/Pic';
-const SHARED_IMAGE_BASE_URL = encodeURI(SHARED_IMAGE_FOLDER);
-const NETWORK_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg'];
+
 type SharedNetworkImageProps = {
   sku: string;
   alt: string;
   className?: string;
 };
-const SharedNetworkImage = ({ sku, alt, className = '' }: SharedNetworkImageProps) => {
-  const [sourceIndex, setSourceIndex] = useState(0);
-  useEffect(() => {
-    setSourceIndex(0);
-  }, [sku]);
-  const handleError = () => {
-    setSourceIndex((current) =>
-      current + 1 < NETWORK_IMAGE_EXTENSIONS.length ? current + 1 : current,
+
+// backend URL'ini sku'dan üret
+const buildEquipmentImageUrl = (sku: string) => {
+  const cleanSku = sku.trim();
+  const base = API_BASE_URL.replace(/\/+$/, ''); // sonda / varsa temizle
+  return `${base}/api/EquipmentImages/${encodeURIComponent(cleanSku)}`;
+};
+
+const SharedNetworkImage = ({
+  sku,
+  alt,
+  className = '',
+}: SharedNetworkImageProps) => {
+  const [hasError, setHasError] = useState(false);
+
+  if (!sku || hasError) {
+    // hata olursa basit bir placeholder gösterebiliriz
+    return (
+      <div
+        className={`flex h-full w-full items-center justify-center bg-slate-100 text-[10px] text-slate-400 ${className}`}
+      >
+        Görsel yok
+      </div>
     );
-  };
-  const normalizedSku = sku.trim();
-  const source = `${SHARED_IMAGE_BASE_URL}/${encodeURIComponent(normalizedSku)}.${NETWORK_IMAGE_EXTENSIONS[sourceIndex]}`;
+  }
+
+  const src = buildEquipmentImageUrl(sku);
+
   return (
     <img
-      src={source}
+      src={src}
       alt={alt}
       className={className}
-      onError={handleError}
+      onError={() => setHasError(true)}
     />
   );
 };
+
 interface Props {
   items: EquipmentItem[];
   onInventoryAction: (payload: InventoryActionPayload) => Promise<InventoryOperationResult | null>;
