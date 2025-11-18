@@ -38,6 +38,15 @@ type LocationOption = {
   code?: string | null;
 };
 
+type StockOverviewItem = {
+  itemId: number;
+  totalOnHand: number;
+};
+
+type StockOverviewResponse = {
+  items: StockOverviewItem[];
+};
+
 type ReturnSelection = {
   quantity: string;
   locationId: string;
@@ -108,6 +117,9 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const [selectedLocationId, setSelectedLocationId] = useState<string>('');
   const [returnSelections, setReturnSelections] = useState<Record<number, ReturnSelection>>({});
   const [calibrationAlert, setCalibrationAlert] = useState<{ statusLabel?: string; message: string } | null>(null);
+  const [locationStockCache, setLocationStockCache] = useState<Record<number, Record<number, number>>>({});
+  const [locationStockLoading, setLocationStockLoading] = useState(false);
+  const [locationStockError, setLocationStockError] = useState<string | null>(null);
   const selectedItem = useMemo(
     () => items.find((item) => String(item.equipmentItemID) === selectedItemId),
     [items, selectedItemId],
@@ -119,6 +131,23 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   useEffect(() => {
     setReturnSelections({});
   }, [selectedPersonnelId, action]);
+
+  const assignmentVisuals = useMemo(
+    () =>
+      assignments
+        .map((assignment) => {
+          const item = items.find((item) => item.equipmentItemID === assignment.itemId);
+          if (!item) {
+            return null;
+          }
+          return { assignment, item };
+        })
+        .filter(
+          (entry): entry is { assignment: AssignmentPreview; item: EquipmentItem } =>
+            Boolean(entry),
+        ),
+    [assignments, items],
+  );
   
   const featuredItems = useMemo(() => {
     const sorted = [...items];
@@ -133,6 +162,23 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     action === 'OUT' ||
     action === 'IN' ||
     ((action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'warehouse');
+  const isWarehouseRemovalAction = requiresWarehouseLocation && action !== 'IN';
+  const numericSelectedLocationId = useMemo(() => {
+    if (!selectedLocationId) {
+      return null;
+    }
+    const value = Number(selectedLocationId);
+    return Number.isNaN(value) ? null : value;
+  }, [selectedLocationId]);
+  const activeLocationStocks =
+    numericSelectedLocationId != null ? locationStockCache[numericSelectedLocationId] : undefined;
+  const selectedItemLocationStock =
+    selectedItem && activeLocationStocks ? activeLocationStocks[selectedItem.equipmentItemID] ?? 0 : undefined;
+  const canSubmitWarehouseAction =
+    !isWarehouseRemovalAction ||
+    numericSelectedLocationId == null ||
+    (!!activeLocationStocks && !locationStockLoading && !locationStockError);
+  const isSubmitDisabled = isWarehouseRemovalAction && !canSubmitWarehouseAction;
   const useAssignedItemsForMaterial =
     action === 'IN' || ((action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'person');
   const availableAssignedItemIds = useMemo(
@@ -152,6 +198,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const materialSelectPlaceholder = useAssignedItemsForMaterial
     ? 'Zimmetli malzeme seçin'
     : 'Bir malzeme seçin';
+  const handleVisualCardClick = (assignment: AssignmentPreview) => {
+    if (action === 'IN') {
+      toggleReturnSelection(assignment);
+    }
+  };
+
   const toggleReturnSelection = (assignment: AssignmentPreview) => {
     setReturnSelections((prev) => {
       const existing = prev[assignment.assignmentId];
@@ -311,11 +363,67 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       setSelectedLocationId(String(locations[0].locationId));
     }
   }, [locations, selectedLocationId]);
+  useEffect(() => {
+    if (!isWarehouseRemovalAction) {
+      return;
+    }
+    if (!numericSelectedLocationId) {
+      return;
+    }
+    if (activeLocationStocks) {
+      return;
+    }
+    let cancelled = false;
+    setLocationStockLoading(true);
+    setLocationStockError(null);
+    apiClient
+      .get<StockOverviewResponse>('/api/inventory/reports/stock-overview', {
+        params: { locationId: numericSelectedLocationId },
+      })
+      .then((response) => {
+        if (cancelled) {
+          return;
+        }
+        const stockMap = response.data.items.reduce<Record<number, number>>((acc, item) => {
+          acc[item.itemId] = item.totalOnHand ?? 0;
+          return acc;
+        }, {});
+        setLocationStockCache((prev) => ({
+          ...prev,
+          [numericSelectedLocationId]: stockMap,
+        }));
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Lokasyon stok bilgisi yüklenemedi', err);
+          setLocationStockError('Lokasyon stok bilgisi alınamadı.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLocationStockLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isWarehouseRemovalAction, numericSelectedLocationId, activeLocationStocks, locationStockCache]);
   const resetForm = () => {
     setQuantity('');
     setNote('');
     setSelectedItemId('');
     setReturnSelections({});
+  };
+  const handleRefreshLocationStock = () => {
+    if (!numericSelectedLocationId) {
+      return;
+    }
+    setLocationStockError(null);
+    setLocationStockCache((prev) => {
+      const next = { ...prev };
+      delete next[numericSelectedLocationId];
+      return next;
+    });
   };
   const handleActionChange = (next: InventoryActionType) => {
     setAction(next);
@@ -409,7 +517,22 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       return;
     }
     if (requiresPersonnel && !selectedPersonnelId) {
-      alert('Lütfen personel seçin.');
+      alert('L�tfen personel se�in.');
+      return;
+    }
+    if (isWarehouseRemovalAction && !canSubmitWarehouseAction) {
+      alert('Lokasyon stok bilgisi y�klenmeden i�lem yap�lamaz.');
+      return;
+    }
+    if (
+      isWarehouseRemovalAction &&
+      selectedItem &&
+      typeof selectedItemLocationStock === 'number' &&
+      parsedQuantity > selectedItemLocationStock
+    ) {
+      alert(
+        `Se�ilen lokasyonda yeterli stok yok. Maksimum ${selectedItemLocationStock} adet ��k�� yap�labilir.`,
+      );
       return;
     }
     const locationIdValue =
@@ -602,7 +725,10 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                       </p>
                                     </div>
                                     {action === 'IN' && (
-                                      <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                                      <label
+                                        className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                                        onClick={(event) => event.stopPropagation()}
+                                      >
                                         <input
                                           type="checkbox"
                                           checked={isSelected}
@@ -614,7 +740,10 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                     )}
                                   </div>
                                   {action === 'IN' && isSelected && (
-                                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                    <div
+                                      className="mt-3 grid gap-3 sm:grid-cols-2"
+                                      onClick={(event) => event.stopPropagation()}
+                                    >
                                       <div className="space-y-2">
                                         <Label htmlFor={`return-quantity-${assignment.assignmentId}`}>
                                           Miktar
@@ -626,6 +755,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                           max={assignment.quantityRemaining}
                                           step="1"
                                           value={selection?.quantity ?? ''}
+                                          onClick={(event) => event.stopPropagation()}
                                           onChange={(event) =>
                                             updateReturnQuantity(assignment.assignmentId, event.target.value)
                                           }
@@ -642,7 +772,10 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                           }
                                           disabled={locationsLoading || locations.length === 0}
                                         >
-                                          <SelectTrigger id={`return-location-${assignment.assignmentId}`}>
+                                          <SelectTrigger
+                                            id={`return-location-${assignment.assignmentId}`}
+                                            onClick={(event) => event.stopPropagation()}
+                                          >
                                             <SelectValue
                                               placeholder={
                                                 locationsLoading
@@ -732,8 +865,33 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                       ))}
                     </SelectContent>
                   </Select>
+                  {isWarehouseRemovalAction && (
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span>
+                        {locationStockLoading
+                          ? 'Lokasyon sto�u y�kleniyor...'
+                          : locationStockError
+                              ? 'Stok bilgisi al�namad�.'
+                              : selectedItem
+                                  ? `Se�ilen lokasyonda ${selectedItemLocationStock ?? 0} adet var`
+                                  : 'Lokasyon sto�u haz�r.'}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        onClick={handleRefreshLocationStock}
+                        disabled={!numericSelectedLocationId || locationStockLoading}
+                      >
+                        Yenile
+                      </Button>
+                    </div>
+                  )}
                   {locationsError && (
                     <p className="text-sm text-destructive">{locationsError}</p>
+                  )}
+                  {locationStockError && (
+                    <p className="text-xs text-destructive">{locationStockError}</p>
                   )}
                 </div>
               )}
@@ -784,9 +942,19 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                       {selectedItem.assignedQuantity ?? 0} adet
                     </Badge>
                   </div>
+                  {isWarehouseRemovalAction && numericSelectedLocationId != null && (
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-slate-600">Se�ilen Lokasyon Sto�u</span>
+                      <Badge variant="outline">
+                        {locationStockLoading || !activeLocationStocks
+                          ? '---'
+                          : `${selectedItemLocationStock ?? 0} adet`}
+                      </Badge>
+                    </div>
+                  )}
                 </div>
               )}
-              <Button type="submit" className="w-full">
+              <Button type="submit" className="w-full" disabled={isSubmitDisabled}>
                 {actionLabels[action]}
               </Button>
             </form>
@@ -795,56 +963,124 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         
         <Card className="bg-slate-50">
           <CardHeader>
-            <CardTitle>Takımhane Görselleri</CardTitle>
+            <CardTitle>
+              {action === 'IN' && selectedPersonnel ? (
+                <>
+                  Takımhane Görselleri •{' '}
+                  <span className="text-destructive">{selectedPersonnel.fullName}</span>{' '}
+                  Zimmetleri
+                </>
+              ) : (
+                'Takımhane Görselleri'
+              )}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Malzeme görsellerini ortak sunucudaki paylaşılan klasörden alıyoruz; SKU’ya karşılık
-              gelen PNG/JPG dosyaları göstermeye çalışıyoruz. Tarayıcınızın sunucuya erişimi yoksa
-              görseller yüklenmeyebilir.
-            </p>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {featuredItems.length === 0 ? (
-                <p className="text-sm text-slate-600">
-                  Stokta malzeme bulunamadı veya SKU tanımlı değil.
-                </p>
-              ) : (
-                featuredItems.map((item) => {
-                  const sku = item.kalemNo?.trim() ?? '';
-                  return (
-                    <div
-                      key={item.equipmentItemID}
-                      className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-                    >
-                      <div className="h-32 w-full bg-slate-100">
-                        {sku ? (
-                          <SharedNetworkImage
-                            sku={sku}
-                            alt={item.kalemTanim ? `${item.kalemTanim} görseli` : `${sku} görseli`}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            SKU tanımlı değil
+            {action === 'IN' ? (
+              selectedPersonnel ? (
+                assignmentVisuals.length === 0 ? (
+                  <p className="text-sm text-slate-600">
+                    Seçilen personel için zimmetli görsel bulunamadı.
+                  </p>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {assignmentVisuals.map(({ assignment, item }) => {
+                        const sku = item.kalemNo?.trim() ?? '';
+                        const visualSelection = returnSelections[assignment.assignmentId];
+                        const visualSelected = Boolean(visualSelection);
+                        return (
+                        <div
+                          key={assignment.assignmentId}
+                          className={`flex flex-col overflow-hidden rounded-lg border shadow-sm ${
+                            visualSelected
+                              ? 'border-sky-500 bg-slate-50 ring-2 ring-sky-200'
+                              : 'border-slate-200 bg-white'
+                          } ${action === 'IN' ? 'cursor-pointer' : ''}`}
+                          onClick={() => handleVisualCardClick(assignment)}
+                        >
+                          <div className="h-32 w-full bg-slate-100">
+                            {sku ? (
+                              <SharedNetworkImage
+                                sku={sku}
+                                alt={item.kalemTanim ? `${item.kalemTanim} görseli` : `${sku} görseli`}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                SKU tanımlı değil
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                      <div className="space-y-1 px-3 py-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                          {sku || 'SKU yok'}
-                        </p>
-                        <p className="text-sm font-medium text-slate-900">
-                          {item.kalemTanim}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Stok: {(item.stok ?? 0).toLocaleString('tr-TR')} adet
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                          <div className="space-y-1 px-3 py-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              {sku || 'SKU yok'}
+                            </p>
+                            <p className="text-sm font-medium text-slate-900">
+                              {assignment.itemName}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {assignment.quantityRemaining} adet zimmetli
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              ) : (
+                <p className="text-sm text-slate-600">İade işlemi için personel seçin.</p>
+              )
+            ) : (
+              <>
+                <p className="text-sm text-slate-600">
+                  Malzeme görsellerini ortak sunucudaki paylaşılan klasörden alıyoruz; SKU'ya karşılık
+                  gelen PNG/JPG dosyaları göstermeye çalışıyoruz. Tarayıcınızın sunucuya erişimi yoksa
+                  görseller yüklenmeyebilir.
+                </p>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {featuredItems.length === 0 ? (
+                    <p className="text-sm text-slate-600">
+                      Stokta malzeme bulunamadı veya SKU tanımlı değil.
+                    </p>
+                  ) : (
+                    featuredItems.map((item) => {
+                      const sku = item.kalemNo?.trim() ?? '';
+                      return (
+                        <div
+                          key={item.equipmentItemID}
+                          className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+                        >
+                          <div className="h-32 w-full bg-slate-100">
+                            {sku ? (
+                              <SharedNetworkImage
+                                sku={sku}
+                                alt={item.kalemTanim ? `${item.kalemTanim} görseli` : `${sku} görseli`}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                SKU tanımlı değil
+                              </div>
+                            )}
+                          </div>
+                          <div className="space-y-1 px-3 py-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              {sku || 'SKU yok'}
+                            </p>
+                            <p className="text-sm font-medium text-slate-900">
+                              {item.kalemTanim}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              Stok: {(item.stok ?? 0).toLocaleString('tr-TR')} adet
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

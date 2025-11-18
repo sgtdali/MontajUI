@@ -847,6 +847,109 @@ namespace MontajUI.Backend.Controllers
             return Ok(BuildOperationResult(item, assignment, movement));
         }
 
+        [HttpPost("maintenance/backfill-location-stocks")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<LocationStockBackfillResult>> BackfillLocationStocks()
+        {
+            var locations = await _context.Locations
+                .Where(l => l.IsActive)
+                .OrderBy(l => l.LocationId)
+                .ToListAsync();
+
+            if (locations.Count == 0)
+            {
+                return BadRequest("Aktif lokasyon bulunamadı.");
+            }
+
+            var defaultLocation = locations
+                .FirstOrDefault(l => string.Equals(l.Code, "MAIN", StringComparison.OrdinalIgnoreCase))
+                ?? locations.First();
+
+            var locationLookup = locations
+                .Where(l => !string.IsNullOrWhiteSpace(l.Code))
+                .ToDictionary(l => l.Code!.Trim().ToUpperInvariant(), l => l);
+
+            var items = await _context.EquipmentItems
+                .Include(i => i.LocationStocks)
+                .ToListAsync();
+
+            var result = new LocationStockBackfillResult
+            {
+                TotalItems = items.Count,
+            };
+            var missingLocationSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in items)
+            {
+                var locationCode = (item.Lokasyon ?? string.Empty).Trim();
+                Location targetLocation;
+                if (!string.IsNullOrEmpty(locationCode) && locationLookup.TryGetValue(locationCode.ToUpperInvariant(), out var resolved))
+                {
+                    targetLocation = resolved;
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(locationCode) && missingLocationSet.Add(locationCode))
+                    {
+                        result.MissingLocationCodes.Add(locationCode);
+                    }
+                    targetLocation = defaultLocation;
+                }
+
+                var targetQuantity = Math.Max(item.Stok, 0);
+                var locationStocks = item.LocationStocks.ToList();
+                var targetStock = locationStocks.FirstOrDefault(ls => ls.LocationId == targetLocation.LocationId);
+                var touchedItem = false;
+
+                foreach (var other in locationStocks.Where(ls => ls.LocationId != targetLocation.LocationId))
+                {
+                    if (other.QuantityOnHand != 0)
+                    {
+                        other.QuantityOnHand = 0;
+                        touchedItem = true;
+                        result.ClearedOtherLocationStocks++;
+                    }
+                }
+
+                if (targetStock == null)
+                {
+                    if (locationStocks.Count == 1)
+                    {
+                        var single = locationStocks[0];
+                        single.LocationId = targetLocation.LocationId;
+                        targetStock = single;
+                        touchedItem = true;
+                        result.ReassignedLocationStocks++;
+                    }
+                    else
+                    {
+                        targetStock = new ItemLocationStock
+                        {
+                            EquipmentItemId = item.EquipmentItemID,
+                            LocationId = targetLocation.LocationId,
+                        };
+                        item.LocationStocks.Add(targetStock);
+                        touchedItem = true;
+                        result.CreatedLocationStocks++;
+                    }
+                }
+
+                if (targetStock.QuantityOnHand != targetQuantity)
+                {
+                    targetStock.QuantityOnHand = targetQuantity;
+                    touchedItem = true;
+                }
+
+                if (touchedItem)
+                {
+                    result.ItemsAligned++;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(result);
+        }
+
         private InventoryAssignmentDto MapAssignment(InventoryAssignment assignment) =>
             new InventoryAssignmentDto
             {
@@ -1148,6 +1251,16 @@ namespace MontajUI.Backend.Controllers
         public bool CalibrationWarning { get; set; }
         public string? CalibrationWarningMessage { get; set; }
         public string? CalibrationStatus { get; set; }
+    }
+
+    public class LocationStockBackfillResult
+    {
+        public int TotalItems { get; set; }
+        public int ItemsAligned { get; set; }
+        public int CreatedLocationStocks { get; set; }
+        public int ReassignedLocationStocks { get; set; }
+        public int ClearedOtherLocationStocks { get; set; }
+        public List<string> MissingLocationCodes { get; set; } = new();
     }
 
     public class ScrapLossReportFilterDto

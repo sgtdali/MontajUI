@@ -12,7 +12,12 @@ import {
   SelectValue,
 } from '../ui/select';
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '../ui/table';
 import { Badge } from '../ui/badge';
 
@@ -48,7 +53,11 @@ type CountSessionDetail = CountSessionSummary & {
   lines: CountLineDto[];
 };
 
-const EquipmentInventoryCounts = () => {
+type Props = {
+  onInventoryChanged?: () => void;
+};
+
+const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
   const [sessions, setSessions] = useState<CountSessionSummary[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [sessionDetail, setSessionDetail] = useState<CountSessionDetail | null>(null);
@@ -173,6 +182,9 @@ const EquipmentInventoryCounts = () => {
       setSessionDetail(response.data);
       await loadSessions();
       alert('Sayım oturumu kapatıldı.');
+      if (onInventoryChanged) {
+        onInventoryChanged();
+      }
     } catch {
       alert('Oturum kapatılırken hata oluştu.');
     }

@@ -357,7 +357,7 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
   );
 
   const renderCountSessions = () => (
-    <EquipmentInventoryCounts />
+    <EquipmentInventoryCounts onInventoryChanged={loadItems} />
   );
 
   const renderView = () => {
