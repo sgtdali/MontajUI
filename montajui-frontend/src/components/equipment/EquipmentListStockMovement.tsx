@@ -38,6 +38,11 @@ type LocationOption = {
   code?: string | null;
 };
 
+type ReturnSelection = {
+  quantity: string;
+  locationId: string;
+};
+
 type SharedNetworkImageProps = {
   sku: string;
   alt: string;
@@ -101,6 +106,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const [locationsLoading, setLocationsLoading] = useState(false);
   const [locationsError, setLocationsError] = useState<string | null>(null);
   const [selectedLocationId, setSelectedLocationId] = useState<string>('');
+  const [returnSelections, setReturnSelections] = useState<Record<number, ReturnSelection>>({});
   const [calibrationAlert, setCalibrationAlert] = useState<{ statusLabel?: string; message: string } | null>(null);
   const selectedItem = useMemo(
     () => items.find((item) => String(item.equipmentItemID) === selectedItemId),
@@ -110,6 +116,9 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     () => personnelList?.find((person) => String(person.personnelId) === selectedPersonnelId),
     [personnelList, selectedPersonnelId],
   );
+  useEffect(() => {
+    setReturnSelections({});
+  }, [selectedPersonnelId, action]);
   
   const featuredItems = useMemo(() => {
     const sorted = [...items];
@@ -124,20 +133,102 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     action === 'OUT' ||
     action === 'IN' ||
     ((action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'warehouse');
+  const useAssignedItemsForMaterial =
+    action === 'IN' || ((action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'person');
+  const availableAssignedItemIds = useMemo(
+    () => new Set(assignments.map((assignment) => assignment.itemId)),
+    [assignments],
+  );
+  const availableItems = useMemo(() => {
+    if (!useAssignedItemsForMaterial) {
+      return items;
+    }
+    return items.filter((item) => availableAssignedItemIds.has(item.equipmentItemID));
+  }, [items, useAssignedItemsForMaterial, availableAssignedItemIds]);
+  const availableItemIds = useMemo(
+    () => new Set(availableItems.map((item) => item.equipmentItemID)),
+    [availableItems],
+  );
+  const materialSelectPlaceholder = useAssignedItemsForMaterial
+    ? 'Zimmetli malzeme seçin'
+    : 'Bir malzeme seçin';
+  const toggleReturnSelection = (assignment: AssignmentPreview) => {
+    setReturnSelections((prev) => {
+      const existing = prev[assignment.assignmentId];
+      if (existing) {
+        const next = { ...prev };
+        delete next[assignment.assignmentId];
+        return next;
+      }
+      const defaultLocationId =
+        selectedLocationId || (locations[0] ? String(locations[0].locationId) : '');
+      return {
+        ...prev,
+        [assignment.assignmentId]: {
+          quantity: '1',
+          locationId: defaultLocationId,
+        },
+      };
+    });
+  };
+  const updateReturnQuantity = (assignmentId: number, value: string) => {
+    setReturnSelections((prev) => {
+      if (!prev[assignmentId]) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [assignmentId]: {
+          ...prev[assignmentId],
+          quantity: value,
+        },
+      };
+    });
+  };
+  const updateReturnLocation = (assignmentId: number, value: string) => {
+    setReturnSelections((prev) => {
+      if (!prev[assignmentId]) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [assignmentId]: {
+          ...prev[assignmentId],
+          locationId: value,
+        },
+      };
+    });
+  };
   const resolveCalibrationLabel = (status?: string | null) => {
     switch ((status ?? '').toUpperCase()) {
       case 'OVERDUE':
-        return 'Kalibrasyon GecikmiÅŸ';
+        return 'Kalibrasyon Gecikmiş';
       case 'DUESOON':
-        return 'Kalibrasyon YaklaÅŸÄ±yor';
+        return 'Kalibrasyon Yaklaşıyor';
       case 'UNKNOWN':
         return 'Kalibrasyon Bilgisi Eksik';
       case 'OK':
-        return 'Kalibrasyon GÃ¼ncel';
+        return 'Kalibrasyon Güncel';
       default:
-        return 'Kalibrasyon UyarÄ±sÄ±';
+        return 'Kalibrasyon Uyarısı';
     }
   };
+  useEffect(() => {
+    if (!useAssignedItemsForMaterial) {
+      return;
+    }
+    if (!selectedItemId) {
+      return;
+    }
+    const currentItemId = Number(selectedItemId);
+    if (Number.isNaN(currentItemId)) {
+      return;
+    }
+    if (!availableItemIds.has(currentItemId)) {
+      setSelectedItemId('');
+    }
+  }, [useAssignedItemsForMaterial, selectedItemId, availableItemIds]);
+
   useEffect(() => {
     if (!requiresPersonnel || !selectedPersonnelId) {
       setAssignments([]);
@@ -200,9 +291,9 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         setLocations(response.data);
       } catch (err) {
         if (isMounted) {
-          console.error('Lokasyonlar yÃ¼klenemedi', err);
+          console.error('Lokasyonlar yüklenemedi', err);
           setLocations([]);
-          setLocationsError('Lokasyonlar yÃ¼klenemedi.');
+          setLocationsError('Lokasyonlar yüklenemedi.');
         }
       } finally {
         if (isMounted) {
@@ -224,6 +315,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     setQuantity('');
     setNote('');
     setSelectedItemId('');
+    setReturnSelections({});
   };
   const handleActionChange = (next: InventoryActionType) => {
     setAction(next);
@@ -236,17 +328,88 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   };
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (action === 'IN') {
+      if (requiresPersonnel && !selectedPersonnelId) {
+        alert('Lütfen personel seçin.');
+        return;
+      }
+      const selections = Object.entries(returnSelections)
+        .map(([assignmentId, selection]) => {
+          const assignmentIdNumber = Number(assignmentId);
+          if (Number.isNaN(assignmentIdNumber)) {
+            return null;
+          }
+          const assignment = assignments.find(
+            (item) => item.assignmentId === assignmentIdNumber,
+          );
+          if (!assignment) {
+            return null;
+          }
+          return { assignment, selection };
+        })
+        .filter((entry): entry is { assignment: AssignmentPreview; selection: ReturnSelection } => Boolean(entry));
+      if (selections.length === 0) {
+        alert('İade edilecek malzeme seçin.');
+        return;
+      }
+      for (const { assignment, selection } of selections) {
+        const quantityValue = Number(selection.quantity);
+        if (
+          Number.isNaN(quantityValue) ||
+          quantityValue <= 0 ||
+          quantityValue > assignment.quantityRemaining
+        ) {
+          alert('Geçerli miktar girin.');
+          return;
+        }
+        if (!selection.locationId) {
+          alert('Her malzeme için lokasyon seçin.');
+          return;
+        }
+      }
+      let warningResult: InventoryOperationResult | null = null;
+      for (const { assignment, selection } of selections) {
+        const payload: InventoryActionPayload = {
+          action: 'IN',
+          itemId: assignment.itemId,
+          personnelId: Number(selectedPersonnelId),
+          quantity: Number(selection.quantity),
+          note: note.trim() || undefined,
+          performedBy: authUser?.username,
+          locationId: Number(selection.locationId),
+        };
+        const result = await onInventoryAction(payload);
+        if (!result) {
+          return;
+        }
+        if (result.calibrationWarning) {
+          warningResult = result;
+        }
+      }
+      if (warningResult) {
+        setCalibrationAlert({
+          statusLabel: resolveCalibrationLabel(warningResult.calibrationStatus),
+          message:
+            warningResult.calibrationWarningMessage ??
+            'Kalibrasyon ile ilgili bir uyarı bulunuyor.',
+        });
+      } else {
+        setCalibrationAlert(null);
+      }
+      resetForm();
+      return;
+    }
     const parsedQuantity = Number(quantity);
     if (requiresWarehouseLocation && !selectedLocationId) {
-      alert('LÃ¼tfen bir lokasyon seÃ§in.');
+      alert('Lütfen bir lokasyon seçin.');
       return;
     }
     if (!selectedItemId || Number.isNaN(parsedQuantity) || parsedQuantity <= 0) {
-      alert('LÃƒÂ¼tfen malzeme ve miktar seÃƒÂ§in.');
+      alert('Lütfen malzeme ve miktar seçin.');
       return;
     }
     if (requiresPersonnel && !selectedPersonnelId) {
-      alert('LÃƒÂ¼tfen personel seÃƒÂ§in.');
+      alert('Lütfen personel seçin.');
       return;
     }
     const locationIdValue =
@@ -254,7 +417,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         ? Number(selectedLocationId)
         : undefined;
     const payload: InventoryActionPayload =
-      action === 'OUT' || action === 'IN'
+      action === 'OUT'
         ? {
             action,
             itemId: Number(selectedItemId),
@@ -283,7 +446,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         statusLabel: resolveCalibrationLabel(result.calibrationStatus),
         message:
           result.calibrationWarningMessage ??
-          'Kalibrasyon ile ilgili bir uyarÄ± bulunuyor.',
+          'Kalibrasyon ile ilgili bir uyarı bulunuyor.',
       });
     } else {
       setCalibrationAlert(null);
@@ -292,25 +455,25 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   };
   const actionLabels: Record<InventoryActionType, string> = {
     OUT: 'Zimmetle',
-    IN: 'Ã„Â°ade Al',
+    IN: 'İade Al',
     SCRAP: 'Hurda Kaydet',
-    LOST: 'KayÃ„Â±p Kaydet',
+    LOST: 'Kayıp Kaydet',
   };
   const noteLabel =
-    action === 'SCRAP'
-      ? 'Hurda AÃƒÂ§Ã„Â±klamasÃ„Â±'
-      : action === 'LOST'
-        ? 'KayÃ„Â±p AÃƒÂ§Ã„Â±klamasÃ„Â±'
-        : 'Not / AÃƒÂ§Ã„Â±klama';
+      action === 'SCRAP'
+        ? 'Hurda Açıklaması'
+        : action === 'LOST'
+          ? 'Kayıp Açıklaması'
+          : 'Not / Açıklama';
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h2 className="mb-1 text-slate-900 text-xl font-bold">HÃ„Â±zlÃ„Â± Envanter Ã„Â°Ã…Å¸lemleri</h2>
+        <h2 className="mb-1 text-slate-900 text-xl font-bold">Hızlı Envanter İşlemleri</h2>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Yeni Ã„Â°Ã…Å¸lem</CardTitle>
+            <CardTitle>Yeni İşlem</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -345,7 +508,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   onClick={() => handleActionChange('IN')}
                 >
                   <ArrowDownToLine className="mr-2 size-4" />
-                  Ã„Â°ade
+                  İade
                 </Button>
                 <Button
                   type="button"
@@ -363,7 +526,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   onClick={() => handleActionChange('LOST')}
                 >
                   <AlertTriangle className="mr-2 size-4" />
-                  KayÃ„Â±p
+                  Kayıp
                 </Button>
               </div>
               {(action === 'SCRAP' || action === 'LOST') && (
@@ -384,25 +547,163 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   </Button>
                 </div>
               )}
-              <div className="space-y-2">
-                <Label htmlFor="product">Malzeme</Label>
-                <Select value={selectedItemId} onValueChange={setSelectedItemId}>
-                  <SelectTrigger id="product">
-                    <SelectValue placeholder="Bir malzeme seÃƒÂ§in" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {items.map((item) => (
-                      <SelectItem
-                        key={item.equipmentItemID}
-                        value={String(item.equipmentItemID)}
-                      >
-                        {item.kalemTanim} ({item.kalemNo})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {requiresWarehouseLocation && (
+              {requiresPersonnel && (
+                <div className="space-y-2">
+                  <Label htmlFor="personnel">Personel</Label>
+                  <Select
+                    value={selectedPersonnelId}
+                    onValueChange={setSelectedPersonnelId}
+                  >
+                    <SelectTrigger id="personnel">
+                      <SelectValue placeholder="Personel seçin" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(personnelList ?? []).map((person) => (
+                        <SelectItem
+                          key={person.personnelId}
+                          value={String(person.personnelId)}
+                        >
+                          {person.fullName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {requiresPersonnel && (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                      {assignmentsLoading && <p>Zimmetler yükleniyor...</p>}
+                      {!assignmentsLoading && assignments.length === 0 && (
+                        <p>Aktif zimmet bulunamadı.</p>
+                      )}
+                      {!assignmentsLoading &&
+                        assignments.length > 0 && (
+                          <div className="space-y-2 max-h-60 overflow-y-auto">
+                            {assignments.map((assignment) => {
+                              const selection = returnSelections[assignment.assignmentId];
+                              const isSelected = Boolean(selection);
+                              return (
+                                <div
+                                  key={assignment.assignmentId}
+                                  className={`rounded-md border px-3 py-2 ${
+                                    action === 'IN'
+                                      ? isSelected
+                                        ? 'border-emerald-400 bg-emerald-50'
+                                        : 'border-slate-200 bg-white'
+                                      : 'border-slate-200 bg-white'
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="space-y-1">
+                                      <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                                        <span>{assignment.itemName}</span>
+                                        <span className="text-destructive">&nbsp; • {assignment.quantityRemaining} adet</span>
+                                      </div>
+                                      <p className="text-xs text-slate-500">
+                                        {assignment.itemCode} • {assignment.assignedAt}
+                                      </p>
+                                    </div>
+                                    {action === 'IN' && (
+                                      <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                                        <input
+                                          type="checkbox"
+                                          checked={isSelected}
+                                          onChange={() => toggleReturnSelection(assignment)}
+                                          className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                        />
+                                        İade et
+                                      </label>
+                                    )}
+                                  </div>
+                                  {action === 'IN' && isSelected && (
+                                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                      <div className="space-y-2">
+                                        <Label htmlFor={`return-quantity-${assignment.assignmentId}`}>
+                                          Miktar
+                                        </Label>
+                                        <Input
+                                          id={`return-quantity-${assignment.assignmentId}`}
+                                          type="number"
+                                          min="1"
+                                          max={assignment.quantityRemaining}
+                                          step="1"
+                                          value={selection?.quantity ?? ''}
+                                          onChange={(event) =>
+                                            updateReturnQuantity(assignment.assignmentId, event.target.value)
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label htmlFor={`return-location-${assignment.assignmentId}`}>
+                                          Lokasyon
+                                        </Label>
+                                        <Select
+                                          value={selection?.locationId ?? ''}
+                                          onValueChange={(value) =>
+                                            updateReturnLocation(assignment.assignmentId, value)
+                                          }
+                                          disabled={locationsLoading || locations.length === 0}
+                                        >
+                                          <SelectTrigger id={`return-location-${assignment.assignmentId}`}>
+                                            <SelectValue
+                                              placeholder={
+                                                locationsLoading
+                                                  ? 'Lokasyonlar yükleniyor...'
+                                                  : 'Lokasyon seçin'
+                                              }
+                                            />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {locations.map((location) => (
+                                              <SelectItem
+                                                key={location.locationId}
+                                                value={String(location.locationId)}
+                                              >
+                                                {location.name}
+                                                {location.code ? ` (${location.code})` : ''}
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      {locationsError && action === 'IN' && (
+                        <p className="mt-2 text-xs text-destructive">{locationsError}</p>
+                      )}
+                  </div>
+                )}
+                </div>
+              )}
+              {action !== 'IN' && (
+                <div className="space-y-2">
+                  <Label htmlFor="product">Malzeme</Label>
+                  <Select value={selectedItemId} onValueChange={setSelectedItemId}>
+                    <SelectTrigger id="product">
+                      <SelectValue placeholder={materialSelectPlaceholder} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableItems.map((item) => (
+                        <SelectItem
+                          key={item.equipmentItemID}
+                          value={String(item.equipmentItemID)}
+                        >
+                          {item.kalemTanim} ({item.kalemNo})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {useAssignedItemsForMaterial && availableItems.length === 0 && (
+                    <p className="text-xs text-slate-500">
+                      Seçilen personelin zimmetli malzemesi bulunamadı.
+                    </p>
+                  )}
+                </div>
+              )}
+              {requiresWarehouseLocation && action !== 'IN' && (
                 <div className="space-y-2">
                   <Label htmlFor="location">Lokasyon</Label>
                   <Select
@@ -414,8 +715,8 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                       <SelectValue
                         placeholder={
                           locationsLoading
-                            ? 'Lokasyonlar yÃ¼kleniyor...'
-                            : 'Lokasyon seÃ§in'
+                            ? 'Lokasyonlar yükleniyor...'
+                            : 'Lokasyon seçin'
                         }
                       />
                     </SelectTrigger>
@@ -436,67 +737,29 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   )}
                 </div>
               )}
-              {requiresPersonnel && (
-                <div className="space-y-2">
-                  <Label htmlFor="personnel">Personel</Label>
-                  <Select
-                    value={selectedPersonnelId}
-                    onValueChange={setSelectedPersonnelId}
-                  >
-                    <SelectTrigger id="personnel">
-                      <SelectValue placeholder="Personel seÃƒÂ§in" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(personnelList ?? []).map((person) => (
-                        <SelectItem
-                          key={person.personnelId}
-                          value={String(person.personnelId)}
-                        >
-                          {person.fullName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {requiresPersonnel && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-                      {assignmentsLoading && <p>Zimmetler yÃƒÂ¼kleniyor...</p>}
-                      {!assignmentsLoading && assignments.length === 0 && (
-                        <p>Aktif zimmet bulunamadÃ„Â±.</p>
-                      )}
-                      {!assignmentsLoading &&
-                        assignments.length > 0 && (
-                          <div className="space-y-2 max-h-40 overflow-y-auto">
-                            {assignments.map((assignment) => (
-                              <div
-                                key={assignment.assignmentId}
-                                className="rounded-md border border-slate-200 bg-white px-3 py-2"
-                              >
-                                <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                                  <span>{assignment.itemName}</span>
-                                  <span>{assignment.quantityRemaining} adet</span>
-                                </div>
-                                <p className="text-xs text-slate-500">
-                                  {assignment.itemCode} Ã¢â‚¬Â¢ {assignment.assignedAt}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                    </div>
-                  )}
+              {action !== 'IN' ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="quantity">Miktar</Label>
+                    <Input
+                      id="quantity"
+                      type="number"
+                      min="1"
+                      value={quantity}
+                      onChange={(event) => setQuantity(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="note">{noteLabel}</Label>
+                    <Textarea
+                      id="note"
+                      rows={2}
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </div>
                 </div>
-              )}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="quantity">Miktar</Label>
-                  <Input
-                    id="quantity"
-                    type="number"
-                    min="1"
-                    value={quantity}
-                    onChange={(event) => setQuantity(event.target.value)}
-                  />
-                </div>
+              ) : (
                 <div className="space-y-2">
                   <Label htmlFor="note">{noteLabel}</Label>
                   <Textarea
@@ -506,11 +769,11 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     onChange={(event) => setNote(event.target.value)}
                   />
                 </div>
-              </div>
+              )}
               {selectedItem && (
                 <div className="rounded-lg bg-slate-50 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Depo StoÃ„Å¸u</span>
+                    <span className="text-slate-600">Depo Stoğu</span>
                     <Badge variant={selectedItem.stok <= 25 ? 'destructive' : 'secondary'}>
                       {selectedItem.stok} adet
                     </Badge>
