@@ -22,8 +22,9 @@ namespace MontajUI.Backend.Controllers
 
         [HttpPost("node-image")]
         [RequestSizeLimit(5 * 1024 * 1024)]
-        public async Task<IActionResult> UploadNodeImage([FromForm] IFormFile file)
+        public async Task<IActionResult> UploadNodeImage([FromForm] NodeImageUploadRequest request)
         {
+            var file = request.File;
             if (file is null || file.Length == 0)
             {
                 return BadRequest("Yuklenecek dosya bulunamadi.");
@@ -58,6 +59,11 @@ namespace MontajUI.Backend.Controllers
                 url,
                 relativePath
             });
+        }
+
+        public class NodeImageUploadRequest
+        {
+            public IFormFile File { get; set; } = default!;
         }
     }
 }
