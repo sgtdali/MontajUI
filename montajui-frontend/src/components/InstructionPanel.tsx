@@ -15,9 +15,21 @@ type InstructionFormState = {
   talimatAdi: string;
 };
 
+type DialogFormState = {
+  projeKodu: string;
+  montajKismi: string;
+  makineBilgisi: string;
+};
+
 const defaultFormState: InstructionFormState = {
   talimatNo: '',
   talimatAdi: '',
+};
+
+const defaultDialogState: DialogFormState = {
+  projeKodu: '',
+  montajKismi: '',
+  makineBilgisi: '',
 };
 
 const formatDateTime = (value: string) =>
@@ -32,6 +44,10 @@ const InstructionPanel: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formState, setFormState] = useState<InstructionFormState>(defaultFormState);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dialogState, setDialogState] = useState<DialogFormState>(defaultDialogState);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [dialogLoading, setDialogLoading] = useState(false);
 
   const isEditing = useMemo(() => editingId !== null, [editingId]);
 
@@ -56,6 +72,19 @@ const InstructionPanel: React.FC = () => {
   const resetForm = () => {
     setFormState(defaultFormState);
     setEditingId(null);
+  };
+
+  const closeDialog = () => {
+    setDialogState(defaultDialogState);
+    setDialogError(null);
+    setDialogLoading(false);
+    setIsDialogOpen(false);
+  };
+
+  const openDialog = () => {
+    setDialogError(null);
+    setDialogState(defaultDialogState);
+    setIsDialogOpen(true);
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -137,6 +166,51 @@ const InstructionPanel: React.FC = () => {
       setError('Talimat silinemedi.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDialogChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
+    setDialogState((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleDialogSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (dialogState.projeKodu.trim().length === 0) {
+      setDialogError('PROJE_KODU gerekli.');
+      return;
+    }
+    setDialogLoading(true);
+    setDialogError(null);
+    try {
+      const response = await apiClient.get('/api/instruction-plans/xml', {
+        params: {
+          projectCode: dialogState.projeKodu.trim(),
+          montajKismi: dialogState.montajKismi.trim(),
+          makineBilgisi: dialogState.makineBilgisi.trim(),
+        },
+        responseType: 'blob',
+      });
+      const fileName = `instruction-plan-${dialogState.projeKodu.trim().replace(/\\s+/g, '_')}.xml`;
+      const blob = new Blob([response.data], { type: 'application/xml' });
+      const href = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = href;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(href);
+      setStatusMessage('XML indirildi.');
+      closeDialog();
+    } catch (err) {
+      console.error('Instruction plan export failed', err);
+      setDialogError('XML olusturulamadi.');
+    } finally {
+      setDialogLoading(false);
     }
   };
 
@@ -256,14 +330,19 @@ const InstructionPanel: React.FC = () => {
                 <h2 className="text-xl font-semibold text-[#1f2a44]">Kayitli Talimatlar</h2>
                 <p className="text-sm text-[#5d6a86]">Var olan talimatlari goruntuleyin ve yonetin.</p>
               </div>
-              <button
-                type="button"
-                className={refreshButtonClasses}
-                onClick={() => void loadItems()}
-                disabled={isLoading}
-              >
-                {isLoading ? 'Yukleniyor...' : 'Yenile'}
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className={refreshButtonClasses}
+                  onClick={() => void loadItems()}
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Yukleniyor...' : 'Yenile'}
+                </button>
+                <button type="button" className={secondaryPillButton} onClick={openDialog}>
+                  Yeni Plan
+                </button>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -311,10 +390,78 @@ const InstructionPanel: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          </section>
+            </section>
+          </div>
+          {isDialogOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="w-full max-w-md rounded-3xl bg-white p-6 text-sm shadow-xl">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-[#1f2a44]">Yeni Talimat Planı</h3>
+                    <button
+                      type="button"
+                      className="text-inventory-text-muted hover:text-[#1f2a44]"
+                      onClick={closeDialog}
+                    >
+                      Kapat
+                    </button>
+                  </div>
+                  <p className="mt-1 text-xs text-[#6f7a96]">
+                    Proje, montaj ve makine bilgilerini belirleyin.
+                  </p>
+                  <form className="mt-4 space-y-4" onSubmit={handleDialogSubmit}>
+                    <div className="space-y-1">
+                      <label htmlFor="projeKodu" className="text-xs font-semibold text-[#34405c]">
+                        PROJE_KODU
+                      </label>
+                      <input
+                        id="projeKodu"
+                        name="projeKodu"
+                        value={dialogState.projeKodu}
+                        onChange={handleDialogChange}
+                        className="w-full rounded-xl border border-inventory-border-subtle px-3 py-2 text-sm text-inventory-text-main shadow-sm outline-none focus:border-[#7c3aed] focus:ring-1 focus:ring-[#7c3aed33]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="montajKismi" className="text-xs font-semibold text-[#34405c]">
+                        MONTAJ_KISMI
+                      </label>
+                      <input
+                        id="montajKismi"
+                        name="montajKismi"
+                        value={dialogState.montajKismi}
+                        onChange={handleDialogChange}
+                        className="w-full rounded-xl border border-inventory-border-subtle px-3 py-2 text-sm text-inventory-text-main shadow-sm outline-none focus:border-[#7c3aed] focus:ring-1 focus:ring-[#7c3aed33]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="makineBilgisi" className="text-xs font-semibold text-[#34405c]">
+                        MAKİNE_BİLGİSİ
+                      </label>
+                      <input
+                        id="makineBilgisi"
+                        name="makineBilgisi"
+                        value={dialogState.makineBilgisi}
+                        onChange={handleDialogChange}
+                        className="w-full rounded-xl border border-inventory-border-subtle px-3 py-2 text-sm text-inventory-text-main shadow-sm outline-none focus:border-[#7c3aed] focus:ring-1 focus:ring-[#7c3aed33]"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <button type="submit" className={primaryPillButton} disabled={dialogLoading}>
+                        {dialogLoading ? 'Hazirlaniyor...' : 'Kaydet'}
+                      </button>
+                      <button type="button" className={secondaryPillButton} onClick={closeDialog} disabled={dialogLoading}>
+                        Iptal
+                      </button>
+                    </div>
+                    {dialogError && (
+                      <p className="text-xs font-semibold text-red-600">{dialogError}</p>
+                    )}
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </div>
   );
 };
 
