@@ -120,6 +120,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const [locationStockCache, setLocationStockCache] = useState<Record<number, Record<number, number>>>({});
   const [locationStockLoading, setLocationStockLoading] = useState(false);
   const [locationStockError, setLocationStockError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const selectedItem = useMemo(
     () => items.find((item) => String(item.equipmentItemID) === selectedItemId),
     [items, selectedItemId],
@@ -148,12 +149,18 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         ),
     [assignments, items],
   );
-  
-  const featuredItems = useMemo(() => {
-    const sorted = [...items];
-    sorted.sort((a, b) => (b.stok ?? 0) - (a.stok ?? 0));
-    return sorted.slice(0, 6);
-  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return items;
+    }
+    const query = searchQuery.toLowerCase();
+    return items.filter(
+      (item) =>
+        (item.kalemTanim?.toLowerCase() ?? '').includes(query) ||
+        (item.kalemNo?.toLowerCase() ?? '').includes(query),
+    );
+  }, [items, searchQuery]);
   const requiresPersonnel =
     action === 'OUT' ||
     action === 'IN' ||
@@ -508,9 +515,10 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       return;
     }
     const parsedQuantity = Number(quantity);
-    if (requiresWarehouseLocation && !selectedLocationId) {
-      alert('Lütfen bir lokasyon seçin.');
-      return;
+    // Lokasyon seçimi kaldırıldı, varsayılan lokasyon kullanılıyor
+    if (requiresWarehouseLocation && !selectedLocationId && locations.length > 0) {
+      // Eğer selectedLocationId henüz set edilmediyse (useEffect çalışmadıysa), ilk lokasyonu seç
+      setSelectedLocationId(String(locations[0].locationId));
     }
     if (!selectedItemId || Number.isNaN(parsedQuantity) || parsedQuantity <= 0) {
       alert('Lütfen malzeme ve miktar seçin.');
@@ -542,24 +550,24 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     const payload: InventoryActionPayload =
       action === 'OUT'
         ? {
-            action,
-            itemId: Number(selectedItemId),
-            personnelId: Number(selectedPersonnelId),
-            quantity: parsedQuantity,
-            note: note.trim() || undefined,
-            performedBy: authUser?.username,
-            locationId: locationIdValue,
-          }
+          action,
+          itemId: Number(selectedItemId),
+          personnelId: Number(selectedPersonnelId),
+          quantity: parsedQuantity,
+          note: note.trim() || undefined,
+          performedBy: authUser?.username,
+          locationId: locationIdValue,
+        }
         : {
-            action,
-            itemId: Number(selectedItemId),
-            quantity: parsedQuantity,
-            personnelId:
-              adjustmentMode === 'person' ? Number(selectedPersonnelId) : undefined,
-            note: note.trim() || undefined,
-            performedBy: authUser?.username,
-            locationId: locationIdValue,
-          };
+          action,
+          itemId: Number(selectedItemId),
+          quantity: parsedQuantity,
+          personnelId:
+            adjustmentMode === 'person' ? Number(selectedPersonnelId) : undefined,
+          note: note.trim() || undefined,
+          performedBy: authUser?.username,
+          locationId: locationIdValue,
+        };
     const result = await onInventoryAction(payload);
     if (!result) {
       return;
@@ -583,328 +591,291 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     LOST: 'Kayıp Kaydet',
   };
   const noteLabel =
-      action === 'SCRAP'
-        ? 'Hurda Açıklaması'
-        : action === 'LOST'
-          ? 'Kayıp Açıklaması'
-          : 'Not / Açıklama';
+    action === 'SCRAP'
+      ? 'Hurda Açıklaması'
+      : action === 'LOST'
+        ? 'Kayıp Açıklaması'
+        : 'Not / Açıklama';
   return (
     <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
       <div className='mb-8'>
         <h2 className="text-slate-900 text-2xl font-bold">Hızlı Envanter İşlemleri</h2>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 h-full !mb-6 ">
-        <Card className="mb-8 h-full " >
-          <CardContent className="space-y-4 !pt-6 h-full">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {calibrationAlert && (
-                <div className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
-                  <div className="flex flex-wrap items-center gap-2 font-semibold">
-                    <AlertTriangle className="size-4" />
-                    Kalibrasyon Uyarısı
-                    {calibrationAlert.statusLabel && (
-                      <Badge variant="outline" className="border-amber-400 text-amber-900">
-                        {calibrationAlert.statusLabel}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="mt-1 text-amber-900">{calibrationAlert.message}</p>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Button
-                  type="button"
-                  variant={action === 'OUT' ? 'default' : 'outline'}
-                  className="w-full"
-                  onClick={() => handleActionChange('OUT')}
-                >
-                  <ArrowUpFromLine className="mr-2 size-4" />
-                  Zimmet
-                </Button>
-                <Button
-                  type="button"
-                  variant={action === 'IN' ? 'default' : 'outline'}
-                  className="w-full"
-                  onClick={() => handleActionChange('IN')}
-                >
-                  <ArrowDownToLine className="mr-2 size-4" />
-                  İade
-                </Button>
-                <Button
-                  type="button"
-                  variant={action === 'SCRAP' ? 'default' : 'outline'}
-                  className="w-full"
-                  onClick={() => handleActionChange('SCRAP')}
-                >
-                  <Trash2 className="mr-2 size-4" />
-                  Hurda
-                </Button>
-                <Button
-                  type="button"
-                  variant={action === 'LOST' ? 'default' : 'outline'}
-                  className="w-full"
-                  onClick={() => handleActionChange('LOST')}
-                >
-                  <AlertTriangle className="mr-2 size-4" />
-                  Kayıp
-                </Button>
-              </div>
-              {(action === 'SCRAP' || action === 'LOST') && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Button
-                    type="button"
-                    variant={adjustmentMode === 'warehouse' ? 'default' : 'outline'}
-                    onClick={() => setAdjustmentMode('warehouse')}
-                  >
-                    Depodan
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={adjustmentMode === 'person' ? 'default' : 'outline'}
-                    onClick={() => setAdjustmentMode('person')}
-                  >
-                    Personelden
-                  </Button>
-                </div>
-              )}
-              {requiresPersonnel && (
-                <div className="space-y-2">
-                  <Label htmlFor="personnel">Personel</Label>
-                  <Select
-                    value={selectedPersonnelId}
-                    onValueChange={setSelectedPersonnelId}
-                  >
-                    <SelectTrigger id="personnel">
-                      <SelectValue placeholder="Personel seçin" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(personnelList ?? []).map((person) => (
-                        <SelectItem
-                          key={person.personnelId}
-                          value={String(person.personnelId)}
-                        >
-                          {person.fullName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {requiresPersonnel && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-                      {assignmentsLoading && <p>Zimmetler yükleniyor...</p>}
-                      {!assignmentsLoading && assignments.length === 0 && (
-                        <p>Aktif zimmet bulunamadı.</p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 h-full !mb-6 min-h-0">
+        <Card className="mb-8 h-full flex flex-col overflow-hidden">
+          <CardContent className="h-full p-6">
+            <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0 gap-4">
+
+              {/* TOP SECTION - Fixed */}
+              <div className="flex-none space-y-4">
+                {calibrationAlert && (
+                  <div className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold">
+                      <AlertTriangle className="size-4" />
+                      Kalibrasyon Uyarısı
+                      {calibrationAlert.statusLabel && (
+                        <Badge variant="outline" className="border-amber-400 text-amber-900">
+                          {calibrationAlert.statusLabel}
+                        </Badge>
                       )}
-                      {!assignmentsLoading &&
-                        assignments.length > 0 && (
-                          <div className="space-y-2 max-h-60 overflow-y-auto">
-                            {assignments.map((assignment) => {
-                              const selection = returnSelections[assignment.assignmentId];
-                              const isSelected = Boolean(selection);
-                              return (
-                                <div
-                                  key={assignment.assignmentId}
-                                  className={`rounded-md border px-3 py-2 ${
-                                    action === 'IN'
-                                      ? isSelected
-                                        ? 'border-emerald-400 bg-emerald-50'
-                                        : 'border-slate-200 bg-white'
-                                      : 'border-slate-200 bg-white'
-                                  }`}
-                                >
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div className="space-y-1">
-                                      <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                                        <span>{assignment.itemName}</span>
-                                        <span className="text-destructive">&nbsp; • {assignment.quantityRemaining} adet</span>
-                                      </div>
-                                      <p className="text-xs text-slate-500">
-                                        {assignment.itemCode} • {assignment.assignedAt}
-                                      </p>
-                                    </div>
-                                    {action === 'IN' && (
-                                      <label
-                                        className="flex items-center gap-2 text-sm font-semibold text-slate-700"
-                                        onClick={(event) => event.stopPropagation()}
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          checked={isSelected}
-                                          onChange={() => toggleReturnSelection(assignment)}
-                                          className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                                        />
-                                        İade et
-                                      </label>
-                                    )}
-                                  </div>
-                                  {action === 'IN' && isSelected && (
-                                    <div
-                                      className="mt-3 grid gap-3 sm:grid-cols-2"
-                                      onClick={(event) => event.stopPropagation()}
-                                    >
-                                      <div className="space-y-2">
-                                        <Label htmlFor={`return-quantity-${assignment.assignmentId}`}>
-                                          Miktar
-                                        </Label>
-                                        <Input
-                                          id={`return-quantity-${assignment.assignmentId}`}
-                                          type="number"
-                                          min="1"
-                                          max={assignment.quantityRemaining}
-                                          step="1"
-                                          value={selection?.quantity ?? ''}
-                                          onClick={(event) => event.stopPropagation()}
-                                          onChange={(event) =>
-                                            updateReturnQuantity(assignment.assignmentId, event.target.value)
-                                          }
-                                        />
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label htmlFor={`return-location-${assignment.assignmentId}`}>
-                                          Lokasyon
-                                        </Label>
-                                        <Select
-                                          value={selection?.locationId ?? ''}
-                                          onValueChange={(value) =>
-                                            updateReturnLocation(assignment.assignmentId, value)
-                                          }
-                                          disabled={locationsLoading || locations.length === 0}
-                                        >
-                                          <SelectTrigger
-                                            id={`return-location-${assignment.assignmentId}`}
-                                            onClick={(event) => event.stopPropagation()}
-                                          >
-                                            <SelectValue
-                                              placeholder={
-                                                locationsLoading
-                                                  ? 'Lokasyonlar yükleniyor...'
-                                                  : 'Lokasyon seçin'
-                                              }
-                                            />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            {locations.map((location) => (
-                                              <SelectItem
-                                                key={location.locationId}
-                                                value={String(location.locationId)}
-                                              >
-                                                {location.name}
-                                                {location.code ? ` (${location.code})` : ''}
-                                              </SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      {locationsError && action === 'IN' && (
-                        <p className="mt-2 text-xs text-destructive">{locationsError}</p>
-                      )}
+                    </div>
+                    <p className="mt-1 text-amber-900">{calibrationAlert.message}</p>
                   </div>
                 )}
-                </div>
-              )}
-              {action !== 'IN' && (
-                <div className="space-y-2">
-                  <Label htmlFor="product">Malzeme</Label>
-                  <Select value={selectedItemId} onValueChange={setSelectedItemId}>
-                    <SelectTrigger id="product">
-                      <SelectValue placeholder={materialSelectPlaceholder} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableItems.map((item) => (
-                        <SelectItem
-                          key={item.equipmentItemID}
-                          value={String(item.equipmentItemID)}
-                        >
-                          {item.kalemTanim} ({item.kalemNo})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {useAssignedItemsForMaterial && availableItems.length === 0 && (
-                    <p className="text-xs text-slate-500">
-                      Seçilen personelin zimmetli malzemesi bulunamadı.
-                    </p>
-                  )}
-                </div>
-              )}
-              {requiresWarehouseLocation && action !== 'IN' && (
-                <div className="space-y-2">
-                  <Label htmlFor="location">Lokasyon</Label>
-                  <Select
-                    value={selectedLocationId}
-                    onValueChange={setSelectedLocationId}
-                    disabled={locationsLoading || locations.length === 0}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Button
+                    type="button"
+                    variant={action === 'OUT' ? 'default' : 'outline'}
+                    className="w-full"
+                    onClick={() => handleActionChange('OUT')}
                   >
-                    <SelectTrigger id="location">
-                      <SelectValue
-                        placeholder={
-                          locationsLoading
-                            ? 'Lokasyonlar yükleniyor...'
-                            : 'Lokasyon seçin'
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {locations.map((location) => (
-                        <SelectItem
-                          key={location.locationId}
-                          value={String(location.locationId)}
-                        >
-                          {location.name}
-                          {location.code ? ` (${location.code})` : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {isWarehouseRemovalAction && (
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span>
-                        {locationStockLoading
-                          ? 'Lokasyon sto�u y�kleniyor...'
-                          : locationStockError
-                              ? 'Stok bilgisi al�namad�.'
-                              : selectedItem
-                                  ? `Se�ilen lokasyonda ${selectedItemLocationStock ?? 0} adet var`
-                                  : 'Lokasyon sto�u haz�r.'}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        onClick={handleRefreshLocationStock}
-                        disabled={!numericSelectedLocationId || locationStockLoading}
-                      >
-                        Yenile
-                      </Button>
-                    </div>
-                  )}
-                  {locationsError && (
-                    <p className="text-sm text-destructive">{locationsError}</p>
-                  )}
-                  {locationStockError && (
-                    <p className="text-xs text-destructive">{locationStockError}</p>
-                  )}
+                    <ArrowUpFromLine className="mr-2 size-4" />
+                    Zimmet
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={action === 'IN' ? 'default' : 'outline'}
+                    className="w-full"
+                    onClick={() => handleActionChange('IN')}
+                  >
+                    <ArrowDownToLine className="mr-2 size-4" />
+                    İade
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={action === 'SCRAP' ? 'default' : 'outline'}
+                    className="w-full"
+                    onClick={() => handleActionChange('SCRAP')}
+                  >
+                    <Trash2 className="mr-2 size-4" />
+                    Hurda
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={action === 'LOST' ? 'default' : 'outline'}
+                    className="w-full"
+                    onClick={() => handleActionChange('LOST')}
+                  >
+                    <AlertTriangle className="mr-2 size-4" />
+                    Kayıp
+                  </Button>
+                </div>
+                {(action === 'SCRAP' || action === 'LOST') && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      type="button"
+                      variant={adjustmentMode === 'warehouse' ? 'default' : 'outline'}
+                      onClick={() => setAdjustmentMode('warehouse')}
+                    >
+                      Depodan
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={adjustmentMode === 'person' ? 'default' : 'outline'}
+                      onClick={() => setAdjustmentMode('person')}
+                    >
+                      Personelden
+                    </Button>
+                  </div>
+                )}
+                {requiresPersonnel && (
+                  <div className="space-y-2">
+                    <Label htmlFor="personnel">Personel</Label>
+                    <Select
+                      value={selectedPersonnelId}
+                      onValueChange={setSelectedPersonnelId}
+                    >
+                      <SelectTrigger id="personnel">
+                        <SelectValue placeholder="Personel seçin" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(personnelList ?? []).map((person) => (
+                          <SelectItem
+                            key={person.personnelId}
+                            value={String(person.personnelId)}
+                          >
+                            {person.fullName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              {/* MIDDLE SECTION - Scrollable List */}
+              {requiresPersonnel && (
+                <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 flex flex-col">
+                  <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                    {assignmentsLoading && <p className="text-sm text-slate-600">Zimmetler yükleniyor...</p>}
+                    {!assignmentsLoading && assignments.length === 0 && (
+                      <p className="text-sm text-slate-600">Aktif zimmet bulunamadı.</p>
+                    )}
+                    {!assignmentsLoading && assignments.length > 0 && (
+                      assignments.map((assignment) => {
+                        const selection = returnSelections[assignment.assignmentId];
+                        const isSelected = Boolean(selection);
+                        return (
+                          <div
+                            key={assignment.assignmentId}
+                            className={`rounded-md border px-3 py-2 ${action === 'IN'
+                              ? isSelected
+                                ? 'border-emerald-400 bg-emerald-50'
+                                : 'border-slate-200 bg-white'
+                              : 'border-slate-200 bg-white'
+                              }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                                  <span>{assignment.itemName}</span>
+                                  <span className="text-destructive">&nbsp; • {assignment.quantityRemaining} adet</span>
+                                </div>
+                                <p className="text-xs text-slate-500">
+                                  {assignment.itemCode} • {assignment.assignedAt}
+                                </p>
+                              </div>
+                              {action === 'IN' && (
+                                <label
+                                  className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                                  onClick={(event) => event.stopPropagation()}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => toggleReturnSelection(assignment)}
+                                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                  />
+                                  İade et
+                                </label>
+                              )}
+                            </div>
+                            {action === 'IN' && isSelected && (
+                              <div
+                                className="mt-3 grid gap-3 sm:grid-cols-2"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <div className="space-y-2">
+                                  <Label htmlFor={`return-quantity-${assignment.assignmentId}`}>
+                                    Miktar
+                                  </Label>
+                                  <Input
+                                    id={`return-quantity-${assignment.assignmentId}`}
+                                    type="number"
+                                    min="1"
+                                    max={assignment.quantityRemaining}
+                                    step="1"
+                                    value={selection?.quantity ?? ''}
+                                    onClick={(event) => event.stopPropagation()}
+                                    onChange={(event) =>
+                                      updateReturnQuantity(assignment.assignmentId, event.target.value)
+                                    }
+                                  />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor={`return-location-${assignment.assignmentId}`}>
+                                    Lokasyon
+                                  </Label>
+                                  <Select
+                                    value={selection?.locationId ?? ''}
+                                    onValueChange={(value) =>
+                                      updateReturnLocation(assignment.assignmentId, value)
+                                    }
+                                    disabled={locationsLoading || locations.length === 0}
+                                  >
+                                    <SelectTrigger
+                                      id={`return-location-${assignment.assignmentId}`}
+                                      onClick={(event) => event.stopPropagation()}
+                                    >
+                                      <SelectValue
+                                        placeholder={
+                                          locationsLoading
+                                            ? 'Lokasyonlar yükleniyor...'
+                                            : 'Lokasyon seçin'
+                                        }
+                                      />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {locations.map((location) => (
+                                        <SelectItem
+                                          key={location.locationId}
+                                          value={String(location.locationId)}
+                                        >
+                                          {location.name}
+                                          {location.code ? ` (${location.code})` : ''}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                    {locationsError && action === 'IN' && (
+                      <p className="mt-2 text-xs text-destructive">{locationsError}</p>
+                    )}
+                  </div>
                 </div>
               )}
-              {action !== 'IN' ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+              {/* BOTTOM SECTION - Fixed */}
+              <div className="flex-none mt-auto space-y-4 pt-2">
+                {action !== 'IN' && (
                   <div className="space-y-2">
-                    <Label htmlFor="quantity">Miktar</Label>
-                    <Input
-                      id="quantity"
-                      type="number"
-                      min="1"
-                      value={quantity}
-                      onChange={(event) => setQuantity(event.target.value)}
-                    />
+                    <Label htmlFor="product">Malzeme</Label>
+                    <Select value={selectedItemId} onValueChange={setSelectedItemId}>
+                      <SelectTrigger id="product">
+                        <SelectValue placeholder={materialSelectPlaceholder} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableItems.map((item) => (
+                          <SelectItem
+                            key={item.equipmentItemID}
+                            value={String(item.equipmentItemID)}
+                          >
+                            {item.kalemTanim} ({item.kalemNo})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {useAssignedItemsForMaterial && availableItems.length === 0 && (
+                      <p className="text-xs text-slate-500">
+                        Seçilen personelin zimmetli malzemesi bulunamadı.
+                      </p>
+                    )}
                   </div>
+                )}
+                {requiresWarehouseLocation && action !== 'IN' && (
+                  // Lokasyon seçimi kaldırıldı, sadece bilgi amaçlı gizli input veya state kullanılıyor
+                  null
+                )}
+                {action !== 'IN' ? (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="quantity">Miktar</Label>
+                      <Input
+                        id="quantity"
+                        type="number"
+                        min="1"
+                        value={quantity}
+                        onChange={(event) => setQuantity(event.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="note">{noteLabel}</Label>
+                      <Textarea
+                        id="note"
+                        rows={2}
+                        value={note}
+                        onChange={(event) => setNote(event.target.value)}
+                      />
+                    </div>
+                  </div>
+                ) : (
                   <div className="space-y-2">
                     <Label htmlFor="note">{noteLabel}</Label>
                     <Textarea
@@ -914,53 +885,34 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                       onChange={(event) => setNote(event.target.value)}
                     />
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <Label htmlFor="note">{noteLabel}</Label>
-                  <Textarea
-                    id="note"
-                    rows={2}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                </div>
-              )}
-              {selectedItem && (
-                <div className="rounded-lg bg-slate-50 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Depo Stoğu</span>
-                    <Badge variant={selectedItem.stok <= 25 ? 'destructive' : 'secondary'}>
-                      {selectedItem.stok} adet
-                    </Badge>
-                  </div>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-slate-600">Aktif Zimmet</span>
-                    <Badge variant="default">
-                      {selectedItem.assignedQuantity ?? 0} adet
-                    </Badge>
-                  </div>
-                  {isWarehouseRemovalAction && numericSelectedLocationId != null && (
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="text-slate-600">Se�ilen Lokasyon Sto�u</span>
-                      <Badge variant="outline">
-                        {locationStockLoading || !activeLocationStocks
-                          ? '---'
-                          : `${selectedItemLocationStock ?? 0} adet`}
+                )}
+                {selectedItem && (
+                  <div className="rounded-lg bg-slate-50 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600">Depo Stoğu</span>
+                      <Badge variant={selectedItem.stok <= 25 ? 'destructive' : 'secondary'}>
+                        {selectedItem.stok} adet
                       </Badge>
                     </div>
-                  )}
-                </div>
-              )}
-              <Button type="submit" className="w-full" disabled={isSubmitDisabled}>
-                {actionLabels[action]}
-              </Button>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-slate-600">Aktif Zimmet</span>
+                      <Badge variant="default">
+                        {selectedItem.assignedQuantity ?? 0} adet
+                      </Badge>
+                    </div>
+                  </div>
+                )}
+                <Button type="submit" className="w-full" disabled={isSubmitDisabled}>
+                  {actionLabels[action]}
+                </Button>
+              </div>
+
             </form>
           </CardContent>
         </Card>
-        
-        <Card className="bg-slate-50">
-          <CardHeader>
+
+        <Card className="bg-slate-50 h-full flex flex-col overflow-hidden">
+          <CardHeader className="flex-none">
             <CardTitle>
               {action === 'IN' && selectedPersonnel ? (
                 <>
@@ -973,7 +925,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
               )}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 flex-1 min-h-0 overflow-y-auto">
             {action === 'IN' ? (
               selectedPersonnel ? (
                 assignmentVisuals.length === 0 ? (
@@ -982,18 +934,17 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   </p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                      {assignmentVisuals.map(({ assignment, item }) => {
-                        const sku = item.kalemNo?.trim() ?? '';
-                        const visualSelection = returnSelections[assignment.assignmentId];
-                        const visualSelected = Boolean(visualSelection);
-                        return (
+                    {assignmentVisuals.map(({ assignment, item }) => {
+                      const sku = item.kalemNo?.trim() ?? '';
+                      const visualSelection = returnSelections[assignment.assignmentId];
+                      const visualSelected = Boolean(visualSelection);
+                      return (
                         <div
                           key={assignment.assignmentId}
-                          className={`flex flex-col overflow-hidden rounded-lg border shadow-sm ${
-                            visualSelected
-                              ? 'border-sky-500 bg-slate-50 ring-2 ring-sky-200'
-                              : 'border-slate-200 bg-white'
-                          } ${action === 'IN' ? 'cursor-pointer' : ''}`}
+                          className={`flex flex-col overflow-hidden rounded-lg border shadow-sm ${visualSelected
+                            ? 'border-sky-500 bg-slate-50 ring-2 ring-sky-200'
+                            : 'border-slate-200 bg-white'
+                            } ${action === 'IN' ? 'cursor-pointer' : ''}`}
                           onClick={() => handleVisualCardClick(assignment)}
                         >
                           <div className="h-32 w-full bg-slate-100">
@@ -1030,25 +981,33 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
               )
             ) : (
               <>
-                <p className="text-sm text-slate-600">
-                  Malzeme görsellerini ortak sunucudaki paylaşılan klasörden alıyoruz; SKU'ya karşılık
-                  gelen PNG/JPG dosyaları göstermeye çalışıyoruz. Tarayıcınızın sunucuya erişimi yoksa
-                  görseller yüklenmeyebilir.
-                </p>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {featuredItems.length === 0 ? (
+                <div className="mb-4">
+                  <Input
+                    placeholder="Ürün adı veya kodu ile ara..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="max-w-sm"
+                  />
+                </div>
+                <div className="grid gap-4 grid-cols-1">
+                  {filteredItems.length === 0 ? (
                     <p className="text-sm text-slate-600">
-                      Stokta malzeme bulunamadı veya SKU tanımlı değil.
+                      Arama kriterlerine uygun malzeme bulunamadı.
                     </p>
                   ) : (
-                    featuredItems.map((item) => {
+                    filteredItems.map((item) => {
                       const sku = item.kalemNo?.trim() ?? '';
+                      const isSelected = String(item.equipmentItemID) === selectedItemId;
                       return (
                         <div
                           key={item.equipmentItemID}
-                          className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+                          onClick={() => setSelectedItemId(String(item.equipmentItemID))}
+                          className={`flex flex-row overflow-hidden rounded-lg border shadow-sm h-28 cursor-pointer transition-all ${isSelected
+                              ? 'border-sky-500 bg-slate-50 ring-2 ring-sky-200'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
                         >
-                          <div className="h-32 w-full bg-slate-100">
+                          <div className="w-28 h-full flex-none bg-slate-100">
                             {sku ? (
                               <SharedNetworkImage
                                 sku={sku}
@@ -1056,21 +1015,28 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                SKU tanımlı değil
+                              <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500 p-2 text-center">
+                                SKU yok
                               </div>
                             )}
                           </div>
-                          <div className="space-y-1 px-3 py-2">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                              {sku || 'SKU yok'}
-                            </p>
-                            <p className="text-sm font-medium text-slate-900">
-                              {item.kalemTanim}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              Stok: {(item.stok ?? 0).toLocaleString('tr-TR')} adet
-                            </p>
+                          <div className="flex-1 flex flex-row p-3 min-w-0">
+                            <div className="flex-1 flex flex-col gap-1 min-w-0 pr-2">
+                              <p className="text-sm font-medium text-slate-900 line-clamp-2" title={item.kalemTanim}>
+                                {item.kalemTanim}
+                              </p>
+                              <p className="text-xs font-semibold text-slate-500">
+                                {sku || 'SKU yok'}
+                              </p>
+                              <p className="text-xs text-slate-400">
+                                Konum: {item.lokasyon || 'Ana Depo'}
+                              </p>
+                            </div>
+                            <div className="flex-none pt-0.5">
+                              <span className="text-xs font-medium text-slate-600 whitespace-nowrap">
+                                {(item.stok ?? 0).toLocaleString('tr-TR')} Adet
+                              </span>
+                            </div>
                           </div>
                         </div>
                       );
@@ -1082,7 +1048,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           </CardContent>
         </Card>
 
-      </div>
-    </div>
+      </div >
+    </div >
   );
 }
