@@ -517,11 +517,11 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       return;
     }
     if (requiresPersonnel && !selectedPersonnelId) {
-      alert('Lütfen personel seçin.');
+      alert('Lï¿½tfen personel seï¿½in.');
       return;
     }
     if (isWarehouseRemovalAction && !canSubmitWarehouseAction) {
-      alert('Lokasyon stok bilgisi yüklenmeden iþlem yapýlamaz.');
+      alert('Lokasyon stok bilgisi yï¿½klenmeden iï¿½lem yapï¿½lamaz.');
       return;
     }
     if (
@@ -531,7 +531,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       parsedQuantity > selectedItemLocationStock
     ) {
       alert(
-        `Seçilen lokasyonda yeterli stok yok. Maksimum ${selectedItemLocationStock} adet çýkýþ yapýlabilir.`,
+        `Seï¿½ilen lokasyonda yeterli stok yok. Maksimum ${selectedItemLocationStock} adet ï¿½ï¿½kï¿½ï¿½ yapï¿½labilir.`,
       );
       return;
     }
@@ -589,16 +589,14 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           ? 'KayÄ±p AÃ§Ä±klamasÄ±'
           : 'Not / AÃ§Ä±klama';
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h2 className="mb-1 text-slate-900 text-xl font-bold">HÄ±zlÄ± Envanter Ä°ÅŸlemleri</h2>
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
+      <div className='mb-8'>
+        <h2 className="text-slate-900 text-2xl font-bold">HÄ±zlÄ± Envanter Ä°ÅŸlemleri</h2>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Yeni Ä°ÅŸlem</CardTitle>
-          </CardHeader>
-          <CardContent>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 h-full !mb-6 ">
+        <Card className="mb-8 h-full " >
+          <CardContent className="space-y-4 !pt-6 h-full">
             <form onSubmit={handleSubmit} className="space-y-5">
               {calibrationAlert && (
                 <div className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
@@ -869,12 +867,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     <div className="flex items-center justify-between text-xs text-slate-500">
                       <span>
                         {locationStockLoading
-                          ? 'Lokasyon stoðu yükleniyor...'
+                          ? 'Lokasyon stoï¿½u yï¿½kleniyor...'
                           : locationStockError
-                              ? 'Stok bilgisi alýnamadý.'
+                              ? 'Stok bilgisi alï¿½namadï¿½.'
                               : selectedItem
-                                  ? `Seçilen lokasyonda ${selectedItemLocationStock ?? 0} adet var`
-                                  : 'Lokasyon stoðu hazýr.'}
+                                  ? `Seï¿½ilen lokasyonda ${selectedItemLocationStock ?? 0} adet var`
+                                  : 'Lokasyon stoï¿½u hazï¿½r.'}
                       </span>
                       <Button
                         type="button"
@@ -944,7 +942,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   </div>
                   {isWarehouseRemovalAction && numericSelectedLocationId != null && (
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-slate-600">Seçilen Lokasyon Stoðu</span>
+                      <span className="text-slate-600">Seï¿½ilen Lokasyon Stoï¿½u</span>
                       <Badge variant="outline">
                         {locationStockLoading || !activeLocationStocks
                           ? '---'
@@ -1083,6 +1081,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
             )}
           </CardContent>
         </Card>
+
       </div>
     </div>
   );
