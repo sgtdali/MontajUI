@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import type { EquipmentItem, InventoryActionPayload, InventoryOperationResult } from './EquipmentList';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -121,6 +121,51 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const [locationStockLoading, setLocationStockLoading] = useState(false);
   const [locationStockError, setLocationStockError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const locationsByKey = useMemo(() => {
+    const map: Record<string, LocationOption> = {};
+    locations.forEach((loc) => {
+      if (loc.name) {
+        map[loc.name.toLowerCase()] = loc;
+      }
+      if (loc.code) {
+        map[loc.code.toLowerCase()] = loc;
+      }
+    });
+    return map;
+  }, [locations]);
+  const locationsById = useMemo(() => {
+    const map: Record<number, LocationOption> = {};
+    locations.forEach((loc) => {
+      map[loc.locationId] = loc;
+    });
+    return map;
+  }, [locations]);
+  const formatLocationLabel = (location?: LocationOption | null) => {
+    if (!location) {
+      return '';
+    }
+    return location.code ? `${location.name} (${location.code})` : location.name;
+  };
+  const getItemLocationInfo = (item?: EquipmentItem) => {
+    const key = (item?.lokasyon ?? '').trim().toLowerCase();
+    const matchedLocation = key ? locationsByKey[key] : undefined;
+    if (matchedLocation) {
+      return {
+        locationId: String(matchedLocation.locationId),
+        label: formatLocationLabel(matchedLocation),
+      };
+    }
+    const fallbackLocationId =
+      selectedLocationId || (locations[0] ? String(locations[0].locationId) : '');
+    const fallbackLocation =
+      fallbackLocationId && !Number.isNaN(Number(fallbackLocationId))
+        ? locationsById[Number(fallbackLocationId)]
+        : undefined;
+    return {
+      locationId: fallbackLocationId,
+      label: formatLocationLabel(fallbackLocation) || item?.lokasyon || 'Lokasyon tanimli degil',
+    };
+  };
   const selectedItem = useMemo(
     () => items.find((item) => String(item.equipmentItemID) === selectedItemId),
     [items, selectedItemId],
@@ -148,6 +193,15 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
             Boolean(entry),
         ),
     [assignments, items],
+  );
+  const personnelAssignmentsByItem = useMemo(
+    () =>
+      assignments.reduce<Record<number, number>>((acc, assignment) => {
+        acc[assignment.itemId] =
+          (acc[assignment.itemId] ?? 0) + (assignment.quantityRemaining ?? 0);
+        return acc;
+      }, {}),
+    [assignments],
   );
 
   const filteredItems = useMemo(() => {
@@ -219,8 +273,8 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         delete next[assignment.assignmentId];
         return next;
       }
-      const defaultLocationId =
-        selectedLocationId || (locations[0] ? String(locations[0].locationId) : '');
+      const item = items.find((eq) => eq.equipmentItemID === assignment.itemId);
+      const { locationId: defaultLocationId } = getItemLocationInfo(item);
       return {
         ...prev,
         [assignment.assignmentId]: {
@@ -240,20 +294,6 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         [assignmentId]: {
           ...prev[assignmentId],
           quantity: value,
-        },
-      };
-    });
-  };
-  const updateReturnLocation = (assignmentId: number, value: string) => {
-    setReturnSelections((prev) => {
-      if (!prev[assignmentId]) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [assignmentId]: {
-          ...prev[assignmentId],
-          locationId: value,
         },
       };
     });
@@ -460,30 +500,42 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           if (!assignment) {
             return null;
           }
-          return { assignment, selection };
+          const item = items.find((itm) => itm.equipmentItemID === assignment.itemId);
+          const locationInfo = getItemLocationInfo(item);
+          return { assignment, selection, locationInfo };
         })
-        .filter((entry): entry is { assignment: AssignmentPreview; selection: ReturnSelection } => Boolean(entry));
+        .filter(
+          (
+            entry,
+          ): entry is {
+            assignment: AssignmentPreview;
+            selection: ReturnSelection;
+            locationInfo: { locationId: string; label: string };
+          } => Boolean(entry),
+        );
       if (selections.length === 0) {
         alert('İade edilecek malzeme seçin.');
         return;
       }
-      for (const { assignment, selection } of selections) {
+      for (const { assignment, selection, locationInfo } of selections) {
         const quantityValue = Number(selection.quantity);
         if (
           Number.isNaN(quantityValue) ||
           quantityValue <= 0 ||
           quantityValue > assignment.quantityRemaining
         ) {
-          alert('Geçerli miktar girin.');
+          alert('Gecerli miktar girin.');
           return;
         }
-        if (!selection.locationId) {
-          alert('Her malzeme için lokasyon seçin.');
+        const locationIdValue = selection.locationId || locationInfo.locationId;
+        if (!locationIdValue) {
+          alert('Her malzeme icin lokasyon bilgisi bulunamadi.');
           return;
         }
       }
       let warningResult: InventoryOperationResult | null = null;
-      for (const { assignment, selection } of selections) {
+      for (const { assignment, selection, locationInfo } of selections) {
+        const locationIdValue = selection.locationId || locationInfo.locationId;
         const payload: InventoryActionPayload = {
           action: 'IN',
           itemId: assignment.itemId,
@@ -491,7 +543,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           quantity: Number(selection.quantity),
           note: note.trim() || undefined,
           performedBy: authUser?.username,
-          locationId: Number(selection.locationId),
+          locationId: locationIdValue ? Number(locationIdValue) : undefined,
         };
         const result = await onInventoryAction(payload);
         if (!result) {
@@ -716,6 +768,8 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                       assignments.map((assignment) => {
                         const selection = returnSelections[assignment.assignmentId];
                         const isSelected = Boolean(selection);
+                        const itemForAssignment = items.find((eq) => eq.equipmentItemID === assignment.itemId);
+                        const { label: assignmentLocationLabel } = getItemLocationInfo(itemForAssignment);
                         return (
                           <div
                             key={assignment.assignmentId}
@@ -774,40 +828,10 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                   />
                                 </div>
                                 <div className="space-y-2">
-                                  <Label htmlFor={`return-location-${assignment.assignmentId}`}>
-                                    Lokasyon
-                                  </Label>
-                                  <Select
-                                    value={selection?.locationId ?? ''}
-                                    onValueChange={(value) =>
-                                      updateReturnLocation(assignment.assignmentId, value)
-                                    }
-                                    disabled={locationsLoading || locations.length === 0}
-                                  >
-                                    <SelectTrigger
-                                      id={`return-location-${assignment.assignmentId}`}
-                                      onClick={(event) => event.stopPropagation()}
-                                    >
-                                      <SelectValue
-                                        placeholder={
-                                          locationsLoading
-                                            ? 'Lokasyonlar yükleniyor...'
-                                            : 'Lokasyon seçin'
-                                        }
-                                      />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {locations.map((location) => (
-                                        <SelectItem
-                                          key={location.locationId}
-                                          value={String(location.locationId)}
-                                        >
-                                          {location.name}
-                                          {location.code ? ` (${location.code})` : ''}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
+                                  <Label>Lokasyon</Label>
+                                  <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                                    {assignmentLocationLabel || 'Lokasyon bilgisi bulunamadi.'}
+                                  </div>
                                 </div>
                               </div>
                             )}
@@ -998,6 +1022,9 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     filteredItems.map((item) => {
                       const sku = item.kalemNo?.trim() ?? '';
                       const isSelected = String(item.equipmentItemID) === selectedItemId;
+                      const totalAssignedQuantity = item.assignedQuantity ?? 0;
+                      const personnelAssignedQuantity =
+                        personnelAssignmentsByItem[item.equipmentItemID] ?? 0;
                       return (
                         <div
                           key={item.equipmentItemID}
@@ -1011,7 +1038,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                             {sku ? (
                               <SharedNetworkImage
                                 sku={sku}
-                                alt={item.kalemTanim ? `${item.kalemTanim} görseli` : `${sku} görseli`}
+                                alt={item.kalemTanim ? `${item.kalemTanim} g├Ârseli` : `${sku} g├Ârseli`}
                                 className="h-full w-full object-cover"
                               />
                             ) : (
@@ -1032,10 +1059,18 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                 Konum: {item.lokasyon || 'Ana Depo'}
                               </p>
                             </div>
-                            <div className="flex-none pt-0.5">
-                              <span className="text-xs font-medium text-slate-600 whitespace-nowrap">
+                            <div className="flex-none pt-0.5 text-right space-y-1">
+                              <p className="text-xs font-medium text-slate-600 whitespace-nowrap">
                                 {(item.stok ?? 0).toLocaleString('tr-TR')} Adet
-                              </span>
+                              </p>
+                              <p className="text-[11px] text-slate-500 whitespace-nowrap">
+                                Toplam zimmet: {totalAssignedQuantity.toLocaleString('tr-TR')} adet
+                              </p>
+                              <p className="text-[11px] text-slate-500 whitespace-nowrap">
+                                {selectedPersonnel
+                                  ? `Secili personele zimmet: ${personnelAssignedQuantity.toLocaleString('tr-TR')} adet`
+                                  : 'Personel secin'}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -1052,3 +1087,4 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     </div >
   );
 }
+
