@@ -1066,7 +1066,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                               <p className="text-[11px] text-slate-500 whitespace-nowrap">
                                 Toplam zimmet: {totalAssignedQuantity.toLocaleString('tr-TR')} adet
                               </p>
-                              <p className="text-[11px] text-slate-500 whitespace-nowrap">
+                              <p className="text-[11px] text-red-600 font-semibold whitespace-nowrap">
                                 {selectedPersonnel
                                   ? `Secili personele zimmet: ${personnelAssignedQuantity.toLocaleString('tr-TR')} adet`
                                   : 'Personel secin'}
