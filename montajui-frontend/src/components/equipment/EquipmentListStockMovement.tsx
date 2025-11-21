@@ -874,49 +874,60 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     ) : selectedPreviewItems.length === 0 ? (
                       <p className="text-sm text-slate-600">Sağdaki kartlardan malzeme seçin.</p>
                     ) : (
-                      selectedPreviewItems.map((item) => (
-                        <div key={item.equipmentItemID} className="rounded-md border px-3 py-2 border-emerald-400 bg-emerald-50">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="space-y-1 flex-1">
-                              <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                                <span>{item.kalemTanim}</span>
-                                <span className="text-destructive">
-                                  &nbsp; • {(item.stok ?? 0).toLocaleString('tr-TR')} adet
-                                </span>
+                      selectedPreviewItems.map((item) => {
+                        const personnelAssignedQuantity =
+                          personnelAssignmentsByItem[item.equipmentItemID] ?? 0;
+                        return (
+                          <div key={item.equipmentItemID} className="rounded-md border px-3 py-2 border-emerald-400 bg-emerald-50">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="space-y-1 flex-1">
+                                <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span>{item.kalemTanim}</span>
+                                    <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
+                                      Stok: {(item.stok ?? 0).toLocaleString('tr-TR')}
+                                    </Badge>
+                                    {selectedPersonnel && (
+                                      <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
+                                        Zimmetli: {personnelAssignedQuantity.toLocaleString('tr-TR')}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </div>
+                                <p className="text-xs text-slate-500">
+                                  {item.kalemNo || 'Kod yok'} • {item.lokasyon || 'Ana Depo'}
+                                </p>
                               </div>
-                              <p className="text-xs text-slate-500">
-                                {item.kalemNo || 'Kod yok'} • {item.lokasyon || 'Ana Depo'}
-                              </p>
+                              <label
+                                className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={true}
+                                  onChange={() => handleInventorySelection(item)}
+                                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                />
+                                Zimmetle
+                              </label>
                             </div>
-                            <label
-                              className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer"
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={true}
-                                onChange={() => handleInventorySelection(item)}
-                                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            <div className="mt-2">
+                              <Label htmlFor={`qty-${item.equipmentItemID}`} className="text-xs">Miktar</Label>
+                              <Input
+                                id={`qty-${item.equipmentItemID}`}
+                                type="number"
+                                min="1"
+                                className="h-8 mt-1 bg-white"
+                                value={selectedQuantities[item.equipmentItemID] || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setSelectedQuantities(prev => ({ ...prev, [item.equipmentItemID]: val }));
+                                }}
                               />
-                              Zimmetle
-                            </label>
+                            </div>
                           </div>
-                          <div className="mt-2">
-                            <Label htmlFor={`qty-${item.equipmentItemID}`} className="text-xs">Miktar</Label>
-                            <Input
-                              id={`qty-${item.equipmentItemID}`}
-                              type="number"
-                              min="1"
-                              className="h-8 mt-1 bg-white"
-                              value={selectedQuantities[item.equipmentItemID] || ''}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setSelectedQuantities(prev => ({ ...prev, [item.equipmentItemID]: val }));
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>

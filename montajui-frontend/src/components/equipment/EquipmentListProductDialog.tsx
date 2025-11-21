@@ -80,33 +80,33 @@ const dateInputValue = (v?: string | null) => (v ? v.slice(0, 10) : "");
 type CalibrationStatusKey = "NOTREQUIRED" | "OK" | "DUESOON" | "OVERDUE" | "UNKNOWN";
 
 const CALIBRATION_STATUS_META: Record<CalibrationStatusKey, { label: string; description: string; className: string }> =
-  {
-    NOTREQUIRED: {
-      label: "Kalibrasyon Gerekmez",
-      description: "Bu ekipman için kalibrasyon takibi zorunlu değil.",
-      className: "bg-slate-200 text-slate-800",
-    },
-    OK: {
-      label: "Kalibrasyon Güncel",
-      description: "Belirlenen aralık içinde, teslimata hazır.",
-      className: "bg-emerald-100 text-emerald-800",
-    },
-    DUESOON: {
-      label: "Kalibrasyon Yaklaşıyor",
-      description: "Aralık dolmak üzere, planlama önerilir.",
-      className: "bg-amber-100 text-amber-900",
-    },
-    OVERDUE: {
-      label: "Kalibrasyon Gecikmiş",
-      description: "Kalibrasyon süresi dolmuş. İşleme kapatmayı düşünün.",
-      className: "bg-red-100 text-red-800",
-    },
-    UNKNOWN: {
-      label: "Kalibrasyon Bilgisi Eksik",
-      description: "Kalibrasyon tarihi veya aralığı tanımlı değil.",
-      className: "bg-slate-100 text-slate-700",
-    },
-  };
+{
+  NOTREQUIRED: {
+    label: "Kalibrasyon Gerekmez",
+    description: "Bu ekipman için kalibrasyon takibi zorunlu değil.",
+    className: "bg-slate-200 text-slate-800",
+  },
+  OK: {
+    label: "Kalibrasyon Güncel",
+    description: "Belirlenen aralık içinde, teslimata hazır.",
+    className: "bg-emerald-100 text-emerald-800",
+  },
+  DUESOON: {
+    label: "Kalibrasyon Yaklaşıyor",
+    description: "Aralık dolmak üzere, planlama önerilir.",
+    className: "bg-amber-100 text-amber-900",
+  },
+  OVERDUE: {
+    label: "Kalibrasyon Gecikmiş",
+    description: "Kalibrasyon süresi dolmuş. İşleme kapatmayı düşünün.",
+    className: "bg-red-100 text-red-800",
+  },
+  UNKNOWN: {
+    label: "Kalibrasyon Bilgisi Eksik",
+    description: "Kalibrasyon tarihi veya aralığı tanımlı değil.",
+    className: "bg-slate-100 text-slate-700",
+  },
+};
 
 const resolveCalibrationStatusKey = (
   status?: string | null,
@@ -218,43 +218,14 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="kalemNo">Kalem No*</Label>
-              <Input id="kalemNo" value={form.kalemNo} onChange={(e) => setForm({ ...form, kalemNo: e.target.value })} required   className="bg-[#f3f3f5]"/>
+              <Input id="kalemNo" value={form.kalemNo} onChange={(e) => setForm({ ...form, kalemNo: e.target.value })} required className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="kalemTanim">Kalem Tanımı*</Label>
-              <Input id="kalemTanim" value={form.kalemTanim} onChange={(e) => setForm({ ...form, kalemTanim: e.target.value })} required  className="bg-[#f3f3f5]" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="grid gap-2">
-              <Label htmlFor="anaGrup">Ana Grup*</Label>
-              <Input id="anaGrup" value={form.anaGrup} onChange={(e) => setForm({ ...form, anaGrup: e.target.value })} required  className="bg-[#f3f3f5]"/>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="stok">Stok*</Label>
-              <Input id="stok" type="number" min="0" value={form.stok} onChange={(e) => setForm({ ...form, stok: e.target.value })} required  className="bg-[#f3f3f5]"/>
-            </div>
-            <div className="grid gap-2">
-              <Label>Durum</Label>
-              <Select value={form.durum} onValueChange={(v: any) => setForm({ ...form, durum: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {DURUM_OPTIONS.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* isteğe bağlı alanlar */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="grid gap-2">
-              <Label htmlFor="siraNo">Sıra No</Label>
-              <Input id="siraNo" type="number" min="0" value={form.siraNo} onChange={(e) => setForm({ ...form, siraNo: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="siraNo" type="number" min="0" value={form.siraNo} onChange={(e) => setForm({ ...form, siraNo: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="fiyat">Fiyat</Label>
-              <Input id="fiyat" type="number" step="0.01" min="0" value={form.fiyat} onChange={(e) => setForm({ ...form, fiyat: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="fiyat" type="number" step="0.01" min="0" value={form.fiyat} onChange={(e) => setForm({ ...form, fiyat: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="lokasyon">Lokasyon</Label>
@@ -281,37 +252,37 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="grid gap-2">
               <Label htmlFor="tedarikci">Tedarikçi</Label>
-              <Input id="tedarikci" value={form.tedarikci} onChange={(e) => setForm({ ...form, tedarikci: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="tedarikci" value={form.tedarikci} onChange={(e) => setForm({ ...form, tedarikci: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="ureticiKodu">Üretici Kodu</Label>
-              <Input id="ureticiKodu" value={form.ureticiKodu} onChange={(e) => setForm({ ...form, ureticiKodu: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="ureticiKodu" value={form.ureticiKodu} onChange={(e) => setForm({ ...form, ureticiKodu: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="ureticiKodu2">Üretici Kodu 2</Label>
-              <Input id="ureticiKodu2" value={form.ureticiKodu2} onChange={(e) => setForm({ ...form, ureticiKodu2: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="ureticiKodu2" value={form.ureticiKodu2} onChange={(e) => setForm({ ...form, ureticiKodu2: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="sonKullanimTarihi">Son Kullanım Tarihi</Label>
-              <Input id="sonKullanimTarihi" type="date" value={form.sonKullanimTarihi} onChange={(e) => setForm({ ...form, sonKullanimTarihi: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="sonKullanimTarihi" type="date" value={form.sonKullanimTarihi} onChange={(e) => setForm({ ...form, sonKullanimTarihi: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="sayimTarihi">Sayım Tarihi</Label>
-              <Input id="sayimTarihi" type="date" value={form.sayimTarihi} onChange={(e) => setForm({ ...form, sayimTarihi: e.target.value })}  className="bg-[#f3f3f5]"/>
+              <Input id="sayimTarihi" type="date" value={form.sayimTarihi} onChange={(e) => setForm({ ...form, sayimTarihi: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
           </div>
 
           <div className="grid gap-2">
             <Label htmlFor="gorselUrl">Görsel URL</Label>
-            <Input id="gorselUrl" value={form.gorselUrl} onChange={(e) => setForm({ ...form, gorselUrl: e.target.value })}  className="bg-[#f3f3f5]"/>
+            <Input id="gorselUrl" value={form.gorselUrl} onChange={(e) => setForm({ ...form, gorselUrl: e.target.value })} className="bg-[#f3f3f5]" />
           </div>
 
           <div className="grid gap-2">
             <Label htmlFor="olcuAciklama">Ölçü Açıklaması*</Label>
-            <Textarea id="olcuAciklama" rows={3} value={form.olcuAciklama} onChange={(e) => setForm({ ...form, olcuAciklama: e.target.value })} required  className="bg-[#f3f3f5]"/>
+            <Textarea id="olcuAciklama" rows={3} value={form.olcuAciklama} onChange={(e) => setForm({ ...form, olcuAciklama: e.target.value })} required className="bg-[#f3f3f5]" />
           </div>
 
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
