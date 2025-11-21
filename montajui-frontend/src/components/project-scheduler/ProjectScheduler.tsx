@@ -1,5 +1,5 @@
 import { arrayMove } from '@dnd-kit/sortable';
-import { addDays, differenceInCalendarDays, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { Gantt, ViewMode } from 'gantt-task-react';
 import 'gantt-task-react/dist/index.css';
 import { IndentDecrease, IndentIncrease, Milestone, Plus } from 'lucide-react';
@@ -12,6 +12,9 @@ import TaskGrid from './TaskGrid';
 import { useProjectCalculation } from './hooks/useProjectCalculation';
 import { useResourceConflict } from './hooks/useResourceConflict';
 import type { ProjectTask, ResourceOption } from './types';
+import { addBusinessDays, differenceInBusinessDays } from './utils/dateUtils';
+import { detectDependencyCycle, isAncestorOrDescendant } from './utils/validationUtils';
+import { toast } from 'sonner';
 
 const resourceOptions: ResourceOption[] = [
   { id: 'resource-excavator-1', name: 'Excavator 1', role: 'Heavy Equipment' },
@@ -22,10 +25,10 @@ const resourceOptions: ResourceOption[] = [
 
 const createInitialTasks = (): ProjectTask[] => {
   const sitePrepStart = parseISO('2025-01-06');
-  const excavationEnd = addDays(sitePrepStart, 4);
-  const foundationStart = addDays(excavationEnd, 3);
-  const foundationEnd = addDays(foundationStart, 6);
-  const milestoneDate = addDays(foundationEnd, 1);
+  const excavationEnd = addBusinessDays(sitePrepStart, 4);
+  const foundationStart = addBusinessDays(excavationEnd, 3);
+  const foundationEnd = addBusinessDays(foundationStart, 6);
+  const milestoneDate = addBusinessDays(foundationEnd, 1);
 
   const sitePreparation: ProjectTask = {
     id: 'task-site-prep',
@@ -35,7 +38,7 @@ const createInitialTasks = (): ProjectTask[] => {
     progress: 45,
     type: 'project',
     indentLevel: 0,
-    durationDays: differenceInCalendarDays(milestoneDate, sitePrepStart) + 1,
+    durationDays: differenceInBusinessDays(milestoneDate, sitePrepStart) + 1,
     taskMode: 'auto',
     resourceIds: [],
     parentId: null,
@@ -49,7 +52,7 @@ const createInitialTasks = (): ProjectTask[] => {
     progress: 60,
     type: 'task',
     indentLevel: 1,
-    durationDays: differenceInCalendarDays(excavationEnd, sitePrepStart) + 1,
+    durationDays: differenceInBusinessDays(excavationEnd, sitePrepStart) + 1,
     taskMode: 'manual',
     resourceIds: ['resource-excavator-1', 'resource-crew-a'],
     parentId: sitePreparation.id,
@@ -64,7 +67,7 @@ const createInitialTasks = (): ProjectTask[] => {
     progress: 20,
     type: 'task',
     indentLevel: 1,
-    durationDays: differenceInCalendarDays(foundationEnd, foundationStart) + 1,
+    durationDays: differenceInBusinessDays(foundationEnd, foundationStart) + 1,
     taskMode: 'auto',
     resourceIds: ['resource-mixer', 'resource-crew-b'],
     dependencies: [excavation.id],
@@ -159,17 +162,29 @@ const ProjectScheduler = () => {
           return;
         }
         const numericValue = Number(token);
+        let targetId: string | null = null;
+
         if (!Number.isNaN(numericValue) && tasks[numericValue - 1]) {
-          const id = tasks[numericValue - 1].id;
-          if (id !== taskId && !dependencies.includes(id)) {
-            dependencies.push(id);
+          targetId = tasks[numericValue - 1].id;
+        } else {
+          const matchingTask = tasks.find((task) => task.id === token);
+          if (matchingTask) {
+            targetId = matchingTask.id;
           }
-          return;
         }
 
-        const matchingTask = tasks.find((task) => task.id === token);
-        if (matchingTask && matchingTask.id !== taskId && !dependencies.includes(matchingTask.id)) {
-          dependencies.push(matchingTask.id);
+        if (targetId && targetId !== taskId && !dependencies.includes(targetId)) {
+          if (isAncestorOrDescendant(tasks, taskId, targetId)) {
+            toast.error('Invalid dependency', {
+              description: 'Cannot create dependency between a task and its parent/child.'
+            });
+          } else if (detectDependencyCycle(tasks, taskId, targetId)) {
+            toast.error('Circular dependency detected!', {
+              description: `Adding dependency to task #${rowNumberLookup[targetId] ?? targetId} creates a loop.`
+            });
+          } else {
+            dependencies.push(targetId);
+          }
         }
       });
 
@@ -211,11 +226,39 @@ const ProjectScheduler = () => {
     [commitStructuralUpdate],
   );
 
+  const handleDeleteTask = useCallback((taskId: string) => {
+    commitStructuralUpdate((draft) => {
+      const index = draft.findIndex(t => t.id === taskId);
+      if (index === -1) return draft;
+
+      // Also remove any dependencies pointing to this task
+      const next = draft.filter(t => t.id !== taskId).map(t => {
+        if (t.dependencies?.includes(taskId)) {
+          return {
+            ...t,
+            dependencies: t.dependencies.filter(d => d !== taskId)
+          };
+        }
+        return t;
+      });
+
+      return next;
+    });
+
+    if (selectedTaskId === taskId) {
+      setSelectedTaskId(null);
+    }
+  }, [commitStructuralUpdate, selectedTaskId]);
+
+  const handleModeChange = useCallback((taskId: string, mode: 'auto' | 'manual') => {
+    patchTask(taskId, { taskMode: mode });
+  }, [patchTask]);
+
   const handleAddRow = useCallback(
     (type: 'task' | 'milestone') => {
       const id = `task-${uuid()}`;
       const reference = selectedTask ?? tasks[tasks.length - 1];
-      const baseStart = reference ? addDays(reference.end, type === 'milestone' ? 0 : 1) : new Date();
+      const baseStart = reference ? addBusinessDays(reference.end, type === 'milestone' ? 0 : 1) : new Date();
       const duration = type === 'milestone' ? 0 : 5;
       const inheritsSummary = reference?.type === 'project';
       const indentLevel = inheritsSummary
@@ -229,7 +272,7 @@ const ProjectScheduler = () => {
         name: type === 'milestone' ? 'New Milestone' : 'New Task',
         type,
         start: baseStart,
-        end: type === 'milestone' ? baseStart : addDays(baseStart, duration - 1),
+        end: type === 'milestone' ? baseStart : addBusinessDays(baseStart, duration - 1),
         progress: 0,
         indentLevel,
         project: parentId ?? undefined,
@@ -394,6 +437,8 @@ const ProjectScheduler = () => {
               onReorder={handleReorder}
               conflictMap={conflictsByTaskId}
               rowNumberLookup={rowNumberLookup}
+              onDeleteTask={handleDeleteTask}
+              onModeChange={handleModeChange}
             />
           </ResizablePanel>
           <ResizableHandle withHandle />

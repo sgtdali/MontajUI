@@ -9,6 +9,15 @@ export interface ProjectTask extends Task {
   durationDays: number;
   parentId?: string | null;
   note?: string;
+
+  // Scheduling Engine Fields
+  constraintType?: string; // 'ASAP', 'MSO', etc.
+  constraintDate?: Date;
+  earlyStart?: Date;
+  earlyFinish?: Date;
+  lateStart?: Date;
+  lateFinish?: Date;
+  totalFloat?: number;
 }
 
 export type ProjectTaskUpdate = Partial<

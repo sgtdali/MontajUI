@@ -21,6 +21,7 @@ import {
   GripVertical,
   Settings2,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { memo, useMemo } from 'react';
 
@@ -52,6 +53,8 @@ type TaskGridProps = {
   onReorder: (activeId: string, overId: string | null) => void;
   conflictMap: ResourceConflictMap;
   rowNumberLookup: Record<string, number>;
+  onDeleteTask: (taskId: string) => void;
+  onModeChange: (taskId: string, mode: 'auto' | 'manual') => void;
 };
 
 const dateToInputValue = (value: Date) => format(value, 'yyyy-MM-dd');
@@ -98,8 +101,10 @@ const ResourceMultiSelect = ({
             'h-8 w-full justify-between gap-2 border-dashed text-xs',
             selected.length === 0 && 'text-muted-foreground',
             hasWarning &&
-              'border-amber-400 text-amber-600 hover:border-amber-400 hover:text-amber-600',
+            'border-amber-400 text-amber-600 hover:border-amber-400 hover:text-amber-600',
           )}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
         >
           <span className="truncate">{label}</span>
           <ChevronDown className="h-3.5 w-3.5 opacity-60" />
@@ -150,6 +155,8 @@ const SortableTaskRow = memo(
     onEndDateChange,
     onDependenciesChange,
     onResourceChange,
+    onDeleteTask,
+    onModeChange,
   }: Omit<TaskGridProps, 'tasks' | 'onReorder' | 'selectedTaskId'> & {
     task: ProjectTask;
     index: number;
@@ -196,10 +203,23 @@ const SortableTaskRow = memo(
         <TableCell className="w-8 text-center text-muted-foreground">{index + 1}</TableCell>
         <TableCell className="w-12 text-center">
           <Tooltip>
-            <TooltipTrigger className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <ModeIcon className="h-3.5 w-3.5" />
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 rounded-full bg-muted text-muted-foreground hover:bg-muted/80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onModeChange(task.id, task.taskMode === 'auto' ? 'manual' : 'auto');
+                }}
+              >
+                <ModeIcon className="h-3.5 w-3.5" />
+              </Button>
             </TooltipTrigger>
-            <TooltipContent>{modeLabel}</TooltipContent>
+            <TooltipContent>
+              <p>{modeLabel}</p>
+              <p className="text-[10px] text-muted-foreground">Click to toggle</p>
+            </TooltipContent>
           </Tooltip>
         </TableCell>
         <TableCell className="min-w-[220px]">
@@ -232,7 +252,7 @@ const SortableTaskRow = memo(
             disabled={task.type === 'milestone'}
           />
         </TableCell>
-        <TableCell className="w-24">
+        <TableCell className="w-28">
           <Input
             type="number"
             min={0}
@@ -299,6 +319,19 @@ const SortableTaskRow = memo(
             )}
           </div>
         </TableCell>
+        <TableCell className="w-10 text-center">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 text-muted-foreground hover:text-red-600"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteTask(task.id);
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </TableCell>
       </TableRow>
     );
   },
@@ -321,6 +354,8 @@ const TaskGrid = ({
   onReorder,
   conflictMap,
   rowNumberLookup,
+  onDeleteTask,
+  onModeChange,
 }: TaskGridProps) => {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -360,11 +395,12 @@ const TaskGrid = ({
                   <TableHead className="w-12 text-center">Mode</TableHead>
                   <TableHead className="min-w-[220px]">Task Name</TableHead>
                   <TableHead className="w-24">Duration (d)</TableHead>
-                  <TableHead className="w-24">% Comp.</TableHead>
+                  <TableHead className="w-28">% Comp.</TableHead>
                   <TableHead className="w-32">Start</TableHead>
                   <TableHead className="w-32">Finish</TableHead>
                   <TableHead className="w-40">Predecessors</TableHead>
                   <TableHead className="min-w-[180px]">Resource Names</TableHead>
+                  <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -385,6 +421,8 @@ const TaskGrid = ({
                     onEndDateChange={onEndDateChange}
                     onDependenciesChange={onDependenciesChange}
                     onResourceChange={onResourceChange}
+                    onDeleteTask={onDeleteTask}
+                    onModeChange={onModeChange}
                   />
                 ))}
               </TableBody>

@@ -31,35 +31,35 @@ const MainNavigation: React.FC = () => {
       {
         id: 'projects',
         title: 'Projeler',
-        description: 'Proje akÄ±ÅŸlarÄ±, dashboard ve tÃ¼m dosyalar tek ekranda.',
+        description: 'Proje akışları, dashboard ve tüm dosyalar tek ekranda.',
         accentColor: 'blue-500',
         action: () => navigate('/projects'),
       },
       {
         id: 'equipment',
         title: 'Aparat / Ekipman',
-        description: 'AtÃ¶lye aparatlarÄ±nÄ±zÄ± ve ekipman envanterinizi takip edin.',
+        description: 'Atölye aparatlarınızı ve ekipman envanterinizi takip edin.',
         accentColor: 'emerald-500',
         action: () => navigate('/equipment'),
       },
       {
         id: 'personnel',
         title: 'Personel',
-        description: 'Ä°zin, gÃ¶revlendirme ve Ã§alÄ±ÅŸma durumlarÄ±nÄ± merkezi olarak yÃ¶netin.',
+        description: 'İzin, görevlendirme ve çalışma durumlarını merkezi olarak yönetin.',
         accentColor: 'orange-500',
         action: () => navigate('/personnel/list'),
       },
       {
         id: 'instructions',
         title: 'Talimat Paneli',
-        description: 'Montaj talimatlarÄ±nÄ± oluÅŸturun, dÃ¼zenleyin ve arayÄ±p bulun.',
+        description: 'Montaj talimatlarını oluşturun, düzenleyin ve arayıp bulun.',
         accentColor: 'purple-500',
         action: () => navigate('/instructions'),
       },
       {
         id: 'scheduler',
         title: 'Project Scheduler',
-        description: 'Grid + Gantt ekraninda bagimliliklari ve kaynaklari planlayin.',
+        description: 'Grid + Gantt ekranında bağımlılıkları ve kaynakları planlayın.',
         accentColor: 'cyan-500',
         action: () => navigate('/projects/scheduler'),
         icon: CalendarDays,
@@ -67,28 +67,28 @@ const MainNavigation: React.FC = () => {
       {
         id: 'site-logs',
         title: 'Site Logs',
-        description: 'Saha gÃ¼nlÃ¼kleri ve operasyonel notlar.',
+        description: 'Saha günlükleri ve operasyonel notlar.',
         accentColor: 'emerald-600',
         action: () => navigate('/site/logs'),
       },
       {
         id: 'issues',
         title: 'Issue Tracker',
-        description: 'Riskler, aÃ§Ä±k maddeler ve takip aksiyonlarÄ±.',
+        description: 'Riskler, açık maddeler ve takip aksiyonları.',
         accentColor: 'orange-600',
         action: () => navigate('/issues'),
       },
       {
         id: 'overview',
         title: 'Management Overview',
-        description: 'Proje KPI ve kaynak Ã¶zetleri tek ekranda.',
+        description: 'Proje KPI ve kaynak özetleri tek ekranda.',
         accentColor: 'purple-600',
         action: () => navigate('/reports/overview'),
       },
       {
         id: 'admin',
         title: 'Admin Panel',
-        description: 'KullanÄ±cÄ± rollerini ve hesaplarÄ± yÃ¶netin.',
+        description: 'Kullanıcı rollerini ve hesapları yönetin.',
         accentColor: 'slate-600',
         action: isAdmin ? () => navigate('/admin') : undefined,
         comingSoon: !isAdmin,
@@ -112,14 +112,14 @@ const MainNavigation: React.FC = () => {
           <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl space-y-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
-                Merhaba {user?.username ?? 'KullanÄ±cÄ±'}
+                Merhaba {user?.username ?? 'Kullanıcı'}
               </div>
               <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
-                Montaj operasyonlarÄ±nÄ±z iÃ§in hafif ve hÄ±zlÄ± bir kontrol merkezi
+                Montaj operasyonlarınız için hafif ve hızlı bir kontrol merkezi
               </h1>
               <p className="text-lg text-slate-600 leading-relaxed">
-                Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaÅŸlarÄ±nÄ±zla
-                aynÄ± bilgiyi paylaÅŸÄ±rken sÃ¼recinizi kontrol altÄ±nda tutun.
+                Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaşlarınızla
+                aynı bilgiyi paylaşırken sürecinizi kontrol altında tutun.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -136,7 +136,7 @@ const MainNavigation: React.FC = () => {
                 className="rounded-full text-slate-600 hover:bg-slate-100"
                 onClick={logout}
               >
-                Ã‡Ä±kÄ±ÅŸ Yap
+                Çıkış Yap
               </Button>
             </div>
           </div>
@@ -169,7 +169,7 @@ const MainNavigation: React.FC = () => {
                   </div>
                   {item.comingSoon && (
                     <Badge variant="secondary" className="bg-slate-100 text-slate-600">
-                      {item.badgeText ?? 'YakÄ±nda'}
+                      {item.badgeText ?? 'Yakında'}
                     </Badge>
                   )}
                 </div>
@@ -186,7 +186,7 @@ const MainNavigation: React.FC = () => {
 
               <CardFooter className="pt-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
-                  <span>AyrÄ±ntÄ±lara bak</span>
+                  <span>Ayrıntılara bak</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </CardFooter>
@@ -199,4 +199,3 @@ const MainNavigation: React.FC = () => {
 };
 
 export default MainNavigation;
-

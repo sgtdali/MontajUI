@@ -1,6 +1,7 @@
-import { addDays, differenceInCalendarDays, max } from 'date-fns';
+import { max } from 'date-fns';
 import { useCallback } from 'react';
 
+import { addBusinessDays, differenceInBusinessDays } from '../utils/dateUtils';
 import type { ProjectTask, ProjectTaskUpdate } from '../types';
 
 const clampDuration = (value: number | undefined, minimum = 1) => {
@@ -39,7 +40,7 @@ const alignTaskTiming = (task: ProjectTask): ProjectTask => {
 
   const start = new Date(task.start);
   const durationDays = clampDuration(task.durationDays, 1);
-  const nextEnd = addDays(start, durationDays - 1);
+  const nextEnd = addBusinessDays(start, durationDays - 1);
 
   return {
     ...task,
@@ -87,7 +88,7 @@ const normalizeSummaries = (tasks: ProjectTask[]): ProjectTask[] => {
         (latest, child) => (child.end > latest ? child.end : latest),
         ordered[0].end,
       );
-      const durationDays = Math.max(differenceInCalendarDays(summaryEnd, summaryStart) + 1, 1);
+      const durationDays = Math.max(differenceInBusinessDays(summaryEnd, summaryStart) + 1, 1);
       return {
         ...task,
         type: 'project',
@@ -98,8 +99,8 @@ const normalizeSummaries = (tasks: ProjectTask[]): ProjectTask[] => {
     }
 
     if (task.type === 'project') {
-      const durationDays = Math.max(differenceInCalendarDays(task.end, task.start) + 1, 1);
-      const end = addDays(new Date(task.start), durationDays - 1);
+      const durationDays = Math.max(differenceInBusinessDays(task.end, task.start) + 1, 1);
+      const end = addBusinessDays(new Date(task.start), durationDays - 1);
       return alignTaskTiming({
         ...task,
         type: 'task',
@@ -112,59 +113,9 @@ const normalizeSummaries = (tasks: ProjectTask[]): ProjectTask[] => {
   });
 };
 
-const recalculateAutoTasks = (tasks: ProjectTask[]): ProjectTask[] => {
-  const taskMap = new Map<string, ProjectTask>();
-  tasks.forEach((task) => {
-    taskMap.set(task.id, alignTaskTiming(cloneTask(task)));
-  });
+import { SchedulingEngine } from '../../../lib/scheduling/SchedulingEngine';
 
-  let hasChanges = true;
-  let loopGuard = 0;
-
-  while (hasChanges && loopGuard < 100) {
-    hasChanges = false;
-    loopGuard += 1;
-
-    const entries = Array.from(taskMap.entries());
-    for (let index = 0; index < entries.length; index += 1) {
-      const [taskId, task] = entries[index];
-      if (task.taskMode === 'manual' || !task.dependencies || task.dependencies.length === 0) {
-        continue;
-      }
-
-      const predecessorEndDates = (task.dependencies ?? [])
-        .map((dependency) => {
-          const normalizedId = toDependencyId(dependency);
-          if (!normalizedId) {
-            return null;
-          }
-          return taskMap.get(normalizedId)?.end ?? null;
-        })
-        .filter((date): date is Date => Boolean(date));
-
-      if (predecessorEndDates.length === 0) {
-        continue;
-      }
-
-      const newStart = max(predecessorEndDates);
-      if (differenceInCalendarDays(newStart, task.start) !== 0) {
-        const durationDays = task.type === 'milestone' ? 0 : clampDuration(task.durationDays, 1);
-        const newEnd =
-          task.type === 'milestone' ? newStart : addDays(newStart, Math.max(durationDays, 1) - 1);
-
-        taskMap.set(taskId, {
-          ...task,
-          start: newStart,
-          end: newEnd,
-          durationDays,
-        });
-        hasChanges = true;
-      }
-    }
-  }
-
-  return Array.from(taskMap.values());
-};
+const engine = new SchedulingEngine();
 
 export const useProjectCalculation = (
   tasks: ProjectTask[],
@@ -173,7 +124,7 @@ export const useProjectCalculation = (
   const recalculateSchedule = useCallback(
     (nextTasks?: ProjectTask[]) => {
       const source = nextTasks ?? tasks;
-      return normalizeSummaries(recalculateAutoTasks(source));
+      return engine.run(source);
     },
     [tasks],
   );
@@ -257,7 +208,7 @@ export const useProjectCalculation = (
             };
           }
 
-          const durationDays = Math.max(differenceInCalendarDays(finish, task.start) + 1, 1);
+          const durationDays = Math.max(differenceInBusinessDays(finish, task.start) + 1, 1);
           return alignTaskTiming({
             ...task,
             end: finish,
