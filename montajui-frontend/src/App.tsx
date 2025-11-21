@@ -18,6 +18,8 @@ import PersonnelReportsView from './components/personnel/PersonnelReportsView';
 import SiteLogsPage from './components/SiteLogsPage';
 import IssuesPage from './components/IssuesPage';
 import OverviewDashboardPage from './components/OverviewDashboardPage';
+import ProjectScheduler from './components/project-scheduler/ProjectScheduler';
+import { Toaster } from './components/ui/sonner';
 
 import './components/ProjectList.css';
 import './components/NodeEditor.css';
@@ -30,30 +32,34 @@ import './components/OverviewDashboardPage.css';
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Login />} />
-      <Route element={<ProtectedRoute />}>
-        <Route path="/home" element={<MainNavigation />} />
-        <Route path="/projects" element={<ProjectList />} />
-        <Route path="/equipment" element={<EquipmentList />} />
-        <Route path="/instructions" element={<InstructionPanel />} />
-        <Route path="/editor/:projectId" element={<NodeEditor />} />
-        <Route path="/dashboard/:projectId" element={<Dashboard />} />
-        <Route path="/site/logs" element={<SiteLogsPage />} />
-        <Route path="/issues" element={<IssuesPage />} />
-        <Route path="/reports/overview" element={<OverviewDashboardPage />} />
-        <Route path="/personnel" element={<PersonnelModule />}>
-          <Route index element={<Navigate to="list" replace />} />
-          <Route path="list" element={<PersonnelListView />} />
-          <Route path="calendar" element={<PersonnelCalendarView />} />
-          <Route path="profile/:personnelId" element={<PersonnelProfileView />} />
-          <Route path="reports" element={<PersonnelReportsView />} />
+    <>
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/home" element={<MainNavigation />} />
+          <Route path="/projects" element={<ProjectList />} />
+          <Route path="/projects/scheduler" element={<ProjectScheduler />} />
+          <Route path="/equipment" element={<EquipmentList />} />
+          <Route path="/instructions" element={<InstructionPanel />} />
+          <Route path="/editor/:projectId" element={<NodeEditor />} />
+          <Route path="/dashboard/:projectId" element={<Dashboard />} />
+          <Route path="/site/logs" element={<SiteLogsPage />} />
+          <Route path="/issues" element={<IssuesPage />} />
+          <Route path="/reports/overview" element={<OverviewDashboardPage />} />
+          <Route path="/personnel" element={<PersonnelModule />}>
+            <Route index element={<Navigate to="list" replace />} />
+            <Route path="list" element={<PersonnelListView />} />
+            <Route path="calendar" element={<PersonnelCalendarView />} />
+            <Route path="profile/:personnelId" element={<PersonnelProfileView />} />
+            <Route path="reports" element={<PersonnelReportsView />} />
+          </Route>
         </Route>
-      </Route>
-      <Route element={<ProtectedRoute requiredRole="Admin" />}>
-        <Route path="/admin" element={<AdminPanel />} />
-      </Route>
-    </Routes>
+        <Route element={<ProtectedRoute requiredRole="Admin" />}>
+          <Route path="/admin" element={<AdminPanel />} />
+        </Route>
+      </Routes>
+      <Toaster position="top-center" richColors closeButton />
+    </>
   );
 }
 

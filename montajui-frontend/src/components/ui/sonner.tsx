@@ -3,8 +3,17 @@
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, ToasterProps } from "sonner";
 
+const useOptionalTheme = () => {
+  try {
+    return useTheme();
+  } catch {
+    return null;
+  }
+};
+
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const themeContext = useOptionalTheme();
+  const theme = (themeContext?.theme as ToasterProps["theme"]) ?? "system";
 
   return (
     <Sonner

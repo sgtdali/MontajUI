@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 type NavItem = {
   id: string;
@@ -14,6 +15,7 @@ type NavItem = {
   action?: () => void;
   comingSoon?: boolean;
   badgeText?: string;
+  icon?: LucideIcon;
 };
 
 const MainNavigation: React.FC = () => {
@@ -29,56 +31,64 @@ const MainNavigation: React.FC = () => {
       {
         id: 'projects',
         title: 'Projeler',
-        description: 'Proje akışları, dashboard ve tüm dosyalar tek ekranda.',
+        description: 'Proje akÄ±ÅŸlarÄ±, dashboard ve tÃ¼m dosyalar tek ekranda.',
         accentColor: 'blue-500',
         action: () => navigate('/projects'),
       },
       {
         id: 'equipment',
         title: 'Aparat / Ekipman',
-        description: 'Atölye aparatlarınızı ve ekipman envanterinizi takip edin.',
+        description: 'AtÃ¶lye aparatlarÄ±nÄ±zÄ± ve ekipman envanterinizi takip edin.',
         accentColor: 'emerald-500',
         action: () => navigate('/equipment'),
       },
       {
         id: 'personnel',
         title: 'Personel',
-        description: 'İzin, görevlendirme ve çalışma durumlarını merkezi olarak yönetin.',
+        description: 'Ä°zin, gÃ¶revlendirme ve Ã§alÄ±ÅŸma durumlarÄ±nÄ± merkezi olarak yÃ¶netin.',
         accentColor: 'orange-500',
         action: () => navigate('/personnel/list'),
       },
       {
         id: 'instructions',
         title: 'Talimat Paneli',
-        description: 'Montaj talimatlarını oluşturun, düzenleyin ve arayıp bulun.',
+        description: 'Montaj talimatlarÄ±nÄ± oluÅŸturun, dÃ¼zenleyin ve arayÄ±p bulun.',
         accentColor: 'purple-500',
         action: () => navigate('/instructions'),
       },
       {
+        id: 'scheduler',
+        title: 'Project Scheduler',
+        description: 'Grid + Gantt ekraninda bagimliliklari ve kaynaklari planlayin.',
+        accentColor: 'cyan-500',
+        action: () => navigate('/projects/scheduler'),
+        icon: CalendarDays,
+      },
+      {
         id: 'site-logs',
         title: 'Site Logs',
-        description: 'Saha günlükleri ve operasyonel notlar.',
+        description: 'Saha gÃ¼nlÃ¼kleri ve operasyonel notlar.',
         accentColor: 'emerald-600',
         action: () => navigate('/site/logs'),
       },
       {
         id: 'issues',
         title: 'Issue Tracker',
-        description: 'Riskler, açık maddeler ve takip aksiyonları.',
+        description: 'Riskler, aÃ§Ä±k maddeler ve takip aksiyonlarÄ±.',
         accentColor: 'orange-600',
         action: () => navigate('/issues'),
       },
       {
         id: 'overview',
         title: 'Management Overview',
-        description: 'Proje KPI ve kaynak özetleri tek ekranda.',
+        description: 'Proje KPI ve kaynak Ã¶zetleri tek ekranda.',
         accentColor: 'purple-600',
         action: () => navigate('/reports/overview'),
       },
       {
         id: 'admin',
         title: 'Admin Panel',
-        description: 'Kullanıcı rollerini ve hesapları yönetin.',
+        description: 'KullanÄ±cÄ± rollerini ve hesaplarÄ± yÃ¶netin.',
         accentColor: 'slate-600',
         action: isAdmin ? () => navigate('/admin') : undefined,
         comingSoon: !isAdmin,
@@ -102,14 +112,14 @@ const MainNavigation: React.FC = () => {
           <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl space-y-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
-                Merhaba {user?.username ?? 'Kullanıcı'}
+                Merhaba {user?.username ?? 'KullanÄ±cÄ±'}
               </div>
               <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
-                Montaj operasyonlarınız için hafif ve hızlı bir kontrol merkezi
+                Montaj operasyonlarÄ±nÄ±z iÃ§in hafif ve hÄ±zlÄ± bir kontrol merkezi
               </h1>
               <p className="text-lg text-slate-600 leading-relaxed">
-                Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaşlarınızla
-                aynı bilgiyi paylaşırken sürecinizi kontrol altında tutun.
+                Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaÅŸlarÄ±nÄ±zla
+                aynÄ± bilgiyi paylaÅŸÄ±rken sÃ¼recinizi kontrol altÄ±nda tutun.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -126,7 +136,7 @@ const MainNavigation: React.FC = () => {
                 className="rounded-full text-slate-600 hover:bg-slate-100"
                 onClick={logout}
               >
-                Çıkış Yap
+                Ã‡Ä±kÄ±ÅŸ Yap
               </Button>
             </div>
           </div>
@@ -144,13 +154,22 @@ const MainNavigation: React.FC = () => {
               <div className={`absolute top-0 left-0 h-1 w-full bg-${item.accentColor}`} />
 
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    #{item.id}
-                  </span>
+                <div className="mb-2 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      #{item.id}
+                    </span>
+                    {item.icon && (
+                      <span
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-${item.accentColor}/10 text-${item.accentColor}`}
+                      >
+                        <item.icon className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                  </div>
                   {item.comingSoon && (
                     <Badge variant="secondary" className="bg-slate-100 text-slate-600">
-                      {item.badgeText ?? 'Yakında'}
+                      {item.badgeText ?? 'YakÄ±nda'}
                     </Badge>
                   )}
                 </div>
@@ -167,7 +186,7 @@ const MainNavigation: React.FC = () => {
 
               <CardFooter className="pt-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
-                  <span>Ayrıntılara bak</span>
+                  <span>AyrÄ±ntÄ±lara bak</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </CardFooter>
@@ -180,3 +199,4 @@ const MainNavigation: React.FC = () => {
 };
 
 export default MainNavigation;
+
