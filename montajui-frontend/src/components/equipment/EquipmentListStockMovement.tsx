@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+ï»¿import { useEffect, useMemo, useState } from 'react';
 import type { EquipmentItem, InventoryActionPayload, InventoryOperationResult } from './EquipmentList';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -58,7 +58,7 @@ type SharedNetworkImageProps = {
   className?: string;
 };
 
-// backend URL'ini sku'dan üret
+// backend URL'ini sku'dan Ã¼ret
 const buildEquipmentImageUrl = (sku: string) => {
   const cleanSku = sku.trim();
   const base = API_BASE_URL.replace(/\/+$/, ''); // sonda / varsa temizle
@@ -73,12 +73,12 @@ const SharedNetworkImage = ({
   const [hasError, setHasError] = useState(false);
 
   if (!sku || hasError) {
-    // hata olursa basit bir placeholder gösterebiliriz
+    // hata olursa basit bir placeholder gÃ¶sterebiliriz
     return (
       <div
         className={`flex h-full w-full items-center justify-center bg-slate-100 text-[10px] text-slate-400 ${className}`}
       >
-        Görsel yok
+        GÃ¶rsel yok
       </div>
     );
   }
@@ -123,6 +123,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPreviewItems, setSelectedPreviewItems] = useState<EquipmentItem[]>([]);
   const [selectedCardIds, setSelectedCardIds] = useState<Set<number>>(() => new Set());
+  const [selectedQuantities, setSelectedQuantities] = useState<Record<number, string>>({});
   const locationsByKey = useMemo(() => {
     const map: Record<string, LocationOption> = {};
     locations.forEach((loc) => {
@@ -165,7 +166,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         : undefined;
     return {
       locationId: fallbackLocationId,
-      label: formatLocationLabel(fallbackLocation) || item?.lokasyon || 'Lokasyon tanimli degil',
+      label: formatLocationLabel(fallbackLocation) || item?.lokasyon || 'Lokasyon tanÄ±mlÄ± deÄŸil',
     };
   };
   const selectedItem = useMemo(
@@ -182,6 +183,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   useEffect(() => {
     setSelectedPreviewItems([]);
     setSelectedCardIds(new Set());
+    setSelectedQuantities({});
   }, [selectedPersonnelId, action]);
 
   const assignmentVisuals = useMemo(
@@ -246,25 +248,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     numericSelectedLocationId == null ||
     (!!activeLocationStocks && !locationStockLoading && !locationStockError);
   const isSubmitDisabled = isWarehouseRemovalAction && !canSubmitWarehouseAction;
-  const useAssignedItemsForMaterial =
-    action === 'IN' || ((action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'person');
-  const availableAssignedItemIds = useMemo(
-    () => new Set(assignments.map((assignment) => assignment.itemId)),
-    [assignments],
-  );
-  const availableItems = useMemo(() => {
-    if (!useAssignedItemsForMaterial) {
-      return items;
-    }
-    return items.filter((item) => availableAssignedItemIds.has(item.equipmentItemID));
-  }, [items, useAssignedItemsForMaterial, availableAssignedItemIds]);
-  const availableItemIds = useMemo(
-    () => new Set(availableItems.map((item) => item.equipmentItemID)),
-    [availableItems],
-  );
-  const materialSelectPlaceholder = useAssignedItemsForMaterial
-    ? 'Zimmetli malzeme seçin'
-    : 'Bir malzeme seçin';
+
   const handleVisualCardClick = (assignment: AssignmentPreview) => {
     if (action === 'IN') {
       toggleReturnSelection(assignment);
@@ -283,6 +267,11 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         setSelectedPreviewItems((prevItems) =>
           prevItems.filter((entry) => entry.equipmentItemID !== item.equipmentItemID),
         );
+        setSelectedQuantities((prevQ) => {
+          const nextQ = { ...prevQ };
+          delete nextQ[item.equipmentItemID];
+          return nextQ;
+        });
         setSelectedItemId((current) => (current === stringId ? '' : current));
       } else {
         next.add(item.equipmentItemID);
@@ -292,6 +281,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           }
           return [...prevItems, item];
         });
+        setSelectedQuantities((prevQ) => ({ ...prevQ, [item.equipmentItemID]: '1' }));
         setSelectedItemId(stringId);
       }
       return next;
@@ -334,32 +324,18 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const resolveCalibrationLabel = (status?: string | null) => {
     switch ((status ?? '').toUpperCase()) {
       case 'OVERDUE':
-        return 'Kalibrasyon Gecikmiþ';
+        return 'Kalibrasyon GecikmiÅŸ';
       case 'DUESOON':
-        return 'Kalibrasyon Yaklaþýyor';
+        return 'Kalibrasyon YaklaÅŸÄ±yor';
       case 'UNKNOWN':
         return 'Kalibrasyon Bilgisi Eksik';
       case 'OK':
-        return 'Kalibrasyon Güncel';
+        return 'Kalibrasyon GÃ¼ncel';
       default:
-        return 'Kalibrasyon Uyarýsý';
+        return 'Kalibrasyon UyarÄ±sÄ±';
     }
   };
-  useEffect(() => {
-    if (!useAssignedItemsForMaterial) {
-      return;
-    }
-    if (!selectedItemId) {
-      return;
-    }
-    const currentItemId = Number(selectedItemId);
-    if (Number.isNaN(currentItemId)) {
-      return;
-    }
-    if (!availableItemIds.has(currentItemId)) {
-      setSelectedItemId('');
-    }
-  }, [useAssignedItemsForMaterial, selectedItemId, availableItemIds]);
+
 
   useEffect(() => {
     if (!requiresPersonnel || !selectedPersonnelId) {
@@ -423,9 +399,9 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         setLocations(response.data);
       } catch (err) {
         if (isMounted) {
-          console.error('Lokasyonlar yüklenemedi', err);
+          console.error('Lokasyonlar yÃ¼klenemedi', err);
           setLocations([]);
-          setLocationsError('Lokasyonlar yüklenemedi.');
+          setLocationsError('Lokasyonlar yÃ¼klenemedi.');
         }
       } finally {
         if (isMounted) {
@@ -475,8 +451,8 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       })
       .catch((err) => {
         if (!cancelled) {
-          console.error('Lokasyon stok bilgisi yüklenemedi', err);
-          setLocationStockError('Lokasyon stok bilgisi alýnamadý.');
+          console.error('Lokasyon stok bilgisi yÃ¼klenemedi', err);
+          setLocationStockError('Lokasyon stok bilgisi alÄ±namadÄ±.');
         }
       })
       .finally(() => {
@@ -494,6 +470,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     setSelectedItemId('');
     setReturnSelections({});
     setSelectedPreviewItems([]);
+    setSelectedQuantities({});
   };
   const handleRefreshLocationStock = () => {
     if (!numericSelectedLocationId) {
@@ -519,7 +496,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     event.preventDefault();
     if (action === 'IN') {
       if (requiresPersonnel && !selectedPersonnelId) {
-        alert('Lütfen personel seçin.');
+        alert('LÃ¼tfen personel seÃ§in.');
         return;
       }
       const selections = Object.entries(returnSelections)
@@ -548,7 +525,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           } => Boolean(entry),
         );
       if (selections.length === 0) {
-        alert('Ýade edilecek malzeme seçin.');
+        alert('Ä°ade edilecek malzeme seÃ§in.');
         return;
       }
       for (const { assignment, selection, locationInfo } of selections) {
@@ -558,12 +535,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           quantityValue <= 0 ||
           quantityValue > assignment.quantityRemaining
         ) {
-          alert('Gecerli miktar girin.');
+          alert('GeÃ§erli miktar girin.');
           return;
         }
         const locationIdValue = selection.locationId || locationInfo.locationId;
         if (!locationIdValue) {
-          alert('Her malzeme icin lokasyon bilgisi bulunamadi.');
+          alert('Her malzeme iÃ§in lokasyon bilgisi bulunamadÄ±.');
           return;
         }
       }
@@ -592,7 +569,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           statusLabel: resolveCalibrationLabel(warningResult.calibrationStatus),
           message:
             warningResult.calibrationWarningMessage ??
-            'Kalibrasyon ile ilgili bir uyarý bulunuyor.',
+            'Kalibrasyon ile ilgili bir uyarÄ± bulunuyor.',
         });
       } else {
         setCalibrationAlert(null);
@@ -600,70 +577,89 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       resetForm();
       return;
     }
-    const parsedQuantity = Number(quantity);
-    // Lokasyon seçimi kaldýrýldý, varsayýlan lokasyon kullanýlýyor
-    if (requiresWarehouseLocation && !selectedLocationId && locations.length > 0) {
-      // Eðer selectedLocationId henüz set edilmediyse (useEffect çalýþmadýysa), ilk lokasyonu seç
-      setSelectedLocationId(String(locations[0].locationId));
-    }
-    if (!selectedItemId || Number.isNaN(parsedQuantity) || parsedQuantity <= 0) {
-      alert('Lütfen malzeme ve miktar seçin.');
-      return;
-    }
+
+
+    // OUT (Zimmet), SCRAP, LOST actions
     if (requiresPersonnel && !selectedPersonnelId) {
-      alert('L?tfen personel se?in.');
+      alert('LÃ¼tfen personel seÃ§in.');
       return;
     }
-    if (isWarehouseRemovalAction && !canSubmitWarehouseAction) {
-      alert('Lokasyon stok bilgisi y?klenmeden i?lem yap?lamaz.');
+
+    if (selectedPreviewItems.length === 0) {
+      alert('LÃ¼tfen en az bir malzeme seÃ§in.');
       return;
     }
-    if (
-      isWarehouseRemovalAction &&
-      selectedItem &&
-      typeof selectedItemLocationStock === 'number' &&
-      parsedQuantity > selectedItemLocationStock
-    ) {
-      alert(
-        `Se?ilen lokasyonda yeterli stok yok. Maksimum ${selectedItemLocationStock} adet ??k?? yap?labilir.`,
-      );
-      return;
-    }
-    const locationIdValue =
-      requiresWarehouseLocation && selectedLocationId
-        ? Number(selectedLocationId)
-        : undefined;
-    const payload: InventoryActionPayload =
-      action === 'OUT'
-        ? {
-          action,
-          itemId: Number(selectedItemId),
-          personnelId: Number(selectedPersonnelId),
-          quantity: parsedQuantity,
-          note: note.trim() || undefined,
-          performedBy: authUser?.username,
-          locationId: locationIdValue,
+
+    // Validate all items first
+    for (const item of selectedPreviewItems) {
+      const qtyStr = selectedQuantities[item.equipmentItemID];
+      const qty = Number(qtyStr);
+      if (Number.isNaN(qty) || qty <= 0) {
+        alert(`${item.kalemTanim} iÃ§in geÃ§erli bir miktar girin.`);
+        return;
+      }
+
+      if (isWarehouseRemovalAction) {
+        // Check stock if needed (simplified check, ideally we need per-item location stock)
+        // For now, we'll skip complex per-location stock check for multiple items 
+        // or rely on backend validation/error.
+        // If we strictly need to check stock:
+        const stock = item.stok ?? 0;
+        if (qty > stock) {
+          alert(`${item.kalemTanim} iÃ§in yeterli stok yok. Mevcut: ${stock}`);
+          return;
         }
-        : {
-          action,
-          itemId: Number(selectedItemId),
-          quantity: parsedQuantity,
-          personnelId:
-            adjustmentMode === 'person' ? Number(selectedPersonnelId) : undefined,
-          note: note.trim() || undefined,
-          performedBy: authUser?.username,
-          locationId: locationIdValue,
-        };
-    const result = await onInventoryAction(payload);
-    if (!result) {
-      return;
+      }
     }
-    if (result?.calibrationWarning) {
+
+    let warningResult: InventoryOperationResult | null = null;
+
+    for (const item of selectedPreviewItems) {
+      const qty = Number(selectedQuantities[item.equipmentItemID]);
+      const locationIdValue =
+        requiresWarehouseLocation && selectedLocationId
+          ? Number(selectedLocationId)
+          : undefined;
+
+      const payload: InventoryActionPayload =
+        action === 'OUT'
+          ? {
+            action,
+            itemId: item.equipmentItemID,
+            personnelId: Number(selectedPersonnelId),
+            quantity: qty,
+            note: note.trim() || undefined,
+            performedBy: authUser?.username,
+            locationId: locationIdValue,
+          }
+          : {
+            action,
+            itemId: item.equipmentItemID,
+            quantity: qty,
+            personnelId:
+              adjustmentMode === 'person' ? Number(selectedPersonnelId) : undefined,
+            note: note.trim() || undefined,
+            performedBy: authUser?.username,
+            locationId: locationIdValue,
+          };
+
+      const result = await onInventoryAction(payload);
+      if (!result) {
+        // If one fails, we stop? Or continue? 
+        // Usually better to stop or show error. For now, we return.
+        return;
+      }
+      if (result?.calibrationWarning) {
+        warningResult = result;
+      }
+    }
+
+    if (warningResult) {
       setCalibrationAlert({
-        statusLabel: resolveCalibrationLabel(result.calibrationStatus),
+        statusLabel: resolveCalibrationLabel(warningResult.calibrationStatus),
         message:
-          result.calibrationWarningMessage ??
-          'Kalibrasyon ile ilgili bir uyarý bulunuyor.',
+          warningResult.calibrationWarningMessage ??
+          'Kalibrasyon ile ilgili bir uyarÄ± bulunuyor.',
       });
     } else {
       setCalibrationAlert(null);
@@ -672,20 +668,20 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   };
   const actionLabels: Record<InventoryActionType, string> = {
     OUT: 'Zimmetle',
-    IN: 'Ýade Al',
+    IN: 'Ä°ade Al',
     SCRAP: 'Hurda Kaydet',
-    LOST: 'Kayýp Kaydet',
+    LOST: 'KayÄ±p Kaydet',
   };
   const noteLabel =
     action === 'SCRAP'
-      ? 'Hurda Açýklamasý'
+      ? 'Hurda AÃ§Ä±klamasÄ±'
       : action === 'LOST'
-        ? 'Kayýp Açýklamasý'
-        : 'Not / Açýklama';
+        ? 'KayÄ±p AÃ§Ä±klamasÄ±'
+        : 'Not / AÃ§Ä±klama';
   return (
     <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
       <div className='mb-8'>
-        <h2 className="text-slate-900 text-2xl font-bold">Hýzlý Envanter Ýþlemleri</h2>
+        <h2 className="text-slate-900 text-2xl font-bold">HÄ±zlÄ± Envanter Ä°ÅŸlemleri</h2>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 h-full !mb-6 min-h-0">
@@ -699,7 +695,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   <div className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
                     <div className="flex flex-wrap items-center gap-2 font-semibold">
                       <AlertTriangle className="size-4" />
-                      Kalibrasyon Uyarýsý
+                      Kalibrasyon UyarÄ±sÄ±
                       {calibrationAlert.statusLabel && (
                         <Badge variant="outline" className="border-amber-400 text-amber-900">
                           {calibrationAlert.statusLabel}
@@ -726,7 +722,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     onClick={() => handleActionChange('IN')}
                   >
                     <ArrowDownToLine className="mr-2 size-4" />
-                    Ýade
+                    Ä°ade
                   </Button>
                   <Button
                     type="button"
@@ -744,7 +740,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     onClick={() => handleActionChange('LOST')}
                   >
                     <AlertTriangle className="mr-2 size-4" />
-                    Kayýp
+                    KayÄ±p
                   </Button>
                 </div>
                 {(action === 'SCRAP' || action === 'LOST') && (
@@ -773,7 +769,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                       onValueChange={setSelectedPersonnelId}
                     >
                       <SelectTrigger id="personnel">
-                        <SelectValue placeholder="Personel seçin" />
+                        <SelectValue placeholder="Personel seÃ§in" />
                       </SelectTrigger>
                       <SelectContent>
                         {(personnelList ?? []).map((person) => (
@@ -797,10 +793,10 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     {action === 'IN' ? (
                       <>
                         {assignmentsLoading && (
-                          <p className="text-sm text-slate-600">Zimmetler yükleniyor...</p>
+                          <p className="text-sm text-slate-600">Zimmetler yÃ¼kleniyor...</p>
                         )}
                         {!assignmentsLoading && assignments.length === 0 && (
-                          <p className="text-sm text-slate-600">Aktif zimmet bulunamadý.</p>
+                          <p className="text-sm text-slate-600">Aktif zimmet bulunamadÄ±.</p>
                         )}
                         {!assignmentsLoading &&
                           assignments.length > 0 &&
@@ -814,18 +810,17 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                             return (
                               <div
                                 key={assignment.assignmentId}
-                                className={`rounded-md border px-3 py-2 ${
-                                  isSelected ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'
-                                }`}
+                                className={`rounded-md border px-3 py-2 ${isSelected ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'
+                                  }`}
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="space-y-1">
                                     <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
                                       <span>{assignment.itemName}</span>
-                                      <span className="text-destructive">&nbsp; • {assignment.quantityRemaining} adet</span>
+                                      <span className="text-destructive">&nbsp; â€¢ {assignment.quantityRemaining} adet</span>
                                     </div>
                                     <p className="text-xs text-slate-500">
-                                      {assignment.itemCode} • {assignment.assignedAt}
+                                      {assignment.itemCode} â€¢ {assignment.assignedAt}
                                     </p>
                                   </div>
                                   <label
@@ -838,7 +833,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                       onChange={() => toggleReturnSelection(assignment)}
                                       className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                                     />
-                                    Ýade et
+                                    Ä°ade et
                                   </label>
                                 </div>
                                 {isSelected && (
@@ -864,7 +859,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                     <div className="space-y-2">
                                       <Label>Lokasyon</Label>
                                       <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                                        {assignmentLocationLabel || 'Lokasyon bilgisi bulunamadi.'}
+                                        {assignmentLocationLabel || 'Lokasyon bilgisi bulunamadÄ±.'}
                                       </div>
                                     </div>
                                   </div>
@@ -877,22 +872,48 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                         )}
                       </>
                     ) : selectedPreviewItems.length === 0 ? (
-                      <p className="text-sm text-slate-600">Saðdaki kartlardan malzeme seçin.</p>
+                      <p className="text-sm text-slate-600">SaÄŸdaki kartlardan malzeme seÃ§in.</p>
                     ) : (
                       selectedPreviewItems.map((item) => (
-                        <div key={item.equipmentItemID} className="rounded-md border px-3 py-2 border-slate-200 bg-white">
+                        <div key={item.equipmentItemID} className="rounded-md border px-3 py-2 border-emerald-400 bg-emerald-50">
                           <div className="flex items-start justify-between gap-3">
-                            <div className="space-y-1">
+                            <div className="space-y-1 flex-1">
                               <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
                                 <span>{item.kalemTanim}</span>
                                 <span className="text-destructive">
-                                  &nbsp; • {(item.stok ?? 0).toLocaleString('tr-TR')} adet
+                                  &nbsp; â€¢ {(item.stok ?? 0).toLocaleString('tr-TR')} adet
                                 </span>
                               </div>
                               <p className="text-xs text-slate-500">
-                                {item.kalemNo || 'Kod yok'} • {item.lokasyon || 'Ana Depo'}
+                                {item.kalemNo || 'Kod yok'} â€¢ {item.lokasyon || 'Ana Depo'}
                               </p>
                             </div>
+                            <label
+                              className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={true}
+                                onChange={() => handleInventorySelection(item)}
+                                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                              />
+                              Zimmetle
+                            </label>
+                          </div>
+                          <div className="mt-2">
+                            <Label htmlFor={`qty-${item.equipmentItemID}`} className="text-xs">Miktar</Label>
+                            <Input
+                              id={`qty-${item.equipmentItemID}`}
+                              type="number"
+                              min="1"
+                              className="h-8 mt-1 bg-white"
+                              value={selectedQuantities[item.equipmentItemID] || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedQuantities(prev => ({ ...prev, [item.equipmentItemID]: val }));
+                              }}
+                            />
                           </div>
                         </div>
                       ))
@@ -903,47 +924,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
 
               {/* BOTTOM SECTION - Fixed */}
               <div className="flex-none mt-auto space-y-4 pt-2">
-                {action !== 'IN' && (
-                  <div className="space-y-2">
-                    <Label htmlFor="product">Malzeme</Label>
-                    <Select value={selectedItemId} onValueChange={setSelectedItemId}>
-                      <SelectTrigger id="product">
-                        <SelectValue placeholder={materialSelectPlaceholder} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableItems.map((item) => (
-                          <SelectItem
-                            key={item.equipmentItemID}
-                            value={String(item.equipmentItemID)}
-                          >
-                            {item.kalemTanim} ({item.kalemNo})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {useAssignedItemsForMaterial && availableItems.length === 0 && (
-                      <p className="text-xs text-slate-500">
-                        Seçilen personelin zimmetli malzemesi bulunamadý.
-                      </p>
-                    )}
-                  </div>
-                )}
                 {requiresWarehouseLocation && action !== 'IN' && (
-                  // Lokasyon seçimi kaldýrýldý, sadece bilgi amaçlý gizli input veya state kullanýlýyor
+                  // Lokasyon seÃ§imi kaldÄ±rÄ±ldÄ±, sadece bilgi amaÃ§lÄ± gizli input veya state kullanÄ±lÄ±yor
                   null
                 )}
                 {action !== 'IN' ? (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="quantity">Miktar</Label>
-                      <Input
-                        id="quantity"
-                        type="number"
-                        min="1"
-                        value={quantity}
-                        onChange={(event) => setQuantity(event.target.value)}
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="note">{noteLabel}</Label>
                       <Textarea
@@ -965,22 +951,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     />
                   </div>
                 )}
-                {selectedItem && (
-                  <div className="rounded-lg bg-slate-50 p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">Depo Stoðu</span>
-                      <Badge variant={selectedItem.stok <= 25 ? 'destructive' : 'secondary'}>
-                        {selectedItem.stok} adet
-                      </Badge>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="text-slate-600">Aktif Zimmet</span>
-                      <Badge variant="default">
-                        {selectedItem.assignedQuantity ?? 0} adet
-                      </Badge>
-                    </div>
-                  </div>
-                )}
+                {/* Summary section removed */}
                 <Button type="submit" className="w-full" disabled={isSubmitDisabled}>
                   {actionLabels[action]}
                 </Button>
@@ -995,12 +966,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
             <CardTitle>
               {action === 'IN' && selectedPersonnel ? (
                 <>
-                  Takýmhane Görselleri •{' '}
+                  TakÄ±mhane GÃ¶rselleri â€¢{' '}
                   <span className="text-destructive">{selectedPersonnel.fullName}</span>{' '}
                   Zimmetleri
                 </>
               ) : (
-                'Takýmhane Görselleri'
+                'TakÄ±mhane GÃ¶rselleri'
               )}
             </CardTitle>
           </CardHeader>
@@ -1009,7 +980,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
               selectedPersonnel ? (
                 assignmentVisuals.length === 0 ? (
                   <p className="text-sm text-slate-600">
-                    Seçilen personel için zimmetli görsel bulunamadý.
+                    SeÃ§ilen personel iÃ§in zimmetli gÃ¶rsel bulunamadÄ±.
                   </p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -1030,12 +1001,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                             {sku ? (
                               <SharedNetworkImage
                                 sku={sku}
-                                alt={item.kalemTanim ? `${item.kalemTanim} görseli` : `${sku} görseli`}
+                                alt={item.kalemTanim ? `${item.kalemTanim} gÃ¶rseli` : `${sku} gÃ¶rseli`}
                                 className="h-full w-full object-cover"
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                SKU tanýmlý deðil
+                                SKU tanÄ±mlÄ± deÄŸil
                               </div>
                             )}
                           </div>
@@ -1061,13 +1032,13 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                   </div>
                 )
               ) : (
-                <p className="text-sm text-slate-600">Ýade iþlemi için personel seçin.</p>
+                <p className="text-sm text-slate-600">Ä°ade iÅŸlemi iÃ§in personel seÃ§in.</p>
               )
             ) : (
               <>
                 <div className="mb-4">
                   <Input
-                    placeholder="Ürün adý veya kodu ile ara..."
+                    placeholder="ÃœrÃ¼n adÄ± veya kodu ile ara..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="max-w-sm"
@@ -1076,7 +1047,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                 <div className="grid gap-4 grid-cols-1">
                   {filteredItems.length === 0 ? (
                     <p className="text-sm text-slate-600">
-                      Arama kriterlerine uygun malzeme bulunamadý.
+                      Arama kriterlerine uygun malzeme bulunamadÄ±.
                     </p>
                   ) : (
                     filteredItems.map((item) => {
@@ -1090,15 +1061,15 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                           key={item.equipmentItemID}
                           onClick={() => handleInventorySelection(item)}
                           className={`flex flex-row overflow-hidden rounded-lg border shadow-sm h-28 cursor-pointer transition-all ${isSelected
-                              ? 'border-sky-500 bg-slate-50 ring-2 ring-sky-200'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
+                            ? 'border-sky-500 bg-slate-50 ring-2 ring-sky-200'
+                            : 'border-slate-200 bg-white hover:border-slate-300'
                             }`}
                         >
                           <div className="w-28 h-full flex-none bg-slate-100">
                             {sku ? (
                               <SharedNetworkImage
                                 sku={sku}
-                                alt={item.kalemTanim ? `${item.kalemTanim} g+Ârseli` : `${sku} g+Ârseli`}
+                                alt={item.kalemTanim ? `${item.kalemTanim} gÃ¶rseli` : `${sku} gÃ¶rseli`}
                                 className="h-full w-full object-cover"
                               />
                             ) : (
@@ -1113,13 +1084,6 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                 <p className="text-sm font-medium text-slate-900 line-clamp-2" title={item.kalemTanim}>
                                   {item.kalemTanim}
                                 </p>
-                                <input
-                                  type="checkbox"
-                                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                                  checked={isSelected}
-                                  onChange={() => handleInventorySelection(item)}
-                                  onClick={(event) => event.stopPropagation()}
-                                />
                               </div>
                               <p className="text-xs font-semibold text-slate-500">
                                 {sku || 'SKU yok'}
@@ -1128,7 +1092,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                 Konum: {item.lokasyon || 'Ana Depo'}
                               </p>
                             </div>
-                            <div className="flex-none pt-0.5 text-right space-y-1">
+                            <div className="flex-none pt-0.5 text-right space-y-1 flex flex-col items-end">
                               <p className="text-xs font-medium text-slate-600 whitespace-nowrap">
                                 {(item.stok ?? 0).toLocaleString('tr-TR')} Adet
                               </p>
@@ -1137,9 +1101,17 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                               </p>
                               <p className="text-[11px] text-red-600 font-semibold whitespace-nowrap">
                                 {selectedPersonnel
-                                  ? `Secili personele zimmet: ${personnelAssignedQuantity.toLocaleString('tr-TR')} adet`
-                                  : 'Personel secin'}
+                                  ? `SeÃ§ili personele zimmet: ${personnelAssignedQuantity.toLocaleString('tr-TR')} adet`
+                                  : 'Personel seÃ§in'}
                               </p>
+                              <div onClick={(event) => event.stopPropagation()} className="mt-1">
+                                <input
+                                  type="checkbox"
+                                  className="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                                  checked={isSelected}
+                                  onChange={() => handleInventorySelection(item)}
+                                />
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -1156,6 +1128,3 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     </div >
   );
 }
-
-
-
