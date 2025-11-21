@@ -44,9 +44,10 @@ type TaskGridProps = {
   onSelectTask: (taskId: string) => void;
   onTaskNameChange: (taskId: string, value: string) => void;
   onDurationChange: (taskId: string, value: number) => void;
+  onProgressChange: (taskId: string, value: number) => void;
   onStartDateChange: (taskId: string, value: Date) => void;
   onEndDateChange: (taskId: string, value: Date) => void;
-  onDependenciesChange: (taskId: string, rawValue: string) => void;
+  onDependenciesChange: (taskId: string, dependencyTokens: string[]) => void;
   onResourceChange: (taskId: string, resourceIds: string[]) => void;
   onReorder: (activeId: string, overId: string | null) => void;
   conflictMap: ResourceConflictMap;
@@ -144,6 +145,7 @@ const SortableTaskRow = memo(
     onSelectTask,
     onTaskNameChange,
     onDurationChange,
+    onProgressChange,
     onStartDateChange,
     onEndDateChange,
     onDependenciesChange,
@@ -170,6 +172,7 @@ const SortableTaskRow = memo(
     const dependencyValue = (task.dependencies ?? [])
       .map((dependencyId) => rowNumberLookup[dependencyId] ?? dependencyId)
       .join(', ');
+    const dependencyInputKey = `${task.id}-${dependencyValue}`;
 
     return (
       <TableRow
@@ -229,6 +232,16 @@ const SortableTaskRow = memo(
             disabled={task.type === 'milestone'}
           />
         </TableCell>
+        <TableCell className="w-24">
+          <Input
+            type="number"
+            min={0}
+            max={100}
+            className="h-8 text-center text-xs"
+            value={task.progress}
+            onChange={(event) => onProgressChange(task.id, Number(event.target.value) || 0)}
+          />
+        </TableCell>
         <TableCell className="w-32">
           <Input
             type="date"
@@ -248,10 +261,17 @@ const SortableTaskRow = memo(
         </TableCell>
         <TableCell className="w-40">
           <Input
+            key={dependencyInputKey}
             placeholder="1, 2"
             className="h-8 text-xs"
-            value={dependencyValue}
-            onChange={(event) => onDependenciesChange(task.id, event.target.value)}
+            defaultValue={dependencyValue}
+            onBlur={(event) => {
+              const tokens = event.target.value
+                .split(',')
+                .map((token) => token.trim())
+                .filter(Boolean);
+              onDependenciesChange(task.id, tokens);
+            }}
           />
         </TableCell>
         <TableCell className="min-w-[180px]">
@@ -293,6 +313,7 @@ const TaskGrid = ({
   onSelectTask,
   onTaskNameChange,
   onDurationChange,
+  onProgressChange,
   onStartDateChange,
   onEndDateChange,
   onDependenciesChange,
@@ -339,6 +360,7 @@ const TaskGrid = ({
                   <TableHead className="w-12 text-center">Mode</TableHead>
                   <TableHead className="min-w-[220px]">Task Name</TableHead>
                   <TableHead className="w-24">Duration (d)</TableHead>
+                  <TableHead className="w-24">% Comp.</TableHead>
                   <TableHead className="w-32">Start</TableHead>
                   <TableHead className="w-32">Finish</TableHead>
                   <TableHead className="w-40">Predecessors</TableHead>
@@ -358,6 +380,7 @@ const TaskGrid = ({
                     onSelectTask={onSelectTask}
                     onTaskNameChange={onTaskNameChange}
                     onDurationChange={onDurationChange}
+                    onProgressChange={onProgressChange}
                     onStartDateChange={onStartDateChange}
                     onEndDateChange={onEndDateChange}
                     onDependenciesChange={onDependenciesChange}

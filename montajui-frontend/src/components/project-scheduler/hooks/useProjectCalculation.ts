@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays } from 'date-fns';
+import { addDays, differenceInCalendarDays, max } from 'date-fns';
 import { useCallback } from 'react';
 
 import type { ProjectTask, ProjectTaskUpdate } from '../types';
@@ -9,6 +9,14 @@ const clampDuration = (value: number | undefined, minimum = 1) => {
   }
   return minimum;
 };
+
+const cloneTask = (task: ProjectTask): ProjectTask => ({
+  ...task,
+  start: new Date(task.start),
+  end: new Date(task.end),
+  resourceIds: [...task.resourceIds],
+  dependencies: task.dependencies ? [...task.dependencies] : undefined,
+});
 
 const alignTaskTiming = (task: ProjectTask): ProjectTask => {
   if (task.type === 'milestone') {
@@ -39,6 +47,22 @@ const alignTaskTiming = (task: ProjectTask): ProjectTask => {
     end: nextEnd,
     durationDays,
   };
+};
+
+const toDependencyId = (dependency: unknown): string | null => {
+  if (!dependency) {
+    return null;
+  }
+  if (typeof dependency === 'string') {
+    return dependency;
+  }
+  if (typeof dependency === 'object' && 'sourceId' in dependency && dependency.sourceId) {
+    return String(dependency.sourceId);
+  }
+  if (typeof dependency === 'object' && 'id' in dependency && dependency.id) {
+    return String(dependency.id);
+  }
+  return null;
 };
 
 const normalizeSummaries = (tasks: ProjectTask[]): ProjectTask[] => {
@@ -88,22 +112,81 @@ const normalizeSummaries = (tasks: ProjectTask[]): ProjectTask[] => {
   });
 };
 
+const recalculateAutoTasks = (tasks: ProjectTask[]): ProjectTask[] => {
+  const taskMap = new Map<string, ProjectTask>();
+  tasks.forEach((task) => {
+    taskMap.set(task.id, alignTaskTiming(cloneTask(task)));
+  });
+
+  let hasChanges = true;
+  let loopGuard = 0;
+
+  while (hasChanges && loopGuard < 100) {
+    hasChanges = false;
+    loopGuard += 1;
+
+    const entries = Array.from(taskMap.entries());
+    for (let index = 0; index < entries.length; index += 1) {
+      const [taskId, task] = entries[index];
+      if (task.taskMode === 'manual' || !task.dependencies || task.dependencies.length === 0) {
+        continue;
+      }
+
+      const predecessorEndDates = (task.dependencies ?? [])
+        .map((dependency) => {
+          const normalizedId = toDependencyId(dependency);
+          if (!normalizedId) {
+            return null;
+          }
+          return taskMap.get(normalizedId)?.end ?? null;
+        })
+        .filter((date): date is Date => Boolean(date));
+
+      if (predecessorEndDates.length === 0) {
+        continue;
+      }
+
+      const newStart = max(predecessorEndDates);
+      if (differenceInCalendarDays(newStart, task.start) !== 0) {
+        const durationDays = task.type === 'milestone' ? 0 : clampDuration(task.durationDays, 1);
+        const newEnd =
+          task.type === 'milestone' ? newStart : addDays(newStart, Math.max(durationDays, 1) - 1);
+
+        taskMap.set(taskId, {
+          ...task,
+          start: newStart,
+          end: newEnd,
+          durationDays,
+        });
+        hasChanges = true;
+      }
+    }
+  }
+
+  return Array.from(taskMap.values());
+};
+
 export const useProjectCalculation = (
+  tasks: ProjectTask[],
   setTasks: React.Dispatch<React.SetStateAction<ProjectTask[]>>,
 ) => {
+  const recalculateSchedule = useCallback(
+    (nextTasks?: ProjectTask[]) => {
+      const source = nextTasks ?? tasks;
+      return normalizeSummaries(recalculateAutoTasks(source));
+    },
+    [tasks],
+  );
+
   const commitStructuralUpdate = useCallback(
     (updater: (draft: ProjectTask[]) => ProjectTask[]) => {
       setTasks((previous) => {
-        const cloned = previous.map((task) => ({
-          ...task,
-          start: new Date(task.start),
-          end: new Date(task.end),
-        }));
+        const cloned = previous.map(cloneTask);
         const updated = updater(cloned);
-        return normalizeSummaries(updated);
+        return recalculateSchedule(updated);
       });
     },
-    [setTasks],
+    [recalculateSchedule, setTasks],
   );
 
   const patchTask = useCallback(
@@ -127,6 +210,9 @@ export const useProjectCalculation = (
           }
           if (updates.resourceIds) {
             next.resourceIds = [...updates.resourceIds];
+          }
+          if (updates.dependencies) {
+            next.dependencies = [...updates.dependencies];
           }
           if (typeof updates.durationDays !== 'undefined') {
             const minimum = task.type === 'milestone' ? 0 : 1;
@@ -189,5 +275,6 @@ export const useProjectCalculation = (
     updateTaskStart,
     updateTaskFinish,
     commitStructuralUpdate,
+    recalculateSchedule,
   };
 };

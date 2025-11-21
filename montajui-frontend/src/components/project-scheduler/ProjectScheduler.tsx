@@ -103,8 +103,13 @@ const ProjectScheduler = () => {
   );
   const [viewMode, setViewMode] = useState<ViewMode>(ViewMode.Week);
 
-  const { patchTask, updateTaskDuration, updateTaskStart, updateTaskFinish, commitStructuralUpdate } =
-    useProjectCalculation(setTasks);
+  const {
+    patchTask,
+    updateTaskDuration,
+    updateTaskStart,
+    updateTaskFinish,
+    commitStructuralUpdate,
+  } = useProjectCalculation(tasks, setTasks);
   const { conflictsByTaskId } = useResourceConflict(tasks, resourceOptions);
 
   const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
@@ -146,14 +151,13 @@ const ProjectScheduler = () => {
   );
 
   const handleDependenciesChange = useCallback(
-    (taskId: string, rawValue: string) => {
-      const tokens = rawValue
-        .split(',')
-        .map((token) => token.trim())
-        .filter(Boolean);
+    (taskId: string, dependencyTokens: string[]) => {
       const dependencies: string[] = [];
 
-      tokens.forEach((token) => {
+      dependencyTokens.forEach((token) => {
+        if (!token) {
+          return;
+        }
         const numericValue = Number(token);
         if (!Number.isNaN(numericValue) && tasks[numericValue - 1]) {
           const id = tasks[numericValue - 1].id;
@@ -177,6 +181,14 @@ const ProjectScheduler = () => {
   const handleResourceChange = useCallback(
     (taskId: string, resourceIds: string[]) => {
       patchTask(taskId, { resourceIds });
+    },
+    [patchTask],
+  );
+
+  const handleProgressChange = useCallback(
+    (taskId: string, value: number) => {
+      const nextValue = Math.min(100, Math.max(0, Number.isNaN(value) ? 0 : value));
+      patchTask(taskId, { progress: nextValue });
     },
     [patchTask],
   );
@@ -374,6 +386,7 @@ const ProjectScheduler = () => {
               onSelectTask={setSelectedTaskId}
               onTaskNameChange={handleTaskNameChange}
               onDurationChange={handleDurationChange}
+              onProgressChange={handleProgressChange}
               onStartDateChange={handleStartDateChange}
               onEndDateChange={handleEndDateChange}
               onDependenciesChange={handleDependenciesChange}
