@@ -20,6 +20,7 @@ import EquipmentScrapLossReport from './EquipmentScrapLossReport';
 import EquipmentMovementReport from './EquipmentMovementReport';
 import EquipmentCriticalStock from './EquipmentCriticalStock';
 import EquipmentInventoryCounts from './EquipmentInventoryCounts';
+import { EquipmentCalibrationPage } from './EquipmentCalibrationPage';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
@@ -60,7 +61,10 @@ type View =
   | 'scrap-loss-report'
   | 'movement-report'
   | 'critical-stock'
-  | 'count-sessions';
+  | 'movement-report'
+  | 'critical-stock'
+  | 'count-sessions'
+  | 'calibration';
 
 export type InventoryOperationResult = {
   calibrationWarning?: boolean;
@@ -72,23 +76,23 @@ type InventoryActionType = 'OUT' | 'IN' | 'SCRAP' | 'LOST';
 
 export type InventoryActionPayload =
   | {
-      action: 'OUT' | 'IN';
-      itemId: number;
-      personnelId: number;
-      quantity: number;
-      note?: string;
-      performedBy?: string;
-      locationId?: number;
-    }
+    action: 'OUT' | 'IN';
+    itemId: number;
+    personnelId: number;
+    quantity: number;
+    note?: string;
+    performedBy?: string;
+    locationId?: number;
+  }
   | {
-      action: 'SCRAP' | 'LOST';
-      itemId: number;
-      quantity: number;
-      personnelId?: number;
-      note?: string;
-      performedBy?: string;
-      locationId?: number;
-    };
+    action: 'SCRAP' | 'LOST';
+    itemId: number;
+    quantity: number;
+    personnelId?: number;
+    note?: string;
+    performedBy?: string;
+    locationId?: number;
+  };
 
 const normalizeStatus = (value?: string | null): EquipmentStatus => {
   const normalized = (value ?? 'aktif').toLowerCase();
@@ -275,59 +279,59 @@ const EquipmentList: React.FC = () => {
     />
   );
 
-// ... tüm useState'ler, helpers ve handler'lar TANIMLANDIKTAN SONRA:
+  // ... tüm useState'ler, helpers ve handler'lar TANIMLANDIKTAN SONRA:
 
 
-const saveInventoryAction = useCallback(async (payload: InventoryActionPayload): Promise<InventoryOperationResult | null> => {
-  try {
-    setIsSaving(true);
-    setStatusMessage(null);
-    setError(null);
+  const saveInventoryAction = useCallback(async (payload: InventoryActionPayload): Promise<InventoryOperationResult | null> => {
+    try {
+      setIsSaving(true);
+      setStatusMessage(null);
+      setError(null);
 
-    let url = '';
-    let body: Record<string, unknown> = {};
+      let url = '';
+      let body: Record<string, unknown> = {};
 
-    if (payload.action === 'OUT' || payload.action === 'IN') {
-      url = payload.action === 'OUT' ? '/api/inventory/out' : '/api/inventory/in';
-      body = {
-        itemId: payload.itemId,
-        personnelId: payload.personnelId,
-        quantity: payload.quantity,
-        note: payload.note,
-        performedBy: payload.performedBy,
-        locationId: payload.locationId,
-      };
-    } else {
-      url = payload.action === 'SCRAP' ? '/api/inventory/scrap' : '/api/inventory/lost';
-      body = {
-        itemId: payload.itemId,
-        personnelId: payload.personnelId,
-        quantity: payload.quantity,
-        reason: payload.note,
-        performedBy: payload.performedBy,
-        locationId: payload.locationId,
-      };
+      if (payload.action === 'OUT' || payload.action === 'IN') {
+        url = payload.action === 'OUT' ? '/api/inventory/out' : '/api/inventory/in';
+        body = {
+          itemId: payload.itemId,
+          personnelId: payload.personnelId,
+          quantity: payload.quantity,
+          note: payload.note,
+          performedBy: payload.performedBy,
+          locationId: payload.locationId,
+        };
+      } else {
+        url = payload.action === 'SCRAP' ? '/api/inventory/scrap' : '/api/inventory/lost';
+        body = {
+          itemId: payload.itemId,
+          personnelId: payload.personnelId,
+          quantity: payload.quantity,
+          reason: payload.note,
+          performedBy: payload.performedBy,
+          locationId: payload.locationId,
+        };
+      }
+
+      const response = await apiClient.post(url, body);
+
+      setStatusMessage('İşlem kaydedildi.');
+      await loadItems();
+      return response.data as InventoryOperationResult;
+    } catch (err) {
+      console.error('Inventory movement save failed', err);
+      setError('İşlem kaydedilemedi.');
+      return null;
+    } finally {
+      setIsSaving(false);
     }
-
-    const response = await apiClient.post(url, body);
-
-    setStatusMessage('İşlem kaydedildi.');
-    await loadItems();
-    return response.data as InventoryOperationResult;
-  } catch (err) {
-    console.error('Inventory movement save failed', err);
-    setError('İşlem kaydedilemedi.');
-    return null;
-  } finally {
-    setIsSaving(false);
-  }
-}, [
-  apiClient,
-  loadItems,
-  setError,
-  setIsSaving,
-  setStatusMessage,
-]);
+  }, [
+    apiClient,
+    loadItems,
+    setError,
+    setIsSaving,
+    setStatusMessage,
+  ]);
 
   const renderStockMovement = () => (
     <EquipmentListStockMovement
@@ -360,6 +364,10 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
     <EquipmentInventoryCounts onInventoryChanged={loadItems} />
   );
 
+  const renderCalibrationPage = () => (
+    <EquipmentCalibrationPage items={items} onUpdateItem={loadItems} />
+  );
+
   const renderView = () => {
     switch (currentView) {
       case 'dashboard':
@@ -380,6 +388,8 @@ const saveInventoryAction = useCallback(async (payload: InventoryActionPayload):
         return renderCriticalStock();
       case 'count-sessions':
         return renderCountSessions();
+      case 'calibration':
+        return renderCalibrationPage();
       default:
         return renderDashboard();
     }

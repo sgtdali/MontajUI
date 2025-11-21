@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft,  MapPin, ClipboardList, AlertTriangle, ListChecks } from 'lucide-react';
+import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, MapPin, ClipboardList, AlertTriangle, ListChecks, ClipboardCheck } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -15,7 +15,8 @@ type View =
   | 'scrap-loss-report'
   | 'movement-report'
   | 'critical-stock'
-  | 'count-sessions';
+  | 'count-sessions'
+  | 'calibration';
 
 interface InventoryNavProps {
   currentView: View;
@@ -28,19 +29,20 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
   const navigate = useNavigate();
   const isToolUser = hasRole('ToolUser');
   const navItems: { id: View; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
-    { id: 'products',       label: 'Tüm Ürünler',    icon: Package },
-    { id: 'locations',      label: 'Lokasyonlar',    icon: MapPin },
-    { id: 'stock-movement', label: 'Stok Hareketi',  icon: ArrowRightLeft },
-    { id: 'assignments',    label: 'Aktif Zimmetler', icon: ClipboardList },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'products', label: 'Tüm Ürünler', icon: Package },
+    { id: 'locations', label: 'Lokasyonlar', icon: MapPin },
+    { id: 'stock-movement', label: 'Stok Hareketi', icon: ArrowRightLeft },
+    { id: 'assignments', label: 'Aktif Zimmetler', icon: ClipboardList },
     { id: 'movement-report', label: 'Hareket Raporu', icon: ListChecks },
     { id: 'critical-stock', label: 'Kritik Stoklar', icon: AlertCircle },
     { id: 'count-sessions', label: 'Envanter Sayımı', icon: ClipboardList },
     { id: 'scrap-loss-report', label: 'Hurda & Kayıp Raporu', icon: AlertTriangle },
+    { id: 'calibration', label: 'Kalibrasyon', icon: ClipboardCheck },
   ];
 
   return (
- <aside className="relative w-64 h-full bg-white border-r border-slate-200 p-6 font-bold">
+    <aside className="relative w-64 h-full bg-white border-r border-slate-200 p-6 font-bold">
       <div className="mb-8">
         <h1 className="text-slate-900 flex items-center gap-2 text-3xl">
           <Package className="size-10" />
