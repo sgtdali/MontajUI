@@ -149,10 +149,10 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
         lines: sessionDetail.lines.map((line) =>
           line.lineId === lineId
             ? {
-                ...line,
-                countedQuantity,
-                difference: (countedQuantity ?? line.systemQuantity) - line.systemQuantity,
-              }
+              ...line,
+              countedQuantity,
+              difference: (countedQuantity ?? line.systemQuantity) - line.systemQuantity,
+            }
             : line,
         ),
         countedLines:
@@ -405,7 +405,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
               )}
               {!isLoadingDetail &&
                 filteredLines.map((line) => (
-                  <TableRow key={line.lineId} className={line.difference !== 0 ? 'bg-amber-50' : undefined}>
+                  <TableRow key={line.lineId} className="hover:bg-slate-50">
                     <TableCell className="pl-6">
                       <div className="flex flex-col">
                         <span className="font-semibold text-slate-900">{line.itemName}</span>

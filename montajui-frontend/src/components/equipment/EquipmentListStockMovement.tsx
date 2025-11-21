@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
+import { addDays, differenceInDays, parseISO } from 'date-fns';
 import type { EquipmentItem, InventoryActionPayload, InventoryOperationResult } from './EquipmentList';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -12,11 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Trash2,
   AlertTriangle,
+  Ruler,
 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { useAuth } from '../../context/AuthContext';
@@ -213,16 +216,23 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   );
 
   const filteredItems = useMemo(() => {
+    let result = items;
+
+    // Filter by Calibration requirement if "Kalibrasyon" is selected in "Zimmet" (OUT) mode
+    if (action === 'OUT' && selectedPersonnelId === 'CALIBRATION') {
+      result = result.filter((item) => item.isCalibrationRequired);
+    }
+
     if (!searchQuery.trim()) {
-      return items;
+      return result;
     }
     const query = searchQuery.toLowerCase();
-    return items.filter(
+    return result.filter(
       (item) =>
         (item.kalemTanim?.toLowerCase() ?? '').includes(query) ||
         (item.kalemNo?.toLowerCase() ?? '').includes(query),
     );
-  }, [items, searchQuery]);
+  }, [items, searchQuery, action, selectedPersonnelId]);
   const requiresPersonnel =
     action === 'OUT' ||
     action === 'IN' ||
@@ -336,9 +346,27 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     }
   };
 
+  const getCalibrationStatus = (item: EquipmentItem) => {
+    if (!item.isCalibrationRequired || !item.lastCalibrationDate || !item.calibrationIntervalDays) {
+      return null;
+    }
+    const lastDate = parseISO(item.lastCalibrationDate);
+    const nextDueDate = addDays(lastDate, item.calibrationIntervalDays);
+    const today = new Date();
+    const daysRemaining = differenceInDays(nextDueDate, today);
+
+    if (daysRemaining < 0) {
+      return { text: `Kalibrasyon süresi ${Math.abs(daysRemaining)} gün geçti`, color: 'text-red-600' };
+    } else if (daysRemaining <= 30) {
+      return { text: `Kalibrasyona ${daysRemaining} gün kaldı`, color: 'text-amber-600' };
+    } else {
+      return { text: `Kalibrasyona ${daysRemaining} gün kaldı`, color: 'text-emerald-600' };
+    }
+  };
+
 
   useEffect(() => {
-    if (!requiresPersonnel || !selectedPersonnelId) {
+    if (!requiresPersonnel || !selectedPersonnelId || selectedPersonnelId === 'CALIBRATION') {
       setAssignments([]);
       return;
     }
@@ -494,6 +522,56 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   };
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
+    // Handle Calibration Actions
+    if (selectedPersonnelId === 'CALIBRATION') {
+      if (selectedPreviewItems.length === 0) {
+        alert('Lütfen en az bir malzeme seçin.');
+        return;
+      }
+
+      // Validate quantities
+      for (const item of selectedPreviewItems) {
+        const qtyStr = selectedQuantities[item.equipmentItemID];
+        const qty = Number(qtyStr);
+        if (Number.isNaN(qty) || qty <= 0) {
+          alert(`${item.kalemTanim} için geçerli bir miktar girin.`);
+          return;
+        }
+      }
+
+      let warningResult: InventoryOperationResult | null = null;
+
+      for (const item of selectedPreviewItems) {
+        const qty = Number(selectedQuantities[item.equipmentItemID]);
+        const payload: InventoryActionPayload = {
+          action: action === 'OUT' ? 'CALIBRATION_OUT' : 'CALIBRATION_IN',
+          itemId: item.equipmentItemID,
+          quantity: qty,
+          note: note.trim() || undefined,
+          performedBy: authUser?.username,
+          locationId: undefined, // Calibration usually doesn't involve warehouse location logic here
+        };
+
+        const result = await onInventoryAction(payload);
+        if (!result) return;
+        if (result.calibrationWarning) {
+          warningResult = result;
+        }
+      }
+
+      if (warningResult) {
+        setCalibrationAlert({
+          statusLabel: resolveCalibrationLabel(warningResult.calibrationStatus),
+          message: warningResult.calibrationWarningMessage ?? 'Kalibrasyon uyarısı.',
+        });
+      } else {
+        setCalibrationAlert(null);
+      }
+      resetForm();
+      return;
+    }
+
     if (action === 'IN') {
       if (requiresPersonnel && !selectedPersonnelId) {
         alert('Lütfen personel seçin.');
@@ -671,6 +749,8 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     IN: 'İade Al',
     SCRAP: 'Hurda Kaydet',
     LOST: 'Kayıp Kaydet',
+    CALIBRATION_OUT: 'Kalibrasyona Gönder',
+    CALIBRATION_IN: 'Kalibrasyondan Al',
   };
   const noteLabel =
     action === 'SCRAP'
@@ -772,6 +852,9 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                         <SelectValue placeholder="Personel seçin" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="CALIBRATION" className="font-semibold text-amber-600">
+                          Kalibrasyon
+                        </SelectItem>
                         {(personnelList ?? []).map((person) => (
                           <SelectItem
                             key={person.personnelId}
@@ -790,7 +873,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
               {requiresPersonnel && (
                 <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 flex flex-col">
                   <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                    {action === 'IN' ? (
+                    {action === 'IN' && selectedPersonnelId !== 'CALIBRATION' ? (
                       <>
                         {assignmentsLoading && (
                           <p className="text-sm text-slate-600">Zimmetler yükleniyor...</p>
@@ -1092,9 +1175,21 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                           <div className="flex-1 flex flex-row p-3 min-w-0">
                             <div className="flex-1 flex flex-col gap-1 min-w-0 pr-2">
                               <div className="flex items-start justify-between gap-2">
-                                <p className="text-sm font-medium text-slate-900 line-clamp-2" title={item.kalemTanim}>
-                                  {item.kalemTanim}
-                                </p>
+                                <div className="flex items-center">
+                                  <p className="text-sm font-medium text-slate-900 line-clamp-2" title={item.kalemTanim}>
+                                    {item.kalemTanim}
+                                  </p>
+                                  {item.isCalibrationRequired && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Ruler className="ml-2 h-4 w-4 text-slate-400 hover:text-slate-600 cursor-pointer" />
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p>Kalibrasyon</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                </div>
                               </div>
                               <p className="text-xs font-semibold text-slate-500">
                                 {sku || 'SKU yok'}
@@ -1102,6 +1197,17 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                               <p className="text-xs text-slate-400">
                                 Konum: {item.lokasyon || 'Ana Depo'}
                               </p>
+                              {(() => {
+                                const status = getCalibrationStatus(item);
+                                if (status) {
+                                  return (
+                                    <div className={`text-xs font-medium ${status.color}`}>
+                                      {status.text}
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              })()}
                             </div>
                             <div className="flex-none pt-0.5 text-right space-y-1 flex flex-col items-end">
                               <p className="text-xs font-medium text-slate-600 whitespace-nowrap">

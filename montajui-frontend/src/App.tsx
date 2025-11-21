@@ -23,7 +23,7 @@ import './components/ProjectList.css';
 import './components/NodeEditor.css';
 import './components/Dashboard.css';
 import './components/Modal.css';
-import './components/MainNavigation.css';
+
 import './components/equipment/EquipmentList.css';
 import './components/personnel/PersonnelModule.css';
 import './components/OverviewDashboardPage.css';

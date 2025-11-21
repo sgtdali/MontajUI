@@ -1,13 +1,16 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import './MainNavigation.css';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { ArrowRight } from 'lucide-react';
 
 type NavItem = {
   id: string;
   title: string;
   description: string;
-  accent: 'blue' | 'green' | 'purple' | 'orange' | 'teal';
+  accentColor: string; // Tailwind color class for border/text
   action?: () => void;
   comingSoon?: boolean;
   badgeText?: string;
@@ -26,60 +29,60 @@ const MainNavigation: React.FC = () => {
       {
         id: 'projects',
         title: 'Projeler',
-        description: 'Proje akislari, dashboard ve tum dosyalar tek ekranda.',
-        accent: 'blue',
+        description: 'Proje akışları, dashboard ve tüm dosyalar tek ekranda.',
+        accentColor: 'blue-500',
         action: () => navigate('/projects'),
       },
       {
         id: 'equipment',
         title: 'Aparat / Ekipman',
-        description: 'Atolye aparatlarinizi ve ekipman envanterinizi takip edin.',
-        accent: 'green',
+        description: 'Atölye aparatlarınızı ve ekipman envanterinizi takip edin.',
+        accentColor: 'emerald-500',
         action: () => navigate('/equipment'),
       },
       {
         id: 'personnel',
         title: 'Personel',
-        description: 'Izin, gorevlendirme ve calisma durumlarini merkezi olarak yonetin.',
-        accent: 'orange',
+        description: 'İzin, görevlendirme ve çalışma durumlarını merkezi olarak yönetin.',
+        accentColor: 'orange-500',
         action: () => navigate('/personnel/list'),
       },
       {
         id: 'instructions',
         title: 'Talimat Paneli',
-        description: 'Montaj talimatlarini olusturun, duzenleyin ve arayip bulun.',
-        accent: 'purple',
+        description: 'Montaj talimatlarını oluşturun, düzenleyin ve arayıp bulun.',
+        accentColor: 'purple-500',
         action: () => navigate('/instructions'),
       },
       {
         id: 'site-logs',
         title: 'Site Logs',
-        description: 'Saha gunlukleri ve operasyonel notlar.',
-        accent: 'green',
+        description: 'Saha günlükleri ve operasyonel notlar.',
+        accentColor: 'emerald-600',
         action: () => navigate('/site/logs'),
       },
       {
         id: 'issues',
         title: 'Issue Tracker',
-        description: 'Riskler, acik maddeler ve takip aksiyonlari.',
-        accent: 'orange',
+        description: 'Riskler, açık maddeler ve takip aksiyonları.',
+        accentColor: 'orange-600',
         action: () => navigate('/issues'),
       },
       {
         id: 'overview',
         title: 'Management Overview',
-        description: 'Proje KPI ve kaynak ozetleri tek ekranda.',
-        accent: 'purple',
+        description: 'Proje KPI ve kaynak özetleri tek ekranda.',
+        accentColor: 'purple-600',
         action: () => navigate('/reports/overview'),
       },
       {
         id: 'admin',
         title: 'Admin Panel',
-        description: 'Kullanici rollerini ve hesaplari yonetin.',
-        accent: 'orange',
+        description: 'Kullanıcı rollerini ve hesapları yönetin.',
+        accentColor: 'slate-600',
         action: isAdmin ? () => navigate('/admin') : undefined,
         comingSoon: !isAdmin,
-        badgeText: !isAdmin ? 'Yetki gerekli' : undefined,
+        badgeText: !isAdmin ? 'Yetki Gerekli' : undefined,
       },
     ];
 
@@ -91,61 +94,86 @@ const MainNavigation: React.FC = () => {
   }, [isAdmin, isToolUser, navigate]);
 
   return (
-    <div className="main-nav-container">
-      <div className="main-nav-inner">
-        <header className="main-nav-hero">
-          <div className="main-nav-hero-copy">
-            <span className="main-nav-eyebrow">Merhaba {user?.username ?? 'kullanici'}</span>
-            <h1>Montaj operasyonlariniz icin hafif ve hizli bir kontrol merkezi</h1>
-            <p>
-              Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaşlarinizla
-              ayni bilgiyi paylasirken surecinizi kontrol altinda tutun.
-            </p>
+    <div className="min-h-screen w-full bg-slate-50/50 p-4 sm:p-6 lg:p-10">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8">
+        {/* Hero Section */}
+        <div className="relative overflow-hidden rounded-3xl bg-white p-8 shadow-xl shadow-slate-200/50 sm:p-10">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-transparent" />
+          <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl space-y-4">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
+                Merhaba {user?.username ?? 'Kullanıcı'}
+              </div>
+              <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
+                Montaj operasyonlarınız için hafif ve hızlı bir kontrol merkezi
+              </h1>
+              <p className="text-lg text-slate-600 leading-relaxed">
+                Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaşlarınızla
+                aynı bilgiyi paylaşırken sürecinizi kontrol altında tutun.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                size="lg"
+                className="rounded-full bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20"
+                onClick={() => navigate('/projects')}
+              >
+                Projelere Git
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                className="rounded-full text-slate-600 hover:bg-slate-100"
+                onClick={logout}
+              >
+                Çıkış Yap
+              </Button>
+            </div>
           </div>
-          <div className="main-nav-hero-actions">
-            <button
-              type="button"
-              className="main-nav-primary-button"
-              onClick={() => navigate('/projects')}
-            >
-              Projelere Git
-            </button>
-            <button
-              type="button"
-              className="main-nav-logout-button"
-              onClick={logout}
-            >
-              Cikis Yap
-            </button>
-          </div>
-        </header>
+        </div>
 
-        <section className="main-nav-grid">
+        {/* Grid Section */}
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {navItems.map((item) => (
-            <button
+            <Card
               key={item.id}
-              type="button"
-              className={`main-nav-card accent-${item.accent}${item.comingSoon ? ' disabled' : ''}`}
-              onClick={item.action}
-              disabled={item.comingSoon}
+              className={`group relative overflow-hidden border-slate-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/50 ${item.comingSoon ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'
+                }`}
+              onClick={!item.comingSoon ? item.action : undefined}
             >
-              <div className="main-nav-card-badge">#{item.id}</div>
-              <div className="main-nav-card-content">
-                <h2>{item.title}</h2>
-                <p>{item.description}</p>
-              </div>
-              <div className="main-nav-card-footer">
-                <span>Ayrintilara bak</span>
-                <span aria-hidden="true">→</span>
-              </div>
-              {item.comingSoon && (
-                <span className="main-nav-state">
-                  {item.badgeText ?? 'Yakinda'}
-                </span>
-              )}
-            </button>
+              <div className={`absolute top-0 left-0 h-1 w-full bg-${item.accentColor}`} />
+
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    #{item.id}
+                  </span>
+                  {item.comingSoon && (
+                    <Badge variant="secondary" className="bg-slate-100 text-slate-600">
+                      {item.badgeText ?? 'Yakında'}
+                    </Badge>
+                  )}
+                </div>
+                <CardTitle className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                  {item.title}
+                </CardTitle>
+              </CardHeader>
+
+              <CardContent>
+                <p className="text-slate-600 leading-relaxed">
+                  {item.description}
+                </p>
+              </CardContent>
+
+              <CardFooter className="pt-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                  <span>Ayrıntılara bak</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </CardFooter>
+            </Card>
           ))}
-        </section>
+        </div>
       </div>
     </div>
   );

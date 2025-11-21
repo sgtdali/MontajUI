@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { format, addDays, isBefore, isAfter, parseISO } from 'date-fns';
+import { format, addDays, isBefore, isAfter, parseISO, differenceInDays } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { ClipboardCheck, AlertTriangle, CheckCircle, XCircle, Calendar as CalendarIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -72,6 +72,7 @@ export const EquipmentCalibrationPage: React.FC<EquipmentCalibrationPageProps> =
             return {
                 ...item,
                 nextDueDate,
+                daysRemaining: nextDueDate ? differenceInDays(nextDueDate, today) : null,
                 status,
             };
         }).sort((a, b) => {
@@ -207,6 +208,7 @@ export const EquipmentCalibrationPage: React.FC<EquipmentCalibrationPageProps> =
                             <TableHead>Son Kalibrasyon</TableHead>
                             <TableHead>Aralık (Gün)</TableHead>
                             <TableHead>Sonraki Kalibrasyon</TableHead>
+                            <TableHead>Kalan Gün</TableHead>
                             <TableHead>Durum</TableHead>
                             <TableHead className="text-right">İşlem</TableHead>
                         </TableRow>
@@ -242,6 +244,19 @@ export const EquipmentCalibrationPage: React.FC<EquipmentCalibrationPageProps> =
                                         ) : (
                                             '-'
                                         )}
+                                    </TableCell>
+                                    <TableCell>
+                                        {item.daysRemaining !== null ? (
+                                            <span className={
+                                                item.daysRemaining < 0 ? 'text-red-600 font-medium' :
+                                                    item.daysRemaining <= 30 ? 'text-amber-600 font-medium' :
+                                                        'text-emerald-600'
+                                            }>
+                                                {item.daysRemaining < 0
+                                                    ? `${Math.abs(item.daysRemaining)} gün geçti`
+                                                    : `${item.daysRemaining} gün`}
+                                            </span>
+                                        ) : '-'}
                                     </TableCell>
                                     <TableCell>
                                         {item.status === 'expired' && (

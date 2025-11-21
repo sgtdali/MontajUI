@@ -238,7 +238,7 @@ const EquipmentCriticalStock = ({ initialLocationId = 'all' }: Props) => {
                 !error &&
                 data &&
                 data.items.map((item) => (
-                  <TableRow key={item.itemId} className="bg-rose-50/60">
+                  <TableRow key={item.itemId} className="hover:bg-slate-50">
                     <TableCell className="pl-6">
                       <div className="flex flex-col">
                         <span className="font-semibold text-slate-900">{item.itemName}</span>
@@ -250,7 +250,7 @@ const EquipmentCriticalStock = ({ initialLocationId = 'all' }: Props) => {
                     </TableCell>
                     <TableCell>{item.totalAssigned.toLocaleString('tr-TR')}</TableCell>
                     <TableCell>{item.minStock ?? '—'}</TableCell>
-                    <TableCell className="font-semibold text-red-700">
+                    <TableCell className="font-semibold text-red-600">
                       {computeMissingQuantity(item).toLocaleString('tr-TR')}
                     </TableCell>
                   </TableRow>

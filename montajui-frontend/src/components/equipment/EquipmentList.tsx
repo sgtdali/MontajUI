@@ -72,7 +72,7 @@ export type InventoryOperationResult = {
   calibrationStatus?: string | null;
 };
 
-type InventoryActionType = 'OUT' | 'IN' | 'SCRAP' | 'LOST';
+type InventoryActionType = 'OUT' | 'IN' | 'SCRAP' | 'LOST' | 'CALIBRATION_OUT' | 'CALIBRATION_IN';
 
 export type InventoryActionPayload =
   | {
@@ -89,6 +89,14 @@ export type InventoryActionPayload =
     itemId: number;
     quantity: number;
     personnelId?: number;
+    note?: string;
+    performedBy?: string;
+    locationId?: number;
+  }
+  | {
+    action: 'CALIBRATION_OUT' | 'CALIBRATION_IN';
+    itemId: number;
+    quantity: number;
     note?: string;
     performedBy?: string;
     locationId?: number;
@@ -287,37 +295,6 @@ const EquipmentList: React.FC = () => {
       setIsSaving(true);
       setStatusMessage(null);
       setError(null);
-
-      let url = '';
-      let body: Record<string, unknown> = {};
-
-      if (payload.action === 'OUT' || payload.action === 'IN') {
-        url = payload.action === 'OUT' ? '/api/inventory/out' : '/api/inventory/in';
-        body = {
-          itemId: payload.itemId,
-          personnelId: payload.personnelId,
-          quantity: payload.quantity,
-          note: payload.note,
-          performedBy: payload.performedBy,
-          locationId: payload.locationId,
-        };
-      } else {
-        url = payload.action === 'SCRAP' ? '/api/inventory/scrap' : '/api/inventory/lost';
-        body = {
-          itemId: payload.itemId,
-          personnelId: payload.personnelId,
-          quantity: payload.quantity,
-          reason: payload.note,
-          performedBy: payload.performedBy,
-          locationId: payload.locationId,
-        };
-      }
-
-      const response = await apiClient.post(url, body);
-
-      setStatusMessage('İşlem kaydedildi.');
-      await loadItems();
-      return response.data as InventoryOperationResult;
     } catch (err) {
       console.error('Inventory movement save failed', err);
       setError('İşlem kaydedilemedi.');
