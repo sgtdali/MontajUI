@@ -4,6 +4,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import axios from 'axios';
 import apiClient from '../../apiConfig';
 import './EquipmentList.css';
 // EquipmentList.tsx başına ekle
@@ -291,13 +292,91 @@ const EquipmentList: React.FC = () => {
 
 
   const saveInventoryAction = useCallback(async (payload: InventoryActionPayload): Promise<InventoryOperationResult | null> => {
+    setIsSaving(true);
+    setStatusMessage(null);
+    setError(null);
+
     try {
-      setIsSaving(true);
-      setStatusMessage(null);
-      setError(null);
-    } catch (err) {
-      console.error('Inventory movement save failed', err);
-      setError('İşlem kaydedilemedi.');
+      let successMessage = 'İşlem kaydedildi.';
+      let result: InventoryOperationResult | null = null;
+
+      switch (payload.action) {
+        case 'OUT': {
+          const response = await apiClient.post<InventoryOperationResult>('/api/inventory/out', {
+            itemId: payload.itemId,
+            personnelId: payload.personnelId,
+            quantity: payload.quantity,
+            note: payload.note,
+            performedBy: payload.performedBy,
+            locationId: payload.locationId,
+          });
+          result = response.data;
+          successMessage = 'Zimmet işlemi kaydedildi.';
+          break;
+        }
+        case 'IN': {
+          const response = await apiClient.post<InventoryOperationResult>('/api/inventory/in', {
+            itemId: payload.itemId,
+            personnelId: payload.personnelId,
+            quantity: payload.quantity,
+            note: payload.note,
+            performedBy: payload.performedBy,
+            locationId: payload.locationId,
+          });
+          result = response.data;
+          successMessage = 'İade işlemi kaydedildi.';
+          break;
+        }
+        case 'SCRAP':
+        case 'LOST': {
+          const response = await apiClient.post<InventoryOperationResult>(
+            `/api/inventory/${payload.action === 'SCRAP' ? 'scrap' : 'lost'}`,
+            {
+              itemId: payload.itemId,
+              personnelId: payload.personnelId,
+              quantity: payload.quantity,
+              reason: payload.note,
+              performedBy: payload.performedBy,
+              locationId: payload.locationId,
+            },
+          );
+          result = response.data;
+          successMessage =
+            payload.action === 'SCRAP' ? 'Hurda işlemi kaydedildi.' : 'Kayıp işlemi kaydedildi.';
+          break;
+        }
+        case 'CALIBRATION_OUT':
+        case 'CALIBRATION_IN': {
+          throw new Error('Kalibrasyon işlemleri henüz desteklenmiyor.');
+        }
+        default:
+          throw new Error('Desteklenmeyen envanter hareketi.');
+      }
+
+      if (result) {
+        setStatusMessage(successMessage);
+        await loadItems();
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Inventory movement save failed', error);
+      let message = 'İşlem kaydedilemedi.';
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data;
+        if (typeof data === 'string') {
+          message = data;
+        } else if (data?.message) {
+          message = data.message;
+        } else if (data?.title) {
+          message = data.title;
+        } else if (error.message) {
+          message = error.message;
+        }
+      } else if (error instanceof Error && error.message) {
+        message = error.message;
+      }
+      setError(message);
       return null;
     } finally {
       setIsSaving(false);
