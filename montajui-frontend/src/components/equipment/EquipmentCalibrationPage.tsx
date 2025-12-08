@@ -117,7 +117,6 @@ export const EquipmentCalibrationPage: React.FC<EquipmentCalibrationPageProps> =
                 // Ensure other fields are correctly formatted if needed, but spreading selectedItem should work 
                 // if the backend accepts the same shape it returns, minus some read-only fields maybe.
                 // Let's be safer and map it like handleSaveFromDialog does to avoid sending extra fields or wrong formats.
-                siraNo: selectedItem.siraNo,
                 kalemNo: selectedItem.kalemNo,
                 kalemTanim: selectedItem.kalemTanim,
                 olcuAciklama: selectedItem.olcuAciklama,
@@ -134,7 +133,6 @@ export const EquipmentCalibrationPage: React.FC<EquipmentCalibrationPageProps> =
                 sonKullanimTarihi: selectedItem.sonKullanimTarihi,
                 sayimTarihi: selectedItem.sayimTarihi,
                 fiyat: selectedItem.fiyat,
-                gorselUrl: selectedItem.gorselUrl,
                 isCalibrationRequired: selectedItem.isCalibrationRequired,
                 calibrationIntervalDays: selectedItem.calibrationIntervalDays,
             };

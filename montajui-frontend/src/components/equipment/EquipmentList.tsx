@@ -19,14 +19,12 @@ import EquipmentListLocations from './EquipmentListLocations';
 import EquipmentListAssignments from './EquipmentListAssignments';
 import EquipmentScrapLossReport from './EquipmentScrapLossReport';
 import EquipmentMovementReport from './EquipmentMovementReport';
-import EquipmentCriticalStock from './EquipmentCriticalStock';
 import EquipmentInventoryCounts from './EquipmentInventoryCounts';
 import { EquipmentCalibrationPage } from './EquipmentCalibrationPage';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
   equipmentItemID: number;
-  siraNo: number;
   kalemNo: string;
   kalemTanim: string;
   olcuAciklama: string;
@@ -43,7 +41,6 @@ export type EquipmentItem = {
   sonKullanimTarihi?: string | null;
   sayimTarihi?: string | null;
   fiyat?: number | null;
-  gorselUrl?: string | null;
   minStock?: number | null;
   isCalibrationRequired?: boolean;
   lastCalibrationDate?: string | null;
@@ -61,9 +58,6 @@ type View =
   | 'assignments'
   | 'scrap-loss-report'
   | 'movement-report'
-  | 'critical-stock'
-  | 'movement-report'
-  | 'critical-stock'
   | 'count-sessions'
   | 'calibration';
 
@@ -190,7 +184,6 @@ const EquipmentList: React.FC = () => {
   const handleSaveFromDialog = async (data: any, editingIdFromDialog: number | null) => {
     // dialog bize string'ler gönderiyor; payload'ı senin eski handleSubmit'tekiyle aynı kur.
     const payload = {
-      siraNo: Number(data.siraNo) || 0,
       kalemNo: data.kalemNo.trim(),
       kalemTanim: data.kalemTanim.trim(),
       olcuAciklama: data.olcuAciklama.trim(),
@@ -207,7 +200,6 @@ const EquipmentList: React.FC = () => {
       sonKullanimTarihi: data.sonKullanimTarihi ? new Date(data.sonKullanimTarihi).toISOString() : null,
       sayimTarihi: data.sayimTarihi ? new Date(data.sayimTarihi).toISOString() : null,
       fiyat: data.fiyat ? Number(data.fiyat) : null,
-      gorselUrl: data.gorselUrl?.trim() || null,
       isCalibrationRequired: Boolean(data.isCalibrationRequired),
       lastCalibrationDate: data.lastCalibrationDate
         ? new Date(data.lastCalibrationDate).toISOString()
@@ -412,10 +404,6 @@ const EquipmentList: React.FC = () => {
     <EquipmentMovementReport items={items} />
   );
 
-  const renderCriticalStock = () => (
-    <EquipmentCriticalStock />
-  );
-
   const renderCountSessions = () => (
     <EquipmentInventoryCounts onInventoryChanged={loadItems} />
   );
@@ -440,8 +428,6 @@ const EquipmentList: React.FC = () => {
         return renderScrapLossReport();
       case 'movement-report':
         return renderMovementReport();
-      case 'critical-stock':
-        return renderCriticalStock();
       case 'count-sessions':
         return renderCountSessions();
       case 'calibration':

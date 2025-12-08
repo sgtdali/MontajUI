@@ -107,8 +107,7 @@ namespace MontajUI.Backend.Controllers
         public async Task<ActionResult<IEnumerable<EquipmentItem>>> GetEquipmentItems()
         {
             var items = await _context.EquipmentItems
-                .OrderBy(item => item.SiraNo)
-                .ThenBy(item => item.KalemNo)
+                .OrderBy(item => item.KalemNo)
                 .ToListAsync();
 
             foreach (var item in items)
@@ -146,7 +145,6 @@ namespace MontajUI.Backend.Controllers
 
             var newItem = new EquipmentItem
             {
-                SiraNo = request.SiraNo,
                 KalemNo = request.KalemNo.Trim(),
                 KalemTanim = request.KalemTanim.Trim(),
                 OlcuAciklama = request.OlcuAciklama.Trim(),
@@ -165,8 +163,7 @@ namespace MontajUI.Backend.Controllers
                 CalibrationIntervalDays = request.CalibrationIntervalDays,
                 SonKullanimTarihi = request.SonKullanimTarihi,
                 SayimTarihi = request.SayimTarihi,
-                Fiyat = request.Fiyat,
-                GorselUrl = request.GorselUrl?.Trim()
+                Fiyat = request.Fiyat
             };
 
             _context.EquipmentItems.Add(newItem);
@@ -193,7 +190,6 @@ namespace MontajUI.Backend.Controllers
                 return NotFound();
             }
 
-            existing.SiraNo = request.SiraNo;
             existing.KalemNo = request.KalemNo.Trim();
             existing.KalemTanim = request.KalemTanim.Trim();
             existing.OlcuAciklama = request.OlcuAciklama.Trim();
@@ -213,7 +209,6 @@ namespace MontajUI.Backend.Controllers
             existing.SonKullanimTarihi = request.SonKullanimTarihi;
             existing.SayimTarihi = request.SayimTarihi;
             existing.Fiyat = request.Fiyat;
-            existing.GorselUrl = request.GorselUrl?.Trim();
 
             await _context.SaveChangesAsync();
 
@@ -240,9 +235,6 @@ namespace MontajUI.Backend.Controllers
 
     public class EquipmentItemRequest
     {
-        [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
-        public int SiraNo { get; set; }
-
         [System.ComponentModel.DataAnnotations.Required]
         [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string KalemNo { get; set; } = null!;
@@ -298,8 +290,6 @@ namespace MontajUI.Backend.Controllers
 
         public decimal? Fiyat { get; set; }
 
-        [System.ComponentModel.DataAnnotations.MaxLength(300)]
-        public string? GorselUrl { get; set; }
     }
 
     internal static class EquipmentImportHelpers
@@ -308,32 +298,42 @@ namespace MontajUI.Backend.Controllers
         {
             string GetValue(int index) => index >= 0 && index < columns.Length ? columns[index] : string.Empty;
 
-            if (string.IsNullOrWhiteSpace(GetValue(2)))
+            var baseIndex = columns.Length >= 14 ? 1 : 0;
+            var kalemNoIndex = baseIndex + 1;
+            var kalemTanimIndex = baseIndex + 2;
+            var olcuAciklamaIndex = baseIndex + 3;
+            var expectedMinColumns = baseIndex + 13;
+
+            if (columns.Length < expectedMinColumns)
             {
-                throw new InvalidOperationException("Kalem No boş bırakılamaz.");
+                throw new InvalidOperationException($"Beklenen en az {expectedMinColumns} kolon, bulundu {columns.Length}.");
             }
 
-            if (string.IsNullOrWhiteSpace(GetValue(3)))
+            if (string.IsNullOrWhiteSpace(GetValue(kalemNoIndex)))
             {
-                throw new InvalidOperationException("Kalem Tanımı boş bırakılamaz.");
+                throw new InvalidOperationException("Kalem No bo? b?rak?lamaz.");
+            }
+
+            if (string.IsNullOrWhiteSpace(GetValue(kalemTanimIndex)))
+            {
+                throw new InvalidOperationException("Kalem Tan?m? bo? b?rak?lamaz.");
             }
 
             var item = new EquipmentItem
             {
-                SiraNo = ParseInt(GetValue(0)),
-                UreticiKodu = NullIfEmpty(GetValue(1)),
-                KalemNo = GetValue(2),
-                KalemTanim = GetValue(3),
-                OlcuAciklama = string.IsNullOrWhiteSpace(GetValue(4)) ? "-" : GetValue(4),
-                UreticiKodu2 = NullIfEmpty(GetValue(5)),
-                Tedarikci = NullIfEmpty(GetValue(6)),
-                Fiyat = ParseDecimal(GetValue(7), culture),
-                AnaGrup = NullIfEmpty(GetValue(8)),
-                AraGrup = NullIfEmpty(GetValue(9)),
-                AltGrup = NullIfEmpty(GetValue(10)),
-                Lokasyon = NullIfEmpty(GetValue(11)),
-                SayimTarihi = ParseDate(GetValue(12), culture),
-                Stok = ParseInt(GetValue(13)),
+                UreticiKodu = NullIfEmpty(GetValue(baseIndex + 0)),
+                KalemNo = GetValue(kalemNoIndex),
+                KalemTanim = GetValue(kalemTanimIndex),
+                OlcuAciklama = string.IsNullOrWhiteSpace(GetValue(olcuAciklamaIndex)) ? "-" : GetValue(olcuAciklamaIndex),
+                UreticiKodu2 = NullIfEmpty(GetValue(baseIndex + 4)),
+                Tedarikci = NullIfEmpty(GetValue(baseIndex + 5)),
+                Fiyat = ParseDecimal(GetValue(baseIndex + 6), culture),
+                AnaGrup = NullIfEmpty(GetValue(baseIndex + 7)),
+                AraGrup = NullIfEmpty(GetValue(baseIndex + 8)),
+                AltGrup = NullIfEmpty(GetValue(baseIndex + 9)),
+                Lokasyon = NullIfEmpty(GetValue(baseIndex + 10)),
+                SayimTarihi = ParseDate(GetValue(baseIndex + 11), culture),
+                Stok = ParseInt(GetValue(baseIndex + 12)),
             };
 
             return item;
@@ -341,7 +341,6 @@ namespace MontajUI.Backend.Controllers
 
         internal static void ApplyCsvData(EquipmentItem target, EquipmentItem source)
         {
-            target.SiraNo = source.SiraNo;
             target.UreticiKodu = source.UreticiKodu;
             target.KalemNo = source.KalemNo;
             target.KalemTanim = source.KalemTanim;
@@ -357,6 +356,7 @@ namespace MontajUI.Backend.Controllers
             target.Fiyat = source.Fiyat;
         }
 
+        
         private static int ParseInt(string value)
         {
             if (int.TryParse(value, out var result))

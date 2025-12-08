@@ -10,9 +10,6 @@ namespace MontajUI.Backend.Models
         public int EquipmentItemID { get; set; }
 
         [Required]
-        public int SiraNo { get; set; }
-
-        [Required]
         [MaxLength(50)]
         public string KalemNo { get; set; } = null!;
 
@@ -66,9 +63,6 @@ namespace MontajUI.Backend.Models
 
         [Precision(18, 2)]
         public decimal? Fiyat { get; set; }
-
-        [MaxLength(300)]
-        public string? GorselUrl { get; set; }
 
         [NotMapped]
         public CalibrationStatus CalibrationStatus { get; set; } = CalibrationStatus.NotRequired;

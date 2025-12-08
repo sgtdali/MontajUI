@@ -141,10 +141,6 @@ namespace MontajUI.Backend.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<string>("GorselUrl")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
                     b.Property<bool>("IsCalibrationRequired")
                         .HasColumnType("bit");
 
@@ -175,9 +171,6 @@ namespace MontajUI.Backend.Migrations
 
                     b.Property<DateTime?>("SayimTarihi")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("SiraNo")
-                        .HasColumnType("int");
 
                     b.Property<DateTime?>("SonKullanimTarihi")
                         .HasColumnType("datetime2");

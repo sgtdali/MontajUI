@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, AlertCircle, ArrowRightLeft, MapPin, ClipboardList, AlertTriangle, ListChecks, ClipboardCheck } from 'lucide-react';
+import { LayoutDashboard, Package, ArrowRightLeft, MapPin, ClipboardList, AlertTriangle, ListChecks, ClipboardCheck } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +14,6 @@ type View =
   | 'assignments'
   | 'scrap-loss-report'
   | 'movement-report'
-  | 'critical-stock'
   | 'count-sessions'
   | 'calibration';
 
@@ -35,7 +34,6 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
     { id: 'stock-movement', label: 'Stok Hareketi', icon: ArrowRightLeft },
     { id: 'assignments', label: 'Aktif Zimmetler', icon: ClipboardList },
     { id: 'movement-report', label: 'Hareket Raporu', icon: ListChecks },
-    { id: 'critical-stock', label: 'Kritik Stoklar', icon: AlertCircle },
     { id: 'count-sessions', label: 'Envanter Sayımı', icon: ClipboardList },
     { id: 'scrap-loss-report', label: 'Hurda & Kayıp Raporu', icon: AlertTriangle },
     { id: 'calibration', label: 'Kalibrasyon', icon: ClipboardCheck },

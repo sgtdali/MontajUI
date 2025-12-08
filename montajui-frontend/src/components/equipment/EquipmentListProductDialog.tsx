@@ -13,7 +13,6 @@ import type { EquipmentItem } from "./EquipmentList"; // mevcut tipinden al
 import { Switch } from "../ui/switch";
 
 type EquipmentFormLike = {
-  siraNo: string;
   kalemNo: string;
   kalemTanim: string;
   olcuAciklama: string;
@@ -30,7 +29,6 @@ type EquipmentFormLike = {
   sonKullanimTarihi: string;
   sayimTarihi: string;
   fiyat: string;
-  gorselUrl: string;
   isCalibrationRequired: boolean;
   lastCalibrationDate: string;
   calibrationIntervalDays: string;
@@ -52,7 +50,6 @@ interface Props {
 const DURUM_OPTIONS: Array<EquipmentFormLike["durum"]> = ["aktif", "bakimda", "taslak"];
 
 const emptyForm: EquipmentFormLike = {
-  siraNo: "",
   kalemNo: "",
   kalemTanim: "",
   olcuAciklama: "",
@@ -69,7 +66,6 @@ const emptyForm: EquipmentFormLike = {
   sonKullanimTarihi: "",
   sayimTarihi: "",
   fiyat: "",
-  gorselUrl: "",
   isCalibrationRequired: false,
   lastCalibrationDate: "",
   calibrationIntervalDays: "",
@@ -158,7 +154,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
   useEffect(() => {
     if (item) {
       setForm({
-        siraNo: item.siraNo?.toString() ?? "",
         kalemNo: item.kalemNo ?? "",
         kalemTanim: item.kalemTanim ?? "",
         olcuAciklama: item.olcuAciklama ?? "",
@@ -175,7 +170,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
         sonKullanimTarihi: dateInputValue(item.sonKullanimTarihi),
         sayimTarihi: dateInputValue(item.sayimTarihi),
         fiyat: item.fiyat?.toString() ?? "",
-        gorselUrl: item.gorselUrl ?? "",
         isCalibrationRequired: Boolean(item.isCalibrationRequired),
         lastCalibrationDate: dateInputValue(item.lastCalibrationDate),
         calibrationIntervalDays: item.calibrationIntervalDays?.toString() ?? "",
@@ -219,9 +213,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
             <div className="grid gap-2">
               <Label htmlFor="kalemNo">Kalem No*</Label>
               <Input id="kalemNo" value={form.kalemNo} onChange={(e) => setForm({ ...form, kalemNo: e.target.value })} required className="bg-[#f3f3f5]" />
-            </div>
-            <div className="grid gap-2">
-              <Input id="siraNo" type="number" min="0" value={form.siraNo} onChange={(e) => setForm({ ...form, siraNo: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="fiyat">Fiyat</Label>
@@ -273,11 +264,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item }
               <Label htmlFor="sayimTarihi">Sayım Tarihi</Label>
               <Input id="sayimTarihi" type="date" value={form.sayimTarihi} onChange={(e) => setForm({ ...form, sayimTarihi: e.target.value })} className="bg-[#f3f3f5]" />
             </div>
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="gorselUrl">Görsel URL</Label>
-            <Input id="gorselUrl" value={form.gorselUrl} onChange={(e) => setForm({ ...form, gorselUrl: e.target.value })} className="bg-[#f3f3f5]" />
           </div>
 
           <div className="grid gap-2">
