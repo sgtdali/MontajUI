@@ -893,8 +893,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
               </div>
 
               {/* MIDDLE SECTION - Scrollable List */}
-              {requiresPersonnel && (
-                <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 flex flex-col">
+              <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 flex flex-col">
                   <div className="flex-1 overflow-y-auto p-3 space-y-2">
                     {action === 'IN' && selectedPersonnelId !== 'CALIBRATION' ? (
                       <>
@@ -1037,7 +1036,6 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                     )}
                   </div>
                 </div>
-              )}
 
               {/* BOTTOM SECTION - Fixed */}
               <div className="flex-none mt-auto space-y-4 pt-2">
