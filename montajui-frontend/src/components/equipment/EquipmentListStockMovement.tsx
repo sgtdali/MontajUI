@@ -246,6 +246,17 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       result = result.filter((item) => item.isCalibrationRequired);
     }
 
+    // For person-based scrap/lost, show only items assigned to the selected person
+    if (
+      (action === 'SCRAP' || action === 'LOST') &&
+      adjustmentMode === 'person' &&
+      selectedPersonnelId &&
+      selectedPersonnelId !== 'CALIBRATION'
+    ) {
+      const assignedIds = new Set(assignments.map((a) => a.itemId));
+      result = result.filter((item) => assignedIds.has(item.equipmentItemID));
+    }
+
     if (!searchQuery.trim()) {
       return result;
     }
@@ -255,7 +266,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         (item.kalemTanim?.toLowerCase() ?? '').includes(query) ||
         (item.kalemNo?.toLowerCase() ?? '').includes(query),
     );
-  }, [items, searchQuery, action, selectedPersonnelId]);
+  }, [items, searchQuery, action, selectedPersonnelId, adjustmentMode, assignments]);
   const requiresPersonnel =
     action === 'OUT' ||
     action === 'IN' ||
@@ -895,109 +906,107 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
               {/* MIDDLE SECTION - Scrollable List */}
               <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 flex flex-col">
                   <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                    {action === 'IN' && selectedPersonnelId !== 'CALIBRATION' ? (
-                      <>
-                        {assignmentsLoading && (
-                          <p className="text-sm text-slate-600">Zimmetler yükleniyor...</p>
-                        )}
-                        {!assignmentsLoading && assignments.length === 0 && (
-                          <p className="text-sm text-slate-600">Aktif zimmet bulunamadı.</p>
-                        )}
-                        {!assignmentsLoading &&
-                          assignments.length > 0 &&
-                          assignments.map((assignment) => {
-                            const selection = returnSelections[assignment.assignmentId];
-                            const isSelected = Boolean(selection);
-                            const itemForAssignment = items.find(
-                              (eq) => eq.equipmentItemID === assignment.itemId,
-                            );
-                            const { label: assignmentLocationLabel } = getItemLocationInfo(itemForAssignment);
-                            return (
-                              <div
-                                key={assignment.assignmentId}
-                                className={`rounded-md border px-3 py-2 ${isSelected ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'
-                                  }`}
-                              >
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                                      <span>{assignment.itemName}</span>
-                                      <span className="text-destructive">&nbsp; • {assignment.quantityRemaining} adet</span>
-                                    </div>
-                                    <p className="text-xs text-slate-500">
-                                      {assignment.itemCode} • {assignment.assignedAt}
-                                    </p>
+                  {action === 'IN' && selectedPersonnelId !== 'CALIBRATION' ? (
+                    <>
+                      {assignmentsLoading && (
+                        <p className="text-sm text-slate-600">Zimmetler yükleniyor...</p>
+                      )}
+                      {!assignmentsLoading && assignments.length === 0 && (
+                        <p className="text-sm text-slate-600">Aktif zimmet bulunamadı.</p>
+                      )}
+                      {!assignmentsLoading &&
+                        assignments.length > 0 &&
+                        assignments.map((assignment) => {
+                          const selection = returnSelections[assignment.assignmentId];
+                          const isSelected = Boolean(selection);
+                          const itemForAssignment = items.find(
+                            (eq) => eq.equipmentItemID === assignment.itemId,
+                          );
+                          const { label: assignmentLocationLabel } = getItemLocationInfo(itemForAssignment);
+                          return (
+                            <div
+                              key={assignment.assignmentId}
+                              className={`rounded-md border px-3 py-2 ${isSelected ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'
+                                }`}
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                                    <span>{assignment.itemName}</span>
+                                    <span className="text-destructive">&nbsp; • {assignment.quantityRemaining} adet</span>
                                   </div>
-                                  <label
-                                    className="flex items-center gap-2 text-sm font-semibold text-slate-700"
-                                    onClick={(event) => event.stopPropagation()}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={isSelected}
-                                      onChange={() => toggleReturnSelection(assignment)}
-                                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                                    />
-                                    İade et
-                                  </label>
+                                  <p className="text-xs text-slate-500">
+                                    {assignment.itemCode} • {assignment.assignedAt}
+                                  </p>
                                 </div>
-                                {isSelected && (
-                                  <div
-                                    className="mt-3 grid gap-3 sm:grid-cols-2"
-                                    onClick={(event) => event.stopPropagation()}
-                                  >
-                                    <div className="space-y-2">
-                                      <Label htmlFor={`return-quantity-${assignment.assignmentId}`}>Miktar</Label>
-                                      <Input
-                                        id={`return-quantity-${assignment.assignmentId}`}
-                                        type="number"
-                                        min="1"
-                                        max={assignment.quantityRemaining}
-                                        step="1"
-                                        value={selection?.quantity ?? ''}
-                                        onClick={(event) => event.stopPropagation()}
-                                        onChange={(event) =>
-                                          updateReturnQuantity(assignment.assignmentId, event.target.value)
-                                        }
-                                      />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>Lokasyon</Label>
-                                      <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                                        {assignmentLocationLabel || 'Lokasyon bilgisi bulunamadı.'}
-                                      </div>
+                                <label
+                                  className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                                  onClick={(event) => event.stopPropagation()}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => toggleReturnSelection(assignment)}
+                                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                  />
+                                  İade et
+                                </label>
+                              </div>
+                              {isSelected && (
+                                <div
+                                  className="mt-3 grid gap-3 sm:grid-cols-2"
+                                  onClick={(event) => event.stopPropagation()}
+                                >
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`return-quantity-${assignment.assignmentId}`}>Miktar</Label>
+                                    <Input
+                                      id={`return-quantity-${assignment.assignmentId}`}
+                                      type="number"
+                                      min="1"
+                                      max={assignment.quantityRemaining}
+                                      step="1"
+                                      value={selection?.quantity ?? ''}
+                                      onClick={(event) => event.stopPropagation()}
+                                      onChange={(event) =>
+                                        updateReturnQuantity(assignment.assignmentId, event.target.value)
+                                      }
+                                    />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>Lokasyon</Label>
+                                    <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                                      {assignmentLocationLabel || 'Lokasyon bilgisi bulunamadı.'}
                                     </div>
                                   </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        {locationsError && (
-                          <p className="mt-2 text-xs text-destructive">{locationsError}</p>
-                        )}
-                      </>
-                    ) : selectedPreviewItems.length === 0 ? (
-                      <p className="text-sm text-slate-600">Sağdaki kartlardan malzeme seçin.</p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      {locationsError && (
+                        <p className="mt-2 text-xs text-destructive">{locationsError}</p>
+                      )}
+                    </>
+                  ) : (action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'person' ? (
+                    assignments.length === 0 ? (
+                      <p className="text-sm text-slate-600">Seçili personele ait zimmetli malzeme yok.</p>
                     ) : (
-                      selectedPreviewItems.map((item) => {
-                        const personnelAssignedQuantity =
-                          personnelAssignmentsByItem[item.equipmentItemID] ?? 0;
+                      assignments.map((assignment) => {
+                        const item = items.find((eq) => eq.equipmentItemID === assignment.itemId);
+                        if (!item) {
+                          return null;
+                        }
+                        const isSelected = selectedCardIds.has(item.equipmentItemID);
+                        const qtyValue = selectedQuantities[item.equipmentItemID] || '';
                         return (
-                          <div key={item.equipmentItemID} className="rounded-md border px-3 py-2 border-emerald-400 bg-emerald-50">
+                          <div key={assignment.assignmentId} className={`rounded-md border px-3 py-2 ${isSelected ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
                             <div className="flex items-start justify-between gap-3">
                               <div className="space-y-1 flex-1">
                                 <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span>{item.kalemTanim}</span>
-                                    <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
-                                      Stok: {(item.stok ?? 0).toLocaleString('tr-TR')}
-                                    </Badge>
-                                    {selectedPersonnel && (
-                                      <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
-                                        Zimmetli: {personnelAssignedQuantity.toLocaleString('tr-TR')}
-                                      </Badge>
-                                    )}
-                                  </div>
+                                  <span>{item.kalemTanim}</span>
+                                  <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
+                                    Zimmetli: {assignment.quantityRemaining.toLocaleString('tr-TR')}
+                                  </Badge>
                                 </div>
                                 <p className="text-xs text-slate-500">
                                   {item.kalemNo || 'Kod yok'} • {item.lokasyon || 'Ana Depo'}
@@ -1009,31 +1018,92 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                               >
                                 <input
                                   type="checkbox"
-                                  checked={true}
+                                  checked={isSelected}
                                   onChange={() => handleInventorySelection(item)}
                                   className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                                 />
                                 {selectionLabel}
                               </label>
                             </div>
-                            <div className="mt-2">
-                              <Label htmlFor={`qty-${item.equipmentItemID}`} className="text-xs">Miktar</Label>
-                              <Input
-                                id={`qty-${item.equipmentItemID}`}
-                                type="number"
-                                min="1"
-                                className="h-8 mt-1 bg-white"
-                                value={selectedQuantities[item.equipmentItemID] || ''}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setSelectedQuantities(prev => ({ ...prev, [item.equipmentItemID]: val }));
-                                }}
-                              />
-                            </div>
+                            {isSelected && (
+                              <div className="mt-2">
+                                <Label htmlFor={`qty-${item.equipmentItemID}`} className="text-xs">Miktar</Label>
+                                <Input
+                                  id={`qty-${item.equipmentItemID}`}
+                                  type="number"
+                                  min="1"
+                                  max={assignment.quantityRemaining}
+                                  className="h-8 mt-1 bg-white"
+                                  value={qtyValue}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setSelectedQuantities((prev) => ({ ...prev, [item.equipmentItemID]: val }));
+                                  }}
+                                />
+                              </div>
+                            )}
                           </div>
                         );
                       })
-                    )}
+                    )
+                  ) : selectedPreviewItems.length === 0 ? (
+                    <p className="text-sm text-slate-600">Sağdaki kartlardan malzeme seçin.</p>
+                  ) : (
+                    selectedPreviewItems.map((item) => {
+                      const personnelAssignedQuantity =
+                        personnelAssignmentsByItem[item.equipmentItemID] ?? 0;
+                      return (
+                        <div key={item.equipmentItemID} className="rounded-md border px-3 py-2 border-emerald-400 bg-emerald-50">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1 flex-1">
+                              <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span>{item.kalemTanim}</span>
+                                  <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
+                                    Stok: {(item.stok ?? 0).toLocaleString('tr-TR')}
+                                  </Badge>
+                                  {selectedPersonnel && (
+                                    <Badge variant="outline" className="bg-white border-slate-300 text-slate-700 font-normal">
+                                      Zimmetli: {personnelAssignedQuantity.toLocaleString('tr-TR')}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="text-xs text-slate-500">
+                                {item.kalemNo || 'Kod yok'} • {item.lokasyon || 'Ana Depo'}
+                              </p>
+                            </div>
+                            <label
+                              className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={true}
+                                onChange={() => handleInventorySelection(item)}
+                                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                              />
+                              {selectionLabel}
+                            </label>
+                          </div>
+                          <div className="mt-2">
+                            <Label htmlFor={`qty-${item.equipmentItemID}`} className="text-xs">Miktar</Label>
+                            <Input
+                              id={`qty-${item.equipmentItemID}`}
+                              type="number"
+                              min="1"
+                              className="h-8 mt-1 bg-white"
+                              value={selectedQuantities[item.equipmentItemID] || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedQuantities(prev => ({ ...prev, [item.equipmentItemID]: val }));
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                   </div>
                 </div>
 

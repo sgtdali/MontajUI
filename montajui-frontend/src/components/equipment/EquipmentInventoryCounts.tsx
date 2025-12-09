@@ -20,6 +20,8 @@ import {
   TableRow,
 } from '../ui/table';
 import { Badge } from '../ui/badge';
+import InventoryConfirmDialog from './InventoryConfirmDialog';
+import InventoryFeedbackDialog from './InventoryFeedbackDialog';
 
 type LocationOption = {
   locationId: number;
@@ -69,6 +71,11 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
   const [newSessionLocationId, setNewSessionLocationId] = useState<string>('all');
   const [lineSearch, setLineSearch] = useState('');
   const [diffOnly, setDiffOnly] = useState(false);
+  const [deletingSessionId, setDeletingSessionId] = useState<number | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{ id: number; status: string; name: string } | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [feedbackVariant, setFeedbackVariant] = useState<'success' | 'error'>('success');
 
   const loadSessions = useCallback(async () => {
     setIsLoadingSessions(true);
@@ -202,9 +209,59 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
     });
   }, [sessionDetail, lineSearch, diffOnly]);
 
+  const handleDeleteSession = async (sessionId: number, status: string) => {
+    if (status.toLowerCase() !== 'open') {
+      setFeedbackMessage('Kapatılmış oturum silinemez.');
+      setFeedbackVariant('error');
+      setFeedbackOpen(true);
+      return;
+    }
+    try {
+      setDeletingSessionId(sessionId);
+      await apiClient.delete(`/api/inventory/count-sessions/${sessionId}`);
+      if (selectedSessionId === sessionId) {
+        setSelectedSessionId(null);
+      }
+      await loadSessions();
+      setFeedbackMessage('Oturum silindi.');
+      setFeedbackVariant('success');
+      setFeedbackOpen(true);
+    } catch {
+      setFeedbackMessage('Oturum silinemedi.');
+      setFeedbackVariant('error');
+      setFeedbackOpen(true);
+    } finally {
+      setDeletingSessionId(null);
+      setDeleteDialog(null);
+    }
+  };
+
+  const dialogs = (
+    <>
+      <InventoryConfirmDialog
+        open={Boolean(deleteDialog)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteDialog(null);
+        }}
+        title="Oturumu sil"
+        message={`“${deleteDialog?.name ?? ''}” oturumunu silmek istiyor musunuz?`}
+        confirmLabel="Evet, sil"
+        cancelLabel="Vazgeç"
+        onConfirm={() => deleteDialog && handleDeleteSession(deleteDialog.id, deleteDialog.status)}
+      />
+      <InventoryFeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        message={feedbackMessage}
+        variant={feedbackVariant}
+        title={feedbackVariant === 'success' ? 'İşlem başarılı' : 'Bir sorun oluştu'}
+      />
+    </>
+  );
+
   const renderSessionList = () => (
-    <div className="p-8 space-y-6">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+      <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Envanter Sayım Oturumları</h2>
         </div>
@@ -214,7 +271,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
       </div>
 
       {createFormOpen && (
-        <Card>
+        <Card className="mb-8">
           <CardHeader>
             <CardTitle>Yeni Sayım Oturumu</CardTitle>
           </CardHeader>
@@ -253,33 +310,31 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
         </Card>
       )}
 
-      <Card className="min-h-[320px]">
-        <CardHeader>
-          <CardTitle>Oturum Listesi</CardTitle>
-        </CardHeader>
-        <CardContent className="inventory-scroll max-h-[70vh] overflow-auto px-0">
-          <Table>
-            <TableHeader className="sticky top-0 bg-white">
+      
+        <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table className="w-full">
+            <TableHeader >
               <TableRow>
-                <TableHead className="pl-6">Oturum</TableHead>
+                <TableHead className="pl-3">Oturum</TableHead>
                 <TableHead>Lokasyon</TableHead>
                 <TableHead>Durum</TableHead>
                 <TableHead>Oluşturulma</TableHead>
                 <TableHead>Kapanış</TableHead>
                 <TableHead>İlerleme</TableHead>
+                <TableHead>İşlem</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoadingSessions && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-slate-500">
+                  <TableCell colSpan={7} className="py-10 text-center text-slate-500">
                     Veriler yükleniyor...
                   </TableCell>
                 </TableRow>
               )}
               {!isLoadingSessions && sessions.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-slate-500">
+                  <TableCell colSpan={7} className="py-10 text-center text-slate-500">
                     Henüz sayım oturumu oluşturulmadı.
                   </TableCell>
                 </TableRow>
@@ -291,7 +346,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
                     className="cursor-pointer hover:bg-slate-50"
                     onClick={() => setSelectedSessionId(session.sessionId)}
                   >
-                    <TableCell className="pl-6 font-semibold text-slate-900">{session.name}</TableCell>
+                    <TableCell className="pl-3 font-semibold text-slate-900">{session.name}</TableCell>
                     <TableCell>{session.locationName ?? 'Tüm Depolar'}</TableCell>
                     <TableCell>
                       <Badge variant={session.status.toLowerCase() === 'open' ? 'default' : 'secondary'}>
@@ -303,31 +358,47 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
                     <TableCell>
                       {session.countedLines}/{session.totalLines}
                     </TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={session.status.toLowerCase() !== 'open' || deletingSessionId === session.sessionId}
+                        onClick={() => setDeleteDialog({ id: session.sessionId, status: session.status, name: session.name })}
+                      >
+                        Sil
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+       </div>
+      
     </div>
   );
 
   if (!selectedSessionId || !sessionDetail) {
-    return renderSessionList();
+    return (
+      <>
+        {renderSessionList()}
+        {dialogs}
+      </>
+    );
   }
 
   const isOpen = sessionDetail.status.toLowerCase() === 'open';
 
   return (
-    <div className="p-8 space-y-6">
+    <>
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
       <Button variant="ghost" onClick={() => setSelectedSessionId(null)}>
         ← Oturum listesine dön
       </Button>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+      <div className="grid gap-4 md:grid-cols-2 mb-8">
+        <Card className='bg-card text-card-foreground flex flex-col gap-2 rounded-xl border'>
           <CardHeader>
-            <CardTitle>{sessionDetail.name}</CardTitle>
+            <CardTitle className="font-bold">{sessionDetail.name}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm text-slate-600">
             <p><strong>Durum:</strong> {sessionDetail.status}</p>
@@ -373,11 +444,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
         </Card>
       </div>
 
-      <Card className="min-h-[300px]">
-        <CardHeader>
-          <CardTitle>Satırlar</CardTitle>
-        </CardHeader>
-        <CardContent className="inventory-scroll max-h-[70vh] overflow-auto px-0">
+      <div className="row-start-4 row-end-5 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
           <Table>
             <TableHeader className="sticky top-0 bg-white">
               <TableRow>
@@ -444,9 +511,10 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
                 ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </div>
     </div>
+    {dialogs}
+    </>
   );
 };
 

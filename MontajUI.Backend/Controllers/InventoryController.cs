@@ -530,6 +530,29 @@ namespace MontajUI.Backend.Controllers
 
             return Ok(MapCountSession(updated));
         }
+
+        [HttpDelete("count-sessions/{sessionId:int}")]
+        [Authorize(Roles = "Admin,ToolUser")]
+        public async Task<IActionResult> DeleteInventoryCountSession(int sessionId)
+        {
+            var session = await _context.InventoryCountSessions
+                .Include(s => s.Lines)
+                .FirstOrDefaultAsync(s => s.InventoryCountSessionId == sessionId);
+
+            if (session == null)
+            {
+                return NotFound();
+            }
+
+            if (!string.Equals(session.Status, "Open", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest("Kapatılmış oturum silinemez.");
+            }
+
+            _context.InventoryCountSessions.Remove(session);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
         [HttpGet("movements/report")]
         [Authorize(Roles = "Admin,ToolUser")]
         public async Task<ActionResult<InventoryMovementReportDto>> GetInventoryMovementReport(
