@@ -25,6 +25,7 @@ import { Badge } from '../ui/badge';
 import { useAuth } from '../../context/AuthContext';
 import { usePersonnelList } from '../../hooks/usePersonnelData';
 import apiClient, { API_BASE_URL } from '../../apiConfig';
+import InventoryFeedbackDialog from './InventoryFeedbackDialog';
 
 type InventoryActionType = InventoryActionPayload['action'];
 type AssignmentPreview = {
@@ -127,6 +128,28 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
   const [selectedPreviewItems, setSelectedPreviewItems] = useState<EquipmentItem[]>([]);
   const [selectedCardIds, setSelectedCardIds] = useState<Set<number>>(() => new Set());
   const [selectedQuantities, setSelectedQuantities] = useState<Record<number, string>>({});
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [feedbackVariant, setFeedbackVariant] = useState<'success' | 'error'>('success');
+  const [feedbackTitle, setFeedbackTitle] = useState<string | undefined>(undefined);
+  const selectionLabel =
+    action === 'SCRAP'
+      ? 'Hurdaya ekle'
+      : action === 'LOST'
+        ? 'Kayıp olarak ekle'
+        : action === 'OUT'
+          ? 'Zimmetle'
+          : 'Seç';
+  const showPersonnelAssignmentInfo = !(
+    (action === 'SCRAP' || action === 'LOST') && adjustmentMode === 'warehouse'
+  );
+
+  const showFeedback = (message: string, variant: 'success' | 'error' = 'error', title?: string) => {
+    setFeedbackMessage(message);
+    setFeedbackVariant(variant);
+    setFeedbackTitle(title);
+    setFeedbackOpen(true);
+  };
   const locationsByKey = useMemo(() => {
     const map: Record<string, LocationOption> = {};
     locations.forEach((loc) => {
@@ -526,7 +549,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     // Handle Calibration Actions
     if (selectedPersonnelId === 'CALIBRATION') {
       if (selectedPreviewItems.length === 0) {
-        alert('Lütfen en az bir malzeme seçin.');
+        showFeedback('Lütfen en az bir malzeme seçin.');
         return;
       }
 
@@ -535,7 +558,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         const qtyStr = selectedQuantities[item.equipmentItemID];
         const qty = Number(qtyStr);
         if (Number.isNaN(qty) || qty <= 0) {
-          alert(`${item.kalemTanim} için geçerli bir miktar girin.`);
+          showFeedback(`${item.kalemTanim} için geçerli bir miktar girin.`);
           return;
         }
       }
@@ -574,7 +597,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
 
     if (action === 'IN') {
       if (requiresPersonnel && !selectedPersonnelId) {
-        alert('Lütfen personel seçin.');
+        showFeedback('Lütfen personel seçin.');
         return;
       }
       const selections = Object.entries(returnSelections)
@@ -603,7 +626,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           } => Boolean(entry),
         );
       if (selections.length === 0) {
-        alert('İade edilecek malzeme seçin.');
+        showFeedback('İade edilecek malzeme seçin.');
         return;
       }
       for (const { assignment, selection, locationInfo } of selections) {
@@ -613,12 +636,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
           quantityValue <= 0 ||
           quantityValue > assignment.quantityRemaining
         ) {
-          alert('Geçerli miktar girin.');
+          showFeedback('Geçerli miktar girin.');
           return;
         }
         const locationIdValue = selection.locationId || locationInfo.locationId;
         if (!locationIdValue) {
-          alert('Her malzeme için lokasyon bilgisi bulunamadı.');
+          showFeedback('Her malzeme için lokasyon bilgisi bulunamadı.');
           return;
         }
       }
@@ -659,12 +682,12 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
 
     // OUT (Zimmet), SCRAP, LOST actions
     if (requiresPersonnel && !selectedPersonnelId) {
-      alert('Lütfen personel seçin.');
+      showFeedback('Lütfen personel seçin.');
       return;
     }
 
     if (selectedPreviewItems.length === 0) {
-      alert('Lütfen en az bir malzeme seçin.');
+      showFeedback('Lütfen en az bir malzeme seçin.');
       return;
     }
 
@@ -673,7 +696,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       const qtyStr = selectedQuantities[item.equipmentItemID];
       const qty = Number(qtyStr);
       if (Number.isNaN(qty) || qty <= 0) {
-        alert(`${item.kalemTanim} için geçerli bir miktar girin.`);
+        showFeedback(`${item.kalemTanim} için geçerli bir miktar girin.`);
         return;
       }
 
@@ -684,7 +707,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         // If we strictly need to check stock:
         const stock = item.stok ?? 0;
         if (qty > stock) {
-          alert(`${item.kalemTanim} için yeterli stok yok. Mevcut: ${stock}`);
+          showFeedback(`${item.kalemTanim} için yeterli stok yok. Mevcut: ${stock}`);
           return;
         }
       }
@@ -991,7 +1014,7 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                                   onChange={() => handleInventorySelection(item)}
                                   className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                                 />
-                                Zimmetle
+                                {selectionLabel}
                               </label>
                             </div>
                             <div className="mt-2">
@@ -1216,11 +1239,13 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
                               <p className="text-[11px] text-slate-500 whitespace-nowrap">
                                 Toplam zimmet: {totalAssignedQuantity.toLocaleString('tr-TR')} adet
                               </p>
-                              <p className="text-[11px] text-red-600 font-semibold whitespace-nowrap">
-                                {selectedPersonnel
-                                  ? `Seçili personele zimmet: ${personnelAssignedQuantity.toLocaleString('tr-TR')} adet`
-                                  : 'Personel seçin'}
-                              </p>
+                              {showPersonnelAssignmentInfo && (
+                                <p className="text-[11px] text-red-600 font-semibold whitespace-nowrap">
+                                  {selectedPersonnel
+                                    ? `Seçili personele zimmet: ${personnelAssignedQuantity.toLocaleString('tr-TR')} adet`
+                                    : 'Personel seçin'}
+                                </p>
+                              )}
                               <div onClick={(event) => event.stopPropagation()} className="mt-1">
                                 <input
                                   type="checkbox"
@@ -1242,6 +1267,13 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
         </Card>
 
       </div >
+      <InventoryFeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        message={feedbackMessage}
+        variant={feedbackVariant}
+        title={feedbackTitle}
+      />
     </div >
   );
 }
