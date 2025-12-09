@@ -44,7 +44,7 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
       <div className="mb-8">
         <h1 className="text-slate-900 flex items-center gap-2 text-3xl">
           <Package className="size-10" />
-          Envanter Yönetimi
+          Kalıphane Yönetimi
         </h1>
       </div>
 

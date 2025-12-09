@@ -39,7 +39,7 @@ export const EquipmentListDashboard: React.FC<EquipmentListDashboardProps> = ({
     <div className="p-8">
       {/* Sayfa başlığı */}
       <div className="mb-8">
-        <h2 className="text-slate-900 text-2xl font-bold">Envanter Dashboard</h2>
+        <h2 className="text-slate-900 text-2xl font-bold">Kalıphane Dashboard</h2>
       </div>
 
       {/* Üst metrik kartları */}
