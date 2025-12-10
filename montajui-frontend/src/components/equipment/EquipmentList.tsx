@@ -472,6 +472,7 @@ const EquipmentList: React.FC = () => {
         }}
         onSave={handleSaveFromDialog}
         item={editingItem}
+        existingItems={items}
       />
       <InventoryConfirmDialog
         open={confirmOpen}

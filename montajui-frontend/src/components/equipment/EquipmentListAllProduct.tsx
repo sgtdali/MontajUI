@@ -100,16 +100,16 @@ export function EquipmentListAllProduct({
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-slate-900 text-2xl font-bold">
-              {lowStockOnly ? 'Low Stock Items' : 'All Products'}
+              {lowStockOnly ? 'Düşük Stoklu Ürünler' : 'Tüm Ürünler'}
             </h2>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onImportCsv} disabled={isImporting}>
-              {isImporting ? 'Importing...' : 'Import CSV'}
+              {isImporting ? 'Yükleniyor...' : 'CSV Yükle'}
             </Button>
             <Button onClick={onAddNew}>
               <Plus className="mr-2 size-4" />
-              Add Product
+              Ürün Ekle
             </Button>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function EquipmentListAllProduct({
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 transform text-slate-400" />
             <Input
-              placeholder="Search products..."
+              placeholder="Ürün ara..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 pr-10"
@@ -128,7 +128,7 @@ export function EquipmentListAllProduct({
                 type="button"
                 onClick={clearSearch}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
-                aria-label="Clear search"
+                aria-label="Aramayı temizle"
               >
                 <X className="size-4" />
               </button>
@@ -136,12 +136,12 @@ export function EquipmentListAllProduct({
           </div>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Filter by category" />
+              <SelectValue placeholder="Kategori seçin" />
             </SelectTrigger>
             <SelectContent>
               {categories.map((c) => (
                 <SelectItem key={c} value={c}>
-                  {c === 'all' ? 'All Categories' : c}
+                  {c === 'all' ? 'Tüm Kategoriler' : c}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -177,24 +177,24 @@ export function EquipmentListAllProduct({
         </div>
       </div>
 
-       <div className="row-start-2 row-end-3 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+      <div className="row-start-2 row-end-3 min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
         <Table className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-white">
             <TableRow style={{ color: headerColor }}>
-              <TableHead className="w-[25%] min-w-[300px] pl-6" style={{ color: headerColor }}>Product Name</TableHead>
-              <TableHead style={{ color: headerColor }}>SKU</TableHead>
-              <TableHead style={{ color: headerColor }}>Category</TableHead>
-              <TableHead style={{ color: headerColor }}>Quantity</TableHead>
+              <TableHead className="w-[25%] min-w-[300px] pl-6" style={{ color: headerColor }}>Ürün Adı</TableHead>
+              <TableHead style={{ color: headerColor }}>Stok Kodu / SKU</TableHead>
+              <TableHead style={{ color: headerColor }}>Kategori</TableHead>
+              <TableHead style={{ color: headerColor }}>Miktar</TableHead>
               <TableHead style={{ color: headerColor }}>Min. Stok</TableHead>
-              <TableHead style={{ color: headerColor }}>Status</TableHead>
-              <TableHead className="text-right pr-6" style={{ color: headerColor }}>Actions</TableHead>
+              <TableHead style={{ color: headerColor }}>Durum</TableHead>
+              <TableHead className="text-right pr-6" style={{ color: headerColor }}>İşlemler</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="text-center text-slate-600">
-                  No products found
+                  Ürün bulunamadı
                 </TableCell>
               </TableRow>
             ) : (
@@ -260,12 +260,12 @@ export function EquipmentListAllProduct({
                         {isBelowMin ? (
                           <Badge variant="destructive">Min Altı</Badge>
                         ) : isCritical ? (
-                          <Badge variant="secondary">Critical</Badge>
+                          <Badge variant="secondary">Kritik</Badge>
                         ) : isLow ? (
-                          <Badge variant="secondary">Low Stock</Badge>
+                          <Badge variant="secondary">Az Stok</Badge>
                         ) : (
                           <Badge variant="default" className="bg-green-600">
-                            In Stock
+                            Stokta Var
                           </Badge>
                         )}
                         {isCalibrationOverdue && (
@@ -296,7 +296,7 @@ export function EquipmentListAllProduct({
         </Table>
       </div>
     </div>
-  
+
   );
 }
 
