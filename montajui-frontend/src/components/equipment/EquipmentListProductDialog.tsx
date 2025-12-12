@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useAuth } from "../../context/AuthContext";
 import apiClient from "../../apiConfig";
+import { fetchSuppliers, createSupplier } from "../../api/suppliers";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -12,21 +13,7 @@ import {
 } from "../ui/select";
 import type { EquipmentItem } from "./EquipmentList"; // mevcut tipinden al
 import { Switch } from "../ui/switch";
-import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "../ui/utils";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "../ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "../ui/popover";
 
 type EquipmentFormLike = {
   kalemNo: string;
@@ -34,6 +21,7 @@ type EquipmentFormLike = {
   olcuAciklama: string;
   ureticiKodu: string;
   ureticiKodu2: string;
+  supplierId: string;
   tedarikci: string;
   anaGrup: string;
   araGrup: string;
@@ -72,6 +60,7 @@ const emptyForm: EquipmentFormLike = {
   olcuAciklama: "",
   ureticiKodu: "",
   ureticiKodu2: "",
+  supplierId: "",
   tedarikci: "",
   anaGrup: "",
   araGrup: "",
@@ -153,8 +142,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
   const editingId = item?.equipmentItemID ?? null;
   const [locations, setLocations] = useState<LocationDto[]>([]);
   const { hasRole } = useAuth();
-  const [supplierOpen, setSupplierOpen] = useState(false);
-
   // Mükerrer Kayıt Kontrolü
   const isDuplicate = existingItems.some(
     (existing) =>
@@ -162,8 +149,26 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
       existing.equipmentItemID !== editingId
   );
 
-  // Mevcut Tedarikçiler
-  const suppliers = Array.from(new Set(existingItems.map((i) => i.tedarikci).filter(Boolean))) as string[];
+  // Mevcut Kategoriler (ana/ara/alt gruplar)
+  const categories = useMemo(
+    () => Array.from(new Set(existingItems.map((i) => i.anaGrup).filter(Boolean))) as string[],
+    [existingItems],
+  );
+  const subCategories = useMemo(() => {
+    const source = form.anaGrup
+      ? existingItems.filter((i) => i.anaGrup === form.anaGrup)
+      : existingItems;
+    return Array.from(new Set(source.map((i) => i.araGrup).filter(Boolean))) as string[];
+  }, [existingItems, form.anaGrup]);
+  const subSubCategories = useMemo(() => {
+    const source = form.anaGrup
+      ? existingItems.filter((i) => i.anaGrup === form.anaGrup)
+      : existingItems;
+    return Array.from(new Set(source.map((i) => i.altGrup).filter(Boolean))) as string[];
+  }, [existingItems, form.anaGrup]);
+  const [supplierList, setSupplierList] = useState<Array<{ supplierId: number; name: string }>>([]);
+  const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(false);
+  const [supplierError, setSupplierError] = useState<string | null>(null);
 
   const calibrationStatusKey = resolveCalibrationStatusKey(
     item?.calibrationStatus,
@@ -188,6 +193,7 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
         olcuAciklama: item.olcuAciklama ?? "",
         ureticiKodu: item.ureticiKodu ?? "",
         ureticiKodu2: item.ureticiKodu2 ?? "",
+        supplierId: item.supplierId ? String(item.supplierId) : "",
         tedarikci: item.tedarikci ?? "",
         anaGrup: item.anaGrup ?? "",
         araGrup: item.araGrup ?? "",
@@ -207,6 +213,20 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
       setForm(emptyForm);
     }
   }, [item, isOpen]);
+
+  const loadSuppliers = useCallback(async () => {
+    try {
+      setIsLoadingSuppliers(true);
+      setSupplierError(null);
+      const data = await fetchSuppliers(false);
+      setSupplierList(data.map((s) => ({ supplierId: s.supplierId, name: s.name })));
+    } catch (err) {
+      console.error("Tedarikçiler yüklenemedi", err);
+      setSupplierError("Tedarikçi listesi yüklenemedi.");
+    } finally {
+      setIsLoadingSuppliers(false);
+    }
+  }, []);
 
   const loadLocations = useCallback(async () => {
     try {
@@ -246,7 +266,8 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
       return;
     }
     void loadLocations();
-  }, [isOpen, loadLocations]);
+    void loadSuppliers();
+  }, [isOpen, loadLocations, loadSuppliers]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -314,85 +335,148 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="grid gap-2 flex flex-col">
-              <Label htmlFor="tedarikci">Tedarikçi</Label>
-              <Popover open={supplierOpen} onOpenChange={setSupplierOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={supplierOpen}
-                    className="justify-between bg-[#f3f3f5] text-slate-900 font-normal"
-                  >
-                    {form.tedarikci
-                      ? form.tedarikci
-                      : "Tedarikçi seçin veya yazın..."}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="p-0">
-                  <Command>
-                    <CommandInput placeholder="Tedarikçi ara..." />
-                    <CommandList>
-                      <CommandEmpty>
-                        <button
-                          className="w-full text-left px-2 py-1.5 text-sm cursor-pointer hover:bg-slate-100 rounded-sm"
-                          onClick={() => {
-                            // CommandInput'a yazılan değeri nasıl alırız? 
-                            // CommandEmpty genelde filtre sonucu boşsa çıkar.
-                            // Basitlik için: Kullanıcı listede bulamazsa, Popover'ı kapatıp input'a manuel yazmasına izin verebilirdik.
-                            // Ama Combobox içinde "Yeni Ekle" özelliği genelde custom input gerektirir.
-                            // CommandInput value'suna erişmek biraz trick gerektirebilir. 
-                            // Shadcn Command component'i biraz restricted.
-                            // Alternatif: Combobox'tan vazgeçip Datalist kullanmak? Hayır shadcn istiyoruz.
-                            // CommandEmpty içine bir "Yeni Ekle" butonu koyabiliriz ama text'i yakalamak lazım.
-                            // Workaround: CommandInput'un değerini state'e bağlamak en iyisi ama shadcn Command'da bu zor olabilir (uncontrolled olabiliyor).
-                            // Primitive bir çözüm: Button'a tıklandığında prompt açmak veya...
-                            // Daha temiz çözüm: Tedarikçi Input'u kalsın, yanına "Listeden Seç" butonu koyalım?
-                            // Ya da CreatableSelect mantığı.
-                            // En iyisi: CommandInput yerine kendi Input'umuzla filtreleme yapıp aşağıda listeyi göstermek.
-                            // Ama shadcn Command'ı kullanmak istiyoruz.
-                            // "Command" component supports "value" and "onValueChange" for text input in some versions.
-                            // Let's assume user wants to type freely.
-                            // If we simply use an Input with a Datalist, it's native and easy. But less pretty.
-                            // Let's try to stick to the requirement: "Tedarikçi bölümü hem açılır pencere hemde yeni giriş olabilsin"
-                            // Let's modify the Popover approach slightly to allow custom value setting.
-                          }}
-                        >
-                          Listede yok, manuel girmek için tıklayın
-                        </button>
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {suppliers.map((sup) => (
-                          <CommandItem
-                            key={sup}
-                            value={sup}
-                            onSelect={(currentValue) => {
-                              setForm({ ...form, tedarikci: currentValue });
-                              setSupplierOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                form.tedarikci === sup ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            {sup}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              {/* Fallback / Manual Edit if wanted explicit typing without searching */}
-              <div className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600" onClick={() => {
-                const val = window.prompt("Yeni tedarikçi adı giriniz:", form.tedarikci);
-                if (val !== null) setForm({ ...form, tedarikci: val });
-              }}>
+            <div className="grid gap-2">
+              <Label htmlFor="anaGrup">Kategori</Label>
+              <Select
+                value={form.anaGrup || undefined}
+                onValueChange={(value) => setForm({ ...form, anaGrup: value })}
+              >
+                <SelectTrigger id="anaGrup" className="bg-[#f3f3f5]">
+                  <SelectValue placeholder="Kategori seçin veya yazın..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                  {form.anaGrup && !categories.includes(form.anaGrup) && (
+                    <SelectItem value={form.anaGrup}>{form.anaGrup}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              <div
+                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
+                onClick={() => {
+                  const val = window.prompt("Yeni kategori giriniz:", form.anaGrup);
+                  if (val !== null) setForm({ ...form, anaGrup: val });
+                }}
+              >
                 Manuel giriş / Düzeltme
               </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="araGrup">Ara Grup</Label>
+              <Select
+                value={form.araGrup || undefined}
+                onValueChange={(value) => setForm({ ...form, araGrup: value })}
+              >
+                <SelectTrigger id="araGrup" className="bg-[#f3f3f5]">
+                  <SelectValue placeholder="Ara grup seçin veya yazın..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {subCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                  {form.araGrup && !subCategories.includes(form.araGrup) && (
+                    <SelectItem value={form.araGrup}>{form.araGrup}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              <div
+                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
+                onClick={() => {
+                  const val = window.prompt("Yeni ara grup giriniz:", form.araGrup);
+                  if (val !== null) setForm({ ...form, araGrup: val });
+                }}
+              >
+                Manuel giriş / Düzeltme
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="altGrup">Alt Grup</Label>
+              <Select
+                value={form.altGrup || undefined}
+                onValueChange={(value) => setForm({ ...form, altGrup: value })}
+              >
+                <SelectTrigger id="altGrup" className="bg-[#f3f3f5]">
+                  <SelectValue placeholder="Alt grup seçin veya yazın..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {subSubCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                  {form.altGrup && !subSubCategories.includes(form.altGrup) && (
+                    <SelectItem value={form.altGrup}>{form.altGrup}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              <div
+                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
+                onClick={() => {
+                  const val = window.prompt("Yeni alt grup giriniz:", form.altGrup);
+                  if (val !== null) setForm({ ...form, altGrup: val });
+                }}
+              >
+                Manuel giriş / Düzeltme
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid gap-2">
+              <Label htmlFor="tedarikci">Tedarikçi</Label>
+              <Select
+                value={form.supplierId || undefined}
+                onValueChange={(value) => {
+                  const parsed = Number(value);
+                  const selected = supplierList.find((s) => s.supplierId === parsed);
+                  setForm({
+                    ...form,
+                    supplierId: value,
+                    tedarikci: selected?.name ?? form.tedarikci,
+                  });
+                }}
+              >
+                <SelectTrigger id="tedarikci" className="bg-[#f3f3f5]">
+                  <SelectValue placeholder={form.tedarikci || "Tedarikçi seçin veya yazın..."} />
+                </SelectTrigger>
+                <SelectContent>
+                  {supplierList.map((sup) => (
+                    <SelectItem key={sup.supplierId} value={String(sup.supplierId)}>
+                      {sup.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div
+                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
+                onClick={() => {
+                  const val = window.prompt("Yeni tedarikçi adı giriniz:", form.tedarikci);
+                  if (!val) {
+                    return;
+                  }
+                  void (async () => {
+                    try {
+                      const created = await createSupplier({ name: val, isActive: true });
+                      await loadSuppliers();
+                      setForm({ ...form, supplierId: String(created.supplierId), tedarikci: created.name });
+                    } catch (err) {
+                      console.error("Tedarikçi oluşturulamadı", err);
+                      window.alert("Tedarikçi eklenemedi.");
+                    }
+                  })();
+                }}
+              >
+                Manuel giriş / Düzeltme
+              </div>
+              {supplierError && (
+                <p className="text-xs text-destructive">{supplierError}</p>
+              )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="ureticiKodu">Üretici Kodu</Label>

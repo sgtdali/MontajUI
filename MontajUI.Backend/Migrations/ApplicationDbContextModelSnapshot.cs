@@ -178,6 +178,9 @@ namespace MontajUI.Backend.Migrations
                     b.Property<int>("Stok")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Tedarikci")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -191,6 +194,8 @@ namespace MontajUI.Backend.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("EquipmentItemID");
+
+                    b.HasIndex("SupplierId");
 
                     b.ToTable("EquipmentItems");
                 });
@@ -689,6 +694,50 @@ namespace MontajUI.Backend.Migrations
                     b.ToTable("SiteLogs");
                 });
 
+            modelBuilder.Entity("MontajUI.Backend.Models.Supplier", b =>
+                {
+                    b.Property<int>("SupplierId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SupplierId"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("SupplierId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Suppliers");
+                });
+
             modelBuilder.Entity("MontajUI.Backend.Models.User", b =>
                 {
                     b.Property<int>("UserID")
@@ -736,6 +785,16 @@ namespace MontajUI.Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.EquipmentItem", b =>
+                {
+                    b.HasOne("MontajUI.Backend.Models.Supplier", "Supplier")
+                        .WithMany("EquipmentItems")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("MontajUI.Backend.Models.InventoryAssignment", b =>
@@ -893,6 +952,11 @@ namespace MontajUI.Backend.Migrations
                     b.Navigation("Edges");
 
                     b.Navigation("Nodes");
+                });
+
+            modelBuilder.Entity("MontajUI.Backend.Models.Supplier", b =>
+                {
+                    b.Navigation("EquipmentItems");
                 });
 #pragma warning restore 612, 618
         }

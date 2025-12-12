@@ -27,6 +27,7 @@ namespace MontajUI.Backend.Data
         public DbSet<ItemLocationStock> ItemLocationStocks { get; set; }
         public DbSet<InventoryCountSession> InventoryCountSessions { get; set; }
         public DbSet<InventoryCountLine> InventoryCountLines { get; set; }
+        public DbSet<Supplier> Suppliers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -153,6 +154,20 @@ namespace MontajUI.Backend.Data
             modelBuilder.Entity<SiteLog>()
                 .Property(l => l.Date)
                 .HasColumnType("date");
+
+            modelBuilder.Entity<Supplier>()
+                .Property(s => s.Name)
+                .HasMaxLength(200);
+
+            modelBuilder.Entity<Supplier>()
+                .HasIndex(s => s.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<EquipmentItem>()
+                .HasOne(i => i.Supplier)
+                .WithMany(s => s.EquipmentItems)
+                .HasForeignKey(i => i.SupplierId)
+                .OnDelete(DeleteBehavior.SetNull);
 
         }
     }

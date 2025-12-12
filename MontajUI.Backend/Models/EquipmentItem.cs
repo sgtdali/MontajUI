@@ -39,6 +39,10 @@ namespace MontajUI.Backend.Models
         [MaxLength(120)]
         public string? AltGrup { get; set; }
 
+        public int? SupplierId { get; set; }
+
+        public Supplier? Supplier { get; set; }
+
         [MaxLength(60)]
         public string Durum { get; set; } = "aktif";
 

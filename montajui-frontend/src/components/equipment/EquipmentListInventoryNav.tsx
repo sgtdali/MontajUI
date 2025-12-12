@@ -15,7 +15,8 @@ type View =
   | 'scrap-loss-report'
   | 'movement-report'
   | 'count-sessions'
-  | 'calibration';
+  | 'calibration'
+  | 'suppliers';
 
 interface InventoryNavProps {
   currentView: View;
@@ -37,6 +38,7 @@ export default function EquipmentListInventoryNav({ currentView, onViewChange }:
     { id: 'count-sessions', label: 'Envanter Sayımı', icon: ClipboardList },
     { id: 'scrap-loss-report', label: 'Hurda & Kayıp Raporu', icon: AlertTriangle },
     { id: 'calibration', label: 'Kalibrasyon', icon: ClipboardCheck },
+    { id: 'suppliers', label: 'Tedarikçiler', icon: ClipboardCheck },
   ];
 
   return (

@@ -12,6 +12,7 @@ import {
 } from '../ui/select';
 import { Plus, Search, Pencil, Trash2, X } from 'lucide-react';
 import { Switch } from '../ui/switch';
+import { useAuth } from '../../context/AuthContext';
 
 interface EquipmentListAllProductProps {
   items: EquipmentItem[];
@@ -38,6 +39,8 @@ export function EquipmentListAllProduct({
   onImportCsv,
   isImporting,
 }: EquipmentListAllProductProps) {
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole('Admin');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [belowMinOnly, setBelowMinOnly] = useState(false);
@@ -104,9 +107,11 @@ export function EquipmentListAllProduct({
             </h2>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onImportCsv} disabled={isImporting}>
-              {isImporting ? 'Yükleniyor...' : 'CSV Yükle'}
-            </Button>
+            {isAdmin && (
+              <Button variant="outline" onClick={onImportCsv} disabled={isImporting}>
+                {isImporting ? 'Yükleniyor...' : 'CSV Yükle'}
+              </Button>
+            )}
             <Button onClick={onAddNew}>
               <Plus className="mr-2 size-4" />
               Ürün Ekle

@@ -21,6 +21,7 @@ import EquipmentScrapLossReport from './EquipmentScrapLossReport';
 import EquipmentMovementReport from './EquipmentMovementReport';
 import EquipmentInventoryCounts from './EquipmentInventoryCounts';
 import { EquipmentCalibrationPage } from './EquipmentCalibrationPage';
+import { EquipmentSuppliersPage } from './EquipmentSuppliersPage';
 
 type EquipmentStatus = 'aktif' | 'bakimda' | 'taslak';
 export type EquipmentItem = {
@@ -34,6 +35,7 @@ export type EquipmentItem = {
   anaGrup?: string | null;
   araGrup?: string | null;
   altGrup?: string | null;
+  supplierId?: number | null;
   durum?: string | null;
   lokasyon?: string | null;
   stok: number;
@@ -59,7 +61,8 @@ type View =
   | 'scrap-loss-report'
   | 'movement-report'
   | 'count-sessions'
-  | 'calibration';
+  | 'calibration'
+  | 'suppliers';
 
 export type InventoryOperationResult = {
   calibrationWarning?: boolean;
@@ -190,6 +193,10 @@ const EquipmentList: React.FC = () => {
       ureticiKodu: data.ureticiKodu?.trim() || null,
       ureticiKodu2: data.ureticiKodu2?.trim() || null,
       tedarikci: data.tedarikci?.trim() || null,
+      supplierId: (() => {
+        const parsed = Number(data.supplierId);
+        return Number.isFinite(parsed) ? parsed : null;
+      })(),
       anaGrup: data.anaGrup?.trim() || null,
       araGrup: data.araGrup?.trim() || null,
       altGrup: data.altGrup?.trim() || null,
@@ -412,6 +419,10 @@ const EquipmentList: React.FC = () => {
     <EquipmentCalibrationPage items={items} onUpdateItem={loadItems} />
   );
 
+  const renderSuppliers = () => (
+    <EquipmentSuppliersPage />
+  );
+
   const renderView = () => {
     switch (currentView) {
       case 'dashboard':
@@ -432,6 +443,8 @@ const EquipmentList: React.FC = () => {
         return renderCountSessions();
       case 'calibration':
         return renderCalibrationPage();
+      case 'suppliers':
+        return renderSuppliers();
       default:
         return renderDashboard();
     }
@@ -507,4 +520,3 @@ const EquipmentList: React.FC = () => {
 };
 
 export default EquipmentList;
-

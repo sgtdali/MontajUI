@@ -143,6 +143,16 @@ namespace MontajUI.Backend.Controllers
                 return ValidationProblem(ModelState);
             }
 
+            Supplier? supplier = null;
+            if (request.SupplierId.HasValue)
+            {
+                supplier = await _context.Suppliers.FindAsync(request.SupplierId.Value);
+                if (supplier == null)
+                {
+                    return BadRequest($"Tedarikçi bulunamadı: {request.SupplierId.Value}");
+                }
+            }
+
             var newItem = new EquipmentItem
             {
                 KalemNo = request.KalemNo.Trim(),
@@ -150,7 +160,8 @@ namespace MontajUI.Backend.Controllers
                 OlcuAciklama = request.OlcuAciklama.Trim(),
                 UreticiKodu = request.UreticiKodu?.Trim(),
                 UreticiKodu2 = request.UreticiKodu2?.Trim(),
-                Tedarikci = request.Tedarikci?.Trim(),
+                Tedarikci = request.Tedarikci?.Trim() ?? supplier?.Name,
+                SupplierId = request.SupplierId,
                 AnaGrup = request.AnaGrup?.Trim(),
                 AraGrup = request.AraGrup?.Trim(),
                 AltGrup = request.AltGrup?.Trim(),
@@ -190,12 +201,23 @@ namespace MontajUI.Backend.Controllers
                 return NotFound();
             }
 
+            Supplier? supplier = null;
+            if (request.SupplierId.HasValue)
+            {
+                supplier = await _context.Suppliers.FindAsync(request.SupplierId.Value);
+                if (supplier == null)
+                {
+                    return BadRequest($"Tedarikçi bulunamadı: {request.SupplierId.Value}");
+                }
+            }
+
             existing.KalemNo = request.KalemNo.Trim();
             existing.KalemTanim = request.KalemTanim.Trim();
             existing.OlcuAciklama = request.OlcuAciklama.Trim();
             existing.UreticiKodu = request.UreticiKodu?.Trim();
             existing.UreticiKodu2 = request.UreticiKodu2?.Trim();
-            existing.Tedarikci = request.Tedarikci?.Trim();
+            existing.Tedarikci = request.Tedarikci?.Trim() ?? supplier?.Name;
+            existing.SupplierId = request.SupplierId;
             existing.AnaGrup = request.AnaGrup?.Trim();
             existing.AraGrup = request.AraGrup?.Trim();
             existing.AltGrup = request.AltGrup?.Trim();
@@ -255,6 +277,8 @@ namespace MontajUI.Backend.Controllers
 
         [System.ComponentModel.DataAnnotations.MaxLength(100)]
         public string? Tedarikci { get; set; }
+
+        public int? SupplierId { get; set; }
 
         [System.ComponentModel.DataAnnotations.MaxLength(100)]
         public string? AnaGrup { get; set; }
@@ -455,7 +479,5 @@ namespace MontajUI.Backend.Controllers
         }
     }
 }
-
-
 
 

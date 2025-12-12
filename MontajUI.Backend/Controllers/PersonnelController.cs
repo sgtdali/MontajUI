@@ -13,7 +13,6 @@ namespace MontajUI.Backend.Controllers
 {
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin,User")]
 public class PersonnelController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -24,6 +23,7 @@ public class PersonnelController : ControllerBase
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,User,ToolUser")]
         public async Task<ActionResult<IEnumerable<PersonnelSummaryResponse>>> GetPersonnel(
             [FromQuery] PersonnelListQuery query)
         {
@@ -181,6 +181,7 @@ public class PersonnelController : ControllerBase
         }
 
         [HttpGet("{id:int}")]
+        [Authorize(Roles = "Admin,User,ToolUser")]
         public async Task<ActionResult<PersonnelDetailResponse>> GetPersonnel(int id)
         {
             var personnel = await _context.Personnel
@@ -227,6 +228,7 @@ public class PersonnelController : ControllerBase
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<ActionResult<PersonnelDetailResponse>> CreatePersonnel([FromBody] PersonnelRequest request)
         {
             if (!ModelState.IsValid)
@@ -274,6 +276,7 @@ public class PersonnelController : ControllerBase
         }
 
         [HttpPost("bulk")]
+        [Authorize(Roles = "Admin,User")]
         public async Task<ActionResult<IEnumerable<PersonnelDetailResponse>>> BulkCreatePersonnel(
             [FromBody] IEnumerable<PersonnelRequest> requests)
         {
@@ -338,6 +341,7 @@ public class PersonnelController : ControllerBase
         }
 
         [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> UpdatePersonnel(int id, [FromBody] PersonnelRequest request)
         {
             if (!ModelState.IsValid)
@@ -371,6 +375,7 @@ public class PersonnelController : ControllerBase
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> DeletePersonnel(int id)
         {
             var personnel = await _context.Personnel
