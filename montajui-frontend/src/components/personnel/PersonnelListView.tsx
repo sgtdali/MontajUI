@@ -26,7 +26,16 @@ import PersonnelProfileView from './PersonnelProfileView';
 import { useAuth } from '../../context/AuthContext';
 import PersonnelDialog, { type PersonnelForm } from "./PersonnelDialog";
 import { Button } from '../ui/button';
-import { Plus, Search, Pencil, Trash2,Upload,Download } from 'lucide-react';
+import { Card, CardContent } from '../ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../ui/table';
+import { Plus, Search, Pencil, Trash2, Upload, Download } from 'lucide-react';
 
 type NewPersonFormState = {
   firstName: string;
@@ -685,355 +694,293 @@ const PersonnelListView: React.FC = () => {
   };
 
   return (
-    <div className="personnel-list-view">
-      <PersonnelFilterBar
-        departments={departments}
-        compact
-        showDateRange={false}
-        showProjectField
-        projectOptions={projectOptions}
-      />
-
-      <div className="list-toolbar">
-        <div className="list-counters">
-          <div className="counter-card">
-            <span className="counter-label">Toplam Personel</span>
-            <strong className="counter-value">{countByRoles.total}</strong>
-          </div>
-          <div className="counter-card">
-            <span className="counter-label">Ekip Lider</span>
-            <strong className="counter-value">{countByRoles.teamLeads}</strong>
-          </div>
-          <div className="counter-card">
-            <span className="counter-label">Montaj Muhendisi</span>
-            <strong className="counter-value">{countByRoles.montajEngineers}</strong>
-          </div>
-          <div className="counter-card">
-            <span className="counter-label">Kurulum Muhendisi</span>
-            <strong className="counter-value">{countByRoles.kurulumEngineers}</strong>
-          </div>
-          <div className="counter-card">
-            <span className="counter-label">Mekanik Operatoru</span>
-            <strong className="counter-value">{countByRoles.mekanikOperators}</strong>
-          </div>
-          <div className="counter-card">
-            <span className="counter-label">Akiskan Operatoru</span>
-            <strong className="counter-value">{countByRoles.akisOperators}</strong>
-          </div>
-          <div className="counter-card">
-            <span className="counter-label">Elektrik Operatoru</span>
-            <strong className="counter-value">{countByRoles.elektrikOperators}</strong>
-          </div>
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+      <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-slate-900 text-2xl font-bold">Personel Genel Liste</h2>
         </div>
-        <div className="list-actions">
-          <button
-            type="button"
-            className="calendar-secondary-button"
-            onClick={handleRefreshClick}
-          >
-            Yenile
-          </button>
-
-               <Button variant="outline"
-                           onClick={exportToCsv}
-                disabled={!personnelList || personnelList.length === 0}>
-                  <Download className="size-4 mr-2" />
-                  CSV İndir
-                </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={exportToCsv} disabled={!personnelList || personnelList.length === 0}>
+            <Download className="size-4 mr-2" />
+            CSV İndir
+          </Button>
           {user?.role?.toLowerCase() === 'admin' && (
             <>
-                <Button variant="outline"
-                onClick={handleCsvButtonClick}
-                disabled={isImporting}>
-                  <Upload className="size-4 mr-2" />
-                  
-                  CSV'den Yükle
-                </Button>
-                  <Button onClick={openNewModal}>
-                  <Plus className="size-4 mr-2" />
-                  Yeni Personel
-                </Button>
+              <Button variant="outline" onClick={handleCsvButtonClick} disabled={isImporting}>
+                <Upload className="size-4 mr-2" />
+                CSV'den Yükle
+              </Button>
+              <Button onClick={openNewModal}>
+                <Plus className="size-4 mr-2" />
+                Yeni Personel
+              </Button>
             </>
           )}
         </div>
       </div>
 
-      {user?.role?.toLowerCase() === 'admin' && (
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".csv,text/csv"
-          style={{ display: 'none' }}
-          onChange={handleCsvFileChange}
-        />
-      )}
+      <Card className="mb-2">
+        <CardContent className="space-y-4 !pt-6">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="md:col-span-3">
+              <PersonnelFilterBar
+                departments={departments}
+                compact
+                showDateRange={false}
+                showProjectField
+                projectOptions={projectOptions}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      {importMessage && (
-        <div className="calendar-status-message" role="status">
-          {importMessage}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">Toplam Personel</p>
+          <p className="text-2xl font-bold text-slate-900">{countByRoles.total}</p>
         </div>
-      )}
-      {importError && (
-        <div className="calendar-status-message error" role="alert">
-          {importError}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">Ekip Lider</p>
+          <p className="text-2xl font-bold text-slate-900">{countByRoles.teamLeads}</p>
         </div>
-      )}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">Mühendis (Montaj/Kurulum)</p>
+          <p className="text-2xl font-bold text-slate-900">
+            {countByRoles.montajEngineers + countByRoles.kurulumEngineers}
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">Operatör</p>
+          <p className="text-2xl font-bold text-slate-900">
+            {countByRoles.mekanikOperators + countByRoles.akisOperators + countByRoles.elektrikOperators}
+          </p>
+        </div>
+      </div>
 
-      {isLoading && (
-        <div className="calendar-status-message">Liste yukleniyor...</div>
-      )}
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-0 flex-1 min-h-0 flex flex-col">
+        {user?.role?.toLowerCase() === 'admin' && (
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            style={{ display: 'none' }}
+            onChange={handleCsvFileChange}
+          />
+        )}
 
-      {error && (
-        <div className="calendar-status-message error">{error}</div>
-      )}
+        {importMessage && (
+          <div className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2 m-4" role="status">
+            {importMessage}
+          </div>
+        )}
+        {importError && (
+          <div className="text-sm text-destructive bg-red-50 border border-red-200 rounded-md px-3 py-2 m-4" role="alert">
+            {importError}
+          </div>
+        )}
 
-      {dailyStatusesError && (
-        <div className="calendar-status-message error">{dailyStatusesError}</div>
-      )}
+        {isLoading && <div className="text-sm text-slate-600 p-4">Liste yükleniyor...</div>}
+        {error && <div className="text-sm text-destructive p-4">{error}</div>}
+        {dailyStatusesError && <div className="text-sm text-destructive p-4">{dailyStatusesError}</div>}
+        {!isLoading && personnelList && personnelList.length === 0 && (
+          <div className="text-sm text-slate-600 p-4">Kriterlere uygun personel bulunamadı.</div>
+        )}
 
-      {!isLoading && personnelList && personnelList.length === 0 && (
-        <div className="calendar-status-message">Kriterlere uygun personel bulunamadi.</div>
-      )}
-
-      {!isLoading && personnelList && personnelList.length > 0 && (
-        <div className="personnel-list-table-wrapper">
-          <table className="personnel-list-table">
-            <thead>
-              <tr>
-                <th>
-                  <button
-                    type="button"
-                    className="personnel-sort-button"
-                    onClick={() => handleSortToggle('fullName')}
-                    aria-label={getSortButtonLabel('fullName', 'Personel')}
-                  >
-                    <span>Personel</span>
-                    {renderSortIndicator('fullName')}
-                  </button>
-                </th>
-                <th>
-                  <button
-                    type="button"
-                    className="personnel-sort-button"
-                    onClick={() => handleSortToggle('department')}
-                    aria-label={getSortButtonLabel('department', 'Departman')}
-                  >
-                    <span>Departman</span>
-                    {renderSortIndicator('department')}
-                  </button>
-                </th>
-                <th>
-                  <button
-                    type="button"
-                    className="personnel-sort-button"
-                    onClick={() => handleSortToggle('role')}
-                    aria-label={getSortButtonLabel('role', 'Rol')}
-                  >
-                    <span>Rol</span>
-                    {renderSortIndicator('role')}
-                  </button>
-                </th>
-                <th>
-                  <button
-                    type="button"
-                    className="personnel-sort-button"
-                    onClick={() => handleSortToggle('project')}
-                    aria-label={getSortButtonLabel('project', 'Aktif Proje')}
-                  >
-                    <span>Aktif Proje</span>
-                    {renderSortIndicator('project')}
-                  </button>
-                </th>
-                <th>
-                  <button
-                    type="button"
-                    className="personnel-sort-button"
-                    onClick={() => handleSortToggle('location')}
-                    aria-label={getSortButtonLabel('location', 'Lokasyon')}
-                  >
-                    <span>Lokasyon</span>
-                    {renderSortIndicator('location')}
-                  </button>
-                </th>
-                {user?.role?.toLowerCase() === 'admin' && <th />}
-              </tr>
-            </thead>
-            <tbody>
-              {visiblePersonnel.map((person) => (
-                <tr
-                  key={person.personnelId}
-                >
-                  <td>
-                    <div className="person-name">
+        {!isLoading && personnelList && personnelList.length > 0 && (
+          <div className="overflow-auto flex-1">
+            <Table className="min-w-full text-sm">
+              <TableHeader className="bg-slate-50 text-slate-700">
+                <TableRow>
+                  {[
+                    { key: 'fullName', label: 'Personel', className: 'pl-6' },
+                    { key: 'department', label: 'Departman', className: 'w-40' },
+                    { key: 'role', label: 'Rol', className: 'w-48' },
+                    { key: 'project', label: 'Aktif Proje', className: 'w-64' },
+                    { key: 'location', label: 'Lokasyon', className: 'w-48' },
+                  ].map((col) => (
+                    <TableHead
+                      key={col.key}
+                      className={`px-3 py-3 text-left text-sm font-semibold ${col.className ?? ''}`}
+                    >
                       <button
                         type="button"
-                        className="person-name-link"
+                        className="inline-flex items-center gap-1 font-semibold text-slate-700"
+                        onClick={() => handleSortToggle(col.key as SortColumn)}
+                        aria-label={getSortButtonLabel(col.key as SortColumn, col.label)}
+                      >
+                        {col.label}
+                        <span className="text-xs text-slate-500">{renderSortIndicator(col.key as SortColumn)}</span>
+                      </button>
+                    </TableHead>
+                  ))}
+                  {user?.role?.toLowerCase() === 'admin' && (
+                    <TableHead className="px-3 py-3 text-right text-sm font-semibold w-32">İşlemler</TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visiblePersonnel.map((person) => (
+                  <TableRow key={person.personnelId} className="hover:bg-slate-50">
+                    <TableCell className="px-3 py-3 pl-6">
+                      <button
+                        type="button"
+                        className="font-semibold text-slate-900 hover:underline text-left"
                         onClick={() => handlePersonProfileOpen(person.personnelId)}
                       >
                         {person.fullName}
                       </button>
-                    </div>
-                    <div className="person-meta-secondary">
-                      {person.teamOrProject ?? ''}
-                    </div>
-                  </td>
-                  <td>{person.department ?? '-'}</td>
-                  <td>{person.role ?? '-'}</td>
-                  <td>{resolveTodayProject(person)}</td>
-                  <td>{resolveTodayLocation(person)}</td>
-                {user?.role?.toLowerCase() === 'admin' && (
-                  <td className="personnel-actions-cell">
-                    <div className="personnel-action-buttons">
-                      <button
-                        type="button"
-                        className="personnel-edit-button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          startEditPerson(person);
-                        }}
-                      >
-                        Düzenle
-                      </button>
-                      <button
-                        type="button"
-                        className="personnel-delete-button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          confirmDelete(person.personnelId, person.fullName);
-                        }}
-                      >
-                        X
-                      </button>
-                    </div>
-                  </td>
-                )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-  <PersonnelDialog
-   open={isNewModalOpen}
-   onOpenChange={(v) => {
-     if (!v) closeNewModal();
-     else setNewModalOpen(true);
-   }}
-   title={isEditMode ? "Personel Düzenle" : "Yeni Personel"}
-   initial={{
-     firstName: newPersonForm.firstName,
-     lastName: newPersonForm.lastName,
-     department: newPersonForm.department,
-     role: newPersonForm.role,
-     employmentStatus: newPersonForm.employmentStatus ?? "Active",
-   }}
-   roleOptions={roleOptions as any}
-   submitting={isCreating}
-   errorText={newPersonError}
-   onSubmit={(f: PersonnelForm) => {
-     // mevcut handleCreatePerson'daki mantıkla aynı şekilde kaydet
-     const payload = {
-       fullName: `${f.firstName.trim()} ${f.lastName.trim()}`.trim(),
-       department: f.department,
-       role: f.role,
-       teamOrProject: f.role,
-       employmentStatus: f.employmentStatus ?? "Active",
-     };
-     // edit mi create mi? (mevcut değişkenlerini kullanıyoruz)
-     if (isEditMode && editingPerson) {
-       void (async () => {
-         try {
-           setIsCreating(true);
-           await updatePersonnel(editingPerson.personnelId, payload);
-           await reload();
-           setSelectedPersonnel([editingPerson.personnelId]);
-           setEditingPerson(null);
-           setNewModalOpen(false);
-         } catch (e) {
-           console.error("save personnel failed", e);
-           setNewPersonError("Personel kaydedilemedi. Lutfen tekrar deneyin.");
-         } finally {
-           setIsCreating(false);
-         }
-       })();
-     } else {
-       void (async () => {
-         try {
-           setIsCreating(true);
-           const created = await createPersonnel(payload);
-           await reload();
-           setSelectedPersonnel([created.personnelId]);
-           setNewModalOpen(false);
-           setProfilePersonId(created.personnelId);
-         } catch (e) {
-           console.error("save personnel failed", e);
-           setNewPersonError("Personel kaydedilemedi. Lutfen tekrar deneyin.");
-         } finally {
-           setIsCreating(false);
-         }
-       })();
-     }
-  }}
- />
-
-      <Modal
-        isOpen={deleteTargetId !== null}
-        onClose={cancelDelete}
-        title="Silme Onayi"
-      >
-        <div className="delete-confirmation">
-          <p>
-            <strong>{deleteTargetName}</strong>
-            {' '}
-            kaydini silmek istediginize emin misiniz?
-          </p>
-          <p className="warning">
-            Bu islem geri alinamaz.
-          </p>
-          <div className="form-actions">
-            <button
-              type="button"
-              className="calendar-secondary-button"
-              onClick={cancelDelete}
-              disabled={isDeleting}
-            >
-              Vazgec
-            </button>
-            <button
-              type="button"
-              className="calendar-danger-button"
-              onClick={() => void handleDelete()}
-              disabled={isDeleting}
-            >
-              {isDeleting ? 'Siliniyor...' : 'Sil'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        isOpen={profilePersonId !== null}
-        onClose={closeProfileModal}
-        title="Bireysel Profil"
-      >
-        {profilePersonId !== null && (
-          <div className="personnel-profile-modal-content">
-            <PersonnelProfileView personnelId={profilePersonId} />
+                      <div className="text-xs text-slate-500">
+                        {person.teamOrProject ?? ''}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-3 py-3">{person.department ?? '-'}</TableCell>
+                    <TableCell className="px-3 py-3">{person.role ?? '-'}</TableCell>
+                    <TableCell className="px-3 py-3">{resolveTodayProject(person)}</TableCell>
+                    <TableCell className="px-3 py-3">{resolveTodayLocation(person)}</TableCell>
+                    {user?.role?.toLowerCase() === 'admin' && (
+                      <TableCell className="px-3 py-3 text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              startEditPerson(person);
+                            }}
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              confirmDelete(person.personnelId, person.fullName);
+                            }}
+                          >
+                            <Trash2 className="size-4 text-red-600" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         )}
-      </Modal>
+
+        <PersonnelDialog
+          open={isNewModalOpen}
+          onOpenChange={(v) => {
+            if (!v) closeNewModal();
+            else setNewModalOpen(true);
+          }}
+          title={isEditMode ? "Personel Düzenle" : "Yeni Personel"}
+          initial={{
+            firstName: newPersonForm.firstName,
+            lastName: newPersonForm.lastName,
+            department: newPersonForm.department,
+            role: newPersonForm.role,
+            employmentStatus: newPersonForm.employmentStatus ?? "Active",
+          }}
+          roleOptions={roleOptions as any}
+          submitting={isCreating}
+          errorText={newPersonError}
+          onSubmit={(f: PersonnelForm) => {
+            const payload = {
+              fullName: `${f.firstName.trim()} ${f.lastName.trim()}`.trim(),
+              department: f.department,
+              role: f.role,
+              teamOrProject: f.role,
+              employmentStatus: f.employmentStatus ?? "Active",
+            };
+            if (isEditMode && editingPerson) {
+              void (async () => {
+                try {
+                  setIsCreating(true);
+                  await updatePersonnel(editingPerson.personnelId, payload);
+                  await reload();
+                  setSelectedPersonnel([editingPerson.personnelId]);
+                  setEditingPerson(null);
+                  setNewModalOpen(false);
+                } catch (e) {
+                  console.error("save personnel failed", e);
+                  setNewPersonError("Personel kaydedilemedi. Lutfen tekrar deneyin.");
+                } finally {
+                  setIsCreating(false);
+                }
+              })();
+            } else {
+              void (async () => {
+                try {
+                  setIsCreating(true);
+                  const created = await createPersonnel(payload);
+                  await reload();
+                  setSelectedPersonnel([created.personnelId]);
+                  setNewModalOpen(false);
+                  setProfilePersonId(created.personnelId);
+                } catch (e) {
+                  console.error("save personnel failed", e);
+                  setNewPersonError("Personel kaydedilemedi. Lutfen tekrar deneyin.");
+                } finally {
+                  setIsCreating(false);
+                }
+              })();
+            }
+          }}
+        />
+
+        <Modal
+          isOpen={deleteTargetId !== null}
+          onClose={cancelDelete}
+          title="Silme Onayi"
+        >
+          <div className="delete-confirmation">
+            <p>
+              <strong>{deleteTargetName}</strong>
+              {' '}
+              kaydini silmek istediginize emin misiniz?
+            </p>
+            <p className="warning">
+              Bu islem geri alinamaz.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="calendar-secondary-button"
+                onClick={cancelDelete}
+                disabled={isDeleting}
+              >
+                Vazgec
+              </button>
+              <button
+                type="button"
+                className="calendar-danger-button"
+                onClick={() => void handleDelete()}
+                disabled={isDeleting}
+              >
+                {isDeleting ? 'Siliniyor...' : 'Sil'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+
+        <Modal
+          isOpen={profilePersonId !== null}
+          onClose={closeProfileModal}
+          title="Bireysel Profil"
+        >
+          {profilePersonId !== null && (
+            <div className="personnel-profile-modal-content">
+              <PersonnelProfileView personnelId={profilePersonId} />
+            </div>
+          )}
+        </Modal>
+      </div>
     </div>
   );
 };
 
 export default PersonnelListView;
-
-
-
-
-
-
-
-
-

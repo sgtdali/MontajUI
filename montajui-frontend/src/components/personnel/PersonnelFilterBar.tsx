@@ -2,6 +2,7 @@ import React from 'react';
 import * as XLSX from 'xlsx';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
 import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   Select,
   SelectContent,
@@ -79,118 +80,121 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
   };
 
   return (
-    <div className={`personnel-filter-bar${compact ? ' compact' : ''}`}>
-      {showDateRange && (
-        <div className="filter-group date-range">
-          <label>
-            Baslangic
-            <input
+    <div className={`space-y-4 ${compact ? '' : ''}`}>
+      <div className="grid gap-4 md:grid-cols-4">
+        {showDateRange && (
+          <div className="grid gap-2">
+            <label className="text-sm font-semibold text-slate-700" htmlFor="startDate">Başlangıç</label>
+            <Input
+              id="startDate"
               type="date"
-              name="startDate"
               value={startDateValue}
               onChange={(event) => setDateRange(event.target.value, filters.endDate)}
+              className="bg-white"
             />
-          </label>
-          <label>
-            Bitis
-            <input
+          </div>
+        )}
+        {showDateRange && (
+          <div className="grid gap-2">
+            <label className="text-sm font-semibold text-slate-700" htmlFor="endDate">Bitiş</label>
+            <Input
+              id="endDate"
               type="date"
-              name="endDate"
               value={endDateValue}
               onChange={(event) => setDateRange(filters.startDate, event.target.value)}
+              className="bg-white"
             />
-          </label>
-        </div>
-      )}
-
-      <div className="filter-group">
-        <label htmlFor="departmentSelect">Departman</label>
-        <Select
-          value={filters.department ?? undefined}
-          onValueChange={(value) =>
-            setDepartment(value === CLEAR_SELECT_VALUE ? undefined : value)
-          }
-        >
-          <SelectTrigger id="departmentSelect" className="w-full">
-            <SelectValue placeholder="Tum departmanlar" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={CLEAR_SELECT_VALUE}>Tum departmanlar</SelectItem>
-            {departments.map((department) => (
-              <SelectItem key={department} value={department}>
-                {department}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {showProjectField && (
-        <div className="filter-group">
-          <label htmlFor="projectSelect">Proje</label>
+          </div>
+        )}
+        <div className="grid gap-2">
+          <label className="text-sm font-semibold text-slate-700" htmlFor="departmentSelect">Departman</label>
           <Select
-            value={filters.project ?? undefined}
+            value={filters.department ?? undefined}
             onValueChange={(value) =>
-              setProject(value === CLEAR_SELECT_VALUE ? undefined : value)
+              setDepartment(value === CLEAR_SELECT_VALUE ? undefined : value)
             }
           >
-            <SelectTrigger id="projectSelect" className="w-full">
-              <SelectValue placeholder="Tum projeler" />
+            <SelectTrigger id="departmentSelect" className="w-full">
+              <SelectValue placeholder="Tüm departmanlar" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={CLEAR_SELECT_VALUE}>Tum projeler</SelectItem>
-              {projectOptions.map((project) => (
-                <SelectItem key={project} value={project}>
-                  {project}
+              <SelectItem value={CLEAR_SELECT_VALUE}>Tüm departmanlar</SelectItem>
+              {departments.map((department) => (
+                <SelectItem key={department} value={department}>
+                  {department}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-      )}
-
-      {showLocationField && (
-        <div className="filter-group">
-          <label htmlFor="locationSelect">Lokasyon</label>
-          <Select
-            value={filters.location ?? undefined}
-            onValueChange={(value) =>
-              setLocation(value === CLEAR_SELECT_VALUE ? undefined : value)
-            }
-          >
-            <SelectTrigger id="locationSelect" className="w-full">
-              <SelectValue placeholder="Tum lokasyonlar" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={CLEAR_SELECT_VALUE}>Tum lokasyonlar</SelectItem>
-              {locationOptions.map((location) => (
-                <SelectItem key={location} value={location}>
-                  {location}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        {showProjectField && (
+          <div className="grid gap-2">
+            <label className="text-sm font-semibold text-slate-700" htmlFor="projectSelect">Proje</label>
+            <Select
+              value={filters.project ?? undefined}
+              onValueChange={(value) =>
+                setProject(value === CLEAR_SELECT_VALUE ? undefined : value)
+              }
+            >
+              <SelectTrigger id="projectSelect" className="w-full">
+                <SelectValue placeholder="Tüm projeler" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={CLEAR_SELECT_VALUE}>Tüm projeler</SelectItem>
+                {projectOptions.map((project) => (
+                  <SelectItem key={project} value={project}>
+                    {project}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {showLocationField && (
+          <div className="grid gap-2">
+            <label className="text-sm font-semibold text-slate-700" htmlFor="locationSelect">Lokasyon</label>
+            <Select
+              value={filters.location ?? undefined}
+              onValueChange={(value) =>
+                setLocation(value === CLEAR_SELECT_VALUE ? undefined : value)
+              }
+            >
+              <SelectTrigger id="locationSelect" className="w-full">
+                <SelectValue placeholder="Tüm lokasyonlar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={CLEAR_SELECT_VALUE}>Tüm lokasyonlar</SelectItem>
+                {locationOptions.map((location) => (
+                  <SelectItem key={location} value={location}>
+                    {location}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        <div className="grid gap-2 md:col-span-1">
+          <label className="text-sm font-semibold text-slate-700" htmlFor="searchInput">Ara</label>
+          <div className="flex gap-2">
+            <Input
+              id="searchInput"
+              type="search"
+              placeholder="Ad, rol veya proje"
+              value={filters.search ?? ''}
+              onChange={(event) => setSearch(event.target.value || undefined)}
+              className="bg-white"
+            />
+            <Button
+              className="bg-[#030213] text-white hover:bg-[#030213]/90"
+              onClick={() => resetFilters()}
+            >
+              Sıfırla
+            </Button>
+          </div>
         </div>
-      )}
-
-      <div className="filter-group search-input">
-        <label htmlFor="searchInput">Ara</label>
-        <input
-          id="searchInput"
-          type="search"
-          placeholder="Ad, rol veya proje"
-          value={filters.search ?? ''}
-          onChange={(event) => setSearch(event.target.value || undefined)}
-        />
       </div>
 
-      <div className="filter-group actions">
-        <Button
-          className="bg-[#030213] text-white hover:bg-[#030213]/90"
-          onClick={() => resetFilters()}
-        >
-          Sifirla
-        </Button>
+      <div className="flex flex-wrap gap-2 justify-end">
         {onRefresh && (
           <Button
             className="bg-[#030213] text-white hover:bg-[#030213]/90"
@@ -204,7 +208,7 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
             className="bg-[#030213] text-white hover:bg-[#030213]/90"
             onClick={handleExportXlsx}
           >
-            Excel Ciktisi
+            Excel Çıktısı
           </Button>
         )}
       </div>
