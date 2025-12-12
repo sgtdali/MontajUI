@@ -554,7 +554,13 @@ const PersonnelCalendarView: React.FC = () => {
     const header = [
       'Personel',
       'Departman',
-      ...days.map((day) => `${day.label} ${day.weekday}`),
+      ...days.map((day) => {
+        const date = new Date(day.key);
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${d}.${m}.${y}`;
+      }),
       'Toplam',
     ];
 

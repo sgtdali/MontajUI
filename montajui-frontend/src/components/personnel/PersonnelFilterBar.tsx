@@ -56,6 +56,22 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
       return;
     }
     const worksheet = XLSX.utils.aoa_to_sheet(csvData);
+    // Header'daki tarihleri (dd.mm.yyyy) gerçek tarih hücresine çevirip formatla
+    const header = csvData[0] ?? [];
+    for (let col = 2; col < header.length - 1; col += 1) {
+      const cellRef = XLSX.utils.encode_cell({ r: 0, c: col });
+      const raw = header[col];
+      if (typeof raw === 'string') {
+        const [dd, mm, yyyy] = raw.split('.').map((part) => Number(part));
+        if (!Number.isNaN(dd) && !Number.isNaN(mm) && !Number.isNaN(yyyy)) {
+          worksheet[cellRef] = {
+            t: 'd',
+            v: new Date(yyyy, mm - 1, dd),
+            z: 'dd.mm.yyyy',
+          };
+        }
+      }
+    }
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Takvim');
     const safeName = csvFilename?.replace(/\.csv$/i, '') || 'personel-takvimi';
