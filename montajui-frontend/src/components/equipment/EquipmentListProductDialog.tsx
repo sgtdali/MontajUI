@@ -149,23 +149,40 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
       existing.equipmentItemID !== editingId
   );
 
-  // Mevcut Kategoriler (ana/ara/alt gruplar)
+  const normalizeKey = useCallback((value: string) => value.trim().toLocaleLowerCase("tr-TR"), []);
+  const uniqueValues = useCallback(
+    (itemsToScan: EquipmentItem[], selector: (item: EquipmentItem) => string | null | undefined) => {
+      const map = new Map<string, string>();
+      itemsToScan.forEach((item) => {
+        const raw = selector(item);
+        if (!raw) return;
+        const key = normalizeKey(raw);
+        if (!map.has(key)) {
+          map.set(key, raw);
+        }
+      });
+      return Array.from(map.values());
+    },
+    [normalizeKey],
+  );
+
+  // Mevcut Kategoriler (ana/ara/alt gruplar) - case insensitive eşleştirme
   const categories = useMemo(
-    () => Array.from(new Set(existingItems.map((i) => i.anaGrup).filter(Boolean))) as string[],
-    [existingItems],
+    () => uniqueValues(existingItems, (i) => i.anaGrup),
+    [existingItems, uniqueValues],
   );
   const subCategories = useMemo(() => {
     const source = form.anaGrup
-      ? existingItems.filter((i) => i.anaGrup === form.anaGrup)
+      ? existingItems.filter((i) => normalizeKey(i.anaGrup ?? "") === normalizeKey(form.anaGrup))
       : existingItems;
-    return Array.from(new Set(source.map((i) => i.araGrup).filter(Boolean))) as string[];
-  }, [existingItems, form.anaGrup]);
+    return uniqueValues(source, (i) => i.araGrup);
+  }, [existingItems, form.anaGrup, normalizeKey, uniqueValues]);
   const subSubCategories = useMemo(() => {
     const source = form.anaGrup
-      ? existingItems.filter((i) => i.anaGrup === form.anaGrup)
+      ? existingItems.filter((i) => normalizeKey(i.anaGrup ?? "") === normalizeKey(form.anaGrup))
       : existingItems;
-    return Array.from(new Set(source.map((i) => i.altGrup).filter(Boolean))) as string[];
-  }, [existingItems, form.anaGrup]);
+    return uniqueValues(source, (i) => i.altGrup);
+  }, [existingItems, form.anaGrup, normalizeKey, uniqueValues]);
   const [supplierList, setSupplierList] = useState<Array<{ supplierId: number; name: string }>>([]);
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(false);
   const [supplierError, setSupplierError] = useState<string | null>(null);
@@ -355,15 +372,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
                   )}
                 </SelectContent>
               </Select>
-              <div
-                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
-                onClick={() => {
-                  const val = window.prompt("Yeni kategori giriniz:", form.anaGrup);
-                  if (val !== null) setForm({ ...form, anaGrup: val });
-                }}
-              >
-                Manuel giriş / Düzeltme
-              </div>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="araGrup">Ara Grup</Label>
@@ -385,15 +393,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
                   )}
                 </SelectContent>
               </Select>
-              <div
-                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
-                onClick={() => {
-                  const val = window.prompt("Yeni ara grup giriniz:", form.araGrup);
-                  if (val !== null) setForm({ ...form, araGrup: val });
-                }}
-              >
-                Manuel giriş / Düzeltme
-              </div>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="altGrup">Alt Grup</Label>
@@ -415,15 +414,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
                   )}
                 </SelectContent>
               </Select>
-              <div
-                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
-                onClick={() => {
-                  const val = window.prompt("Yeni alt grup giriniz:", form.altGrup);
-                  if (val !== null) setForm({ ...form, altGrup: val });
-                }}
-              >
-                Manuel giriş / Düzeltme
-              </div>
             </div>
           </div>
 
@@ -453,27 +443,6 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
                   ))}
                 </SelectContent>
               </Select>
-              <div
-                className="text-[10px] text-slate-400 text-right cursor-pointer hover:text-slate-600"
-                onClick={() => {
-                  const val = window.prompt("Yeni tedarikçi adı giriniz:", form.tedarikci);
-                  if (!val) {
-                    return;
-                  }
-                  void (async () => {
-                    try {
-                      const created = await createSupplier({ name: val, isActive: true });
-                      await loadSuppliers();
-                      setForm({ ...form, supplierId: String(created.supplierId), tedarikci: created.name });
-                    } catch (err) {
-                      console.error("Tedarikçi oluşturulamadı", err);
-                      window.alert("Tedarikçi eklenemedi.");
-                    }
-                  })();
-                }}
-              >
-                Manuel giriş / Düzeltme
-              </div>
               {supplierError && (
                 <p className="text-xs text-destructive">{supplierError}</p>
               )}

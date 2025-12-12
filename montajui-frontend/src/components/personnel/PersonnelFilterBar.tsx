@@ -1,5 +1,5 @@
 import React from 'react';
-import { CSVLink } from 'react-csv';
+import * as XLSX from 'xlsx';
 import { usePersonnelFilters } from '../../context/PersonnelFiltersContext';
 import { Button } from '../ui/button';
 import {
@@ -50,6 +50,17 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
   } = usePersonnelFilters();
   const startDateValue = filters.startDate ? filters.startDate.slice(0, 10) : '';
   const endDateValue = filters.endDate ? filters.endDate.slice(0, 10) : '';
+
+  const handleExportXlsx = () => {
+    if (!csvData || csvData.length === 0) {
+      return;
+    }
+    const worksheet = XLSX.utils.aoa_to_sheet(csvData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Takvim');
+    const safeName = csvFilename?.replace(/\.csv$/i, '') || 'personel-takvimi';
+    XLSX.writeFile(workbook, `${safeName}.xlsx`);
+  };
 
   return (
     <div className={`personnel-filter-bar${compact ? ' compact' : ''}`}>
@@ -173,13 +184,11 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
           </Button>
         )}
         {canExport && (
-          <Button className="bg-[#030213] text-white hover:bg-[#030213]/90" asChild>
-            <CSVLink
-              data={csvData}
-              filename={csvFilename}
-            >
-              Excel Ciktisi
-            </CSVLink>
+          <Button
+            className="bg-[#030213] text-white hover:bg-[#030213]/90"
+            onClick={handleExportXlsx}
+          >
+            Excel Ciktisi
           </Button>
         )}
       </div>
@@ -188,4 +197,3 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
 };
 
 export default PersonnelFilterBar;
-

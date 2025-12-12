@@ -35,6 +35,7 @@ export const EquipmentSuppliersPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [filter, setFilter] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const loadSuppliers = async () => {
     try {
@@ -73,7 +74,7 @@ export const EquipmentSuppliersPage = () => {
     }
     try {
       setIsSaving(true);
-      await createSupplier({
+      const payload = {
         name: form.name.trim(),
         contactName: form.contactName.trim() || null,
         phone: form.phone.trim() || null,
@@ -81,12 +82,18 @@ export const EquipmentSuppliersPage = () => {
         address: form.address.trim() || null,
         notes: form.notes.trim() || null,
         isActive: form.isActive,
-      });
+      };
+      if (editingId) {
+        await updateSupplier(editingId, payload);
+      } else {
+        await createSupplier(payload);
+      }
       setForm(emptyForm);
+      setEditingId(null);
       await loadSuppliers();
       setShowForm(false);
     } catch (err) {
-      console.error("Create supplier failed", err);
+      console.error("Save supplier failed", err);
       setError("Tedarikçi kaydedilemedi.");
     } finally {
       setIsSaving(false);
@@ -112,17 +119,18 @@ export const EquipmentSuppliersPage = () => {
   };
 
   return (
-    <div className="p-6 space-y-6 h-full overflow-hidden">
-      <div className="flex flex-col gap-2">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+      <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <h2 className="text-2xl font-bold text-slate-900">Tedarikçiler</h2>
-        <p className="text-sm text-slate-600">
-          Tedarikçi kartlarını yönetin, ürünlerle eşleşecek seçenekleri buradan oluşturun.
-        </p>
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <div />
-        <Button onClick={() => setShowForm((prev) => !prev)}>
+                <Button
+          onClick={() => {
+            setShowForm((prev) => !prev);
+            if (showForm) {
+              setForm(emptyForm);
+              setEditingId(null);
+            }
+          }}
+        >
           {showForm ? (
             <>
               <X className="size-4 mr-2" />
@@ -139,7 +147,23 @@ export const EquipmentSuppliersPage = () => {
 
       {showForm && (
         <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-900">Yeni Tedarikçi</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-slate-900">
+              {editingId ? "Tedarikçi Düzenle" : "Yeni Tedarikçi"}
+            </h3>
+            {editingId && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyForm);
+                }}
+              >
+                Yeni Kayıt Oluştur
+              </Button>
+            )}
+          </div>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="supplier-name">Ad</Label>
@@ -210,7 +234,7 @@ export const EquipmentSuppliersPage = () => {
                 Temizle
               </Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving ? "Kaydediliyor..." : "Ekle"}
+                {isSaving ? "Kaydediliyor..." : editingId ? "Güncelle" : "Ekle"}
               </Button>
             </div>
           </form>
@@ -257,11 +281,32 @@ export const EquipmentSuppliersPage = () => {
                       onCheckedChange={() => void handleToggleActive(supplier)}
                     />
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setEditingId(supplier.supplierId);
+                        setForm({
+                          name: supplier.name,
+                          contactName: supplier.contactName ?? "",
+                          phone: supplier.phone ?? "",
+                          email: supplier.email ?? "",
+                          address: supplier.address ?? "",
+                          notes: supplier.notes ?? "",
+                          isActive: supplier.isActive,
+                        });
+                        setShowForm(true);
+                      }}
+                    >
+                      Düzenle
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
               {!loading && filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-slate-500">
+                  <TableCell colSpan={6} className="text-center text-sm text-slate-500">
                     Kayıt bulunamadı.
                   </TableCell>
                 </TableRow>
