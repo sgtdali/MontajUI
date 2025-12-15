@@ -433,15 +433,15 @@
     Buradaki '' kullanımı, bu inline stilleri ezmek 
     için gerekebilir, ancak önce onsuz deneyelim.
   */
-  stroke: #00d46a; /* Microsoft Mavisi */
+  stroke: #ff8c00; /* Microsoft Mavisi */
   stroke-width: 3.5px; /* Çizgiyi daha kalın yap */
   /* Düğümlerdeki box-shadow'a en yakın efekt olan drop-shadow'u kullanalım */
-  filter: drop-shadow(0 0 4px rgba(0, 120, 212, 0.8));
+  filter: drop-shadow(0 0 4px rgba(255, 140, 0, 0.8));
 }
 
 /* Seçili kenarın ok ucu */
 .node-editor-container .react-flow-wrapper .react-flow__edge.selected .react-flow__marker-arrowhead path {
-  fill: #00d423; /* Ok ucunun dolgu rengini ana renkle eşleştir */
+  fill: #ff8c00; /* Ok ucunun dolgu rengini ana renkle eşleştir */
   stroke: none;
 }
 

@@ -87,17 +87,17 @@
 
 /* Sprint 7: Düğü m seçildiğinde kenarlık rengini değiştir */
 .react-flow__node.selected .custom-node-wrapper {
-  border: 2px solid #0078d4;
+  border: 2px solid #ff8c00;
   /* Microsoft Mavisi (daha belirgin) */
-  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+  box-shadow: 0 0 8px rgba(255, 140, 0, 0.4);
   /* Hafif bir parlama efekti */
 }
 
 /* YENİ KURAL: Seçili grubun alt node'larını vurgula */
 .react-flow__node.parent-selected .custom-node-wrapper {
-  border: 2px solid #0078d4;
+  border: 2px solid #ff8c00;
   /* (Aynı stil) */
-  box-shadow: 0 0 8px rgba(0, 120, 212, 0.4);
+  box-shadow: 0 0 8px rgba(255, 140, 0, 0.4);
   /* (Aynı stil) */
 }
 

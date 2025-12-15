@@ -598,9 +598,9 @@ ${predecessorsXml}
           return el?.textContent?.trim() ?? null;
         };
 
-        const parseDurationDays = (value: string | null) => {
-          if (!value) return null;
-          const match = value.match(/PT([\d.]+)H/i);
+    const parseDurationDays = (value: string | null) => {
+      if (!value) return null;
+      const match = value.match(/PT([\d.]+)H/i);
           if (match && match[1]) {
             const hours = parseFloat(match[1]);
             if (Number.isFinite(hours)) {
@@ -617,54 +617,262 @@ ${predecessorsXml}
           return null;
         };
 
-        const taskElements = Array.from(doc.getElementsByTagName("Task"));
-        const nodes: AppNode[] = [];
-        const uidSet = new Set<string>();
-        const spacingX = 320;
-        const spacingY = 120;
+    const taskElements = Array.from(doc.getElementsByTagName("Task"));
+    const nodes: AppNode[] = [];
+    const uidSet = new Set<string>();
+    const predecessorsById = new Map<string, string[]>();
+    const indentX = 80;
+    const gapY = 32;
+    const padding = 32;
+    const defaultGroupSize = { width: 360, height: 180 };
+    const defaultNodeSize = { width: 220, height: 100 };
+    const columnSpacing = 220;
 
-        taskElements.forEach((taskEl, index) => {
-          const uid = textFromChild(taskEl, "UID");
-          if (!uid || uid === "0") {
-            return;
+    const levelStack: Array<{ id: string; outlineLevel: number }> = [];
+
+    taskElements.forEach((taskEl, index) => {
+      const uid = textFromChild(taskEl, "UID");
+      if (!uid || uid === "0") {
+        return;
+      }
+      const name = textFromChild(taskEl, "Name") ?? `Gorev ${uid}`;
+      const duration = parseDurationDays(textFromChild(taskEl, "Duration"));
+      const completionRaw = textFromChild(taskEl, "PercentComplete");
+      const completion = completionRaw ? Number(completionRaw) : undefined;
+      const outlineLevelText = textFromChild(taskEl, "OutlineLevel");
+      const outlineLevel = outlineLevelText
+        ? Math.max(1, parseInt(outlineLevelText, 10) || 1)
+        : 1;
+      const isSummary = textFromChild(taskEl, "Summary") === "1";
+
+      while (levelStack.length >= outlineLevel) {
+        levelStack.pop();
+      }
+      const parent = levelStack[levelStack.length - 1];
+      const parentId = parent ? parent.id : null;
+
+      const node: AppNode = {
+        id: uid,
+        type: isSummary ? "grup" : "custom",
+        position: {
+          x: 0,
+          y: index * gapY,
+        },
+        data: {
+          label: name,
+          duration: duration ?? undefined,
+          completion:
+            completion !== undefined && Number.isFinite(completion)
+              ? completion
+              : undefined,
+          department: undefined,
+          parentNodeId: parentId ?? undefined,
+        },
+      };
+
+      if (isSummary) {
+        node.style = { ...defaultGroupSize };
+      }
+
+      nodes.push(node);
+      uidSet.add(uid);
+
+      if (isSummary) {
+        levelStack.push({ id: uid, outlineLevel });
+      }
+
+      const predecessors = Array.from(
+        taskEl.getElementsByTagName("PredecessorLink")
+      )
+        .map((predEl) => textFromChild(predEl, "PredecessorUID"))
+        .filter((id): id is string => Boolean(id));
+      predecessorsById.set(uid, predecessors);
+    });
+
+    type TempNode = {
+      node: AppNode;
+      parentId: string | null;
+      size: { width: number; height: number };
+    };
+
+    const tempNodes: TempNode[] = nodes.map((node) => ({
+      node,
+      parentId:
+        (node.data as any)?.parentNodeId !== undefined
+          ? ((node.data as any)?.parentNodeId as string | null)
+          : null,
+      size:
+        node.style && node.style.width && node.style.height
+          ? { width: Number(node.style.width), height: Number(node.style.height) }
+          : node.type === "grup"
+            ? { ...defaultGroupSize }
+            : { ...defaultNodeSize },
+    }));
+
+    const tempMap = new Map<string, TempNode>();
+    tempNodes.forEach((temp) => tempMap.set(temp.node.id, temp));
+
+    const childrenByParent = new Map<string, TempNode[]>();
+    tempNodes.forEach((temp) => {
+      if (!temp.parentId) return;
+      const bucket = childrenByParent.get(temp.parentId);
+      if (bucket) {
+        bucket.push(temp);
+      } else {
+        childrenByParent.set(temp.parentId, [temp]);
+      }
+    });
+
+    const ensureSize = (temp: TempNode) => {
+      if (!temp.node.style) {
+        temp.node.style = {};
+      }
+      if (!temp.node.style.width) {
+        temp.node.style.width = temp.size.width;
+      }
+      if (!temp.node.style.height) {
+        temp.node.style.height = temp.size.height;
+      }
+    };
+
+    const topoOrder = (() => {
+      const inDegree = new Map<string, number>();
+      uidSet.forEach((id) => inDegree.set(id, 0));
+      predecessorsById.forEach((preds, id) => {
+        preds.forEach((p) => {
+          if (uidSet.has(p) && uidSet.has(id)) {
+            inDegree.set(id, (inDegree.get(id) ?? 0) + 1);
           }
-          const name = textFromChild(taskEl, "Name") ?? `Gorev ${uid}`;
-          const duration = parseDurationDays(textFromChild(taskEl, "Duration"));
-          const completionRaw = textFromChild(taskEl, "PercentComplete");
-          const completion = completionRaw ? Number(completionRaw) : undefined;
-          const outlineLevelText = textFromChild(taskEl, "OutlineLevel");
-          const outlineLevel = outlineLevelText
-            ? Math.max(1, parseInt(outlineLevelText, 10) || 1)
-            : 1;
-          const isSummary = textFromChild(taskEl, "Summary") === "1";
-
-          const node: AppNode = {
-            id: uid,
-            type: isSummary ? "grup" : "custom",
-            position: {
-              x: (outlineLevel - 1) * spacingX,
-              y: index * spacingY,
-            },
-            data: {
-              label: name,
-              duration: duration ?? undefined,
-              completion:
-                completion !== undefined && Number.isFinite(completion)
-                  ? completion
-                  : undefined,
-              department: undefined,
-            },
-          };
-
-          if (isSummary) {
-            node.style = { width: 360, height: 180 };
-          }
-
-          nodes.push(node);
-          uidSet.add(uid);
         });
+      });
 
-        const edges: AppEdge[] = [];
+      const queue: string[] = [];
+      inDegree.forEach((deg, id) => {
+        if (deg === 0) queue.push(id);
+      });
+
+      const order: string[] = [];
+      const adj = new Map<string, string[]>();
+      predecessorsById.forEach((preds, id) => {
+        preds.forEach((p) => {
+          if (!uidSet.has(p) || !uidSet.has(id)) return;
+          const list = adj.get(p);
+          if (list) list.push(id);
+          else adj.set(p, [id]);
+        });
+      });
+
+      while (queue.length) {
+        const current = queue.shift()!;
+        order.push(current);
+        (adj.get(current) ?? []).forEach((next) => {
+          inDegree.set(next, (inDegree.get(next) ?? 0) - 1);
+          if ((inDegree.get(next) ?? 0) === 0) {
+            queue.push(next);
+          }
+        });
+      }
+
+      // If cycle, fall back to original order
+      if (order.length !== uidSet.size) {
+        return nodes.map((n) => n.id);
+      }
+      return order;
+    })();
+
+    const topoIndex = new Map<string, number>();
+    topoOrder.forEach((id, idx) => topoIndex.set(id, idx));
+
+    const columnMap = new Map<string, number>();
+    topoOrder.forEach((id) => {
+      const preds = predecessorsById.get(id) ?? [];
+      if (!preds.length) {
+        columnMap.set(id, 0);
+        return;
+      }
+      let col = 0;
+      preds.forEach((p) => {
+        const pc = columnMap.get(p);
+        if (pc !== undefined) {
+          col = Math.max(col, pc + 1);
+        }
+      });
+      columnMap.set(id, col);
+    });
+
+    childrenByParent.forEach((list, parentId) => {
+      list.sort((a, b) => {
+        const ai = topoIndex.get(a.node.id) ?? 0;
+        const bi = topoIndex.get(b.node.id) ?? 0;
+        return ai - bi;
+      });
+    });
+
+    const layoutNode = (
+      temp: TempNode,
+      level: number,
+      startY: number,
+      parentColumn: number
+    ): { height: number; width: number } => {
+      const node = temp.node;
+      const children = childrenByParent.get(node.id) ?? [];
+
+      const currentColumn = columnMap.get(node.id) ?? parentColumn;
+      const baseX = (currentColumn - parentColumn) * columnSpacing + level * indentX;
+
+      if (children.length === 0) {
+        node.position = { x: baseX, y: startY };
+        ensureSize(temp);
+        return { height: temp.size.height, width: temp.size.width };
+      }
+
+      let cursorY = startY + padding;
+      let maxChildWidth = 0;
+
+      children.forEach((child) => {
+        const childLayout = layoutNode(child, level + 1, cursorY, currentColumn);
+        const childColumn = columnMap.get(child.node.id) ?? currentColumn;
+        const childX =
+          (childColumn - currentColumn) * columnSpacing + (level + 1) * indentX + padding;
+        child.node.position = {
+          x: childX,
+          y: cursorY,
+        };
+        cursorY += childLayout.height + gapY;
+        maxChildWidth = Math.max(
+          maxChildWidth,
+          childX + childLayout.width - baseX
+        );
+      });
+
+      const childrenHeight =
+        cursorY - startY - gapY + padding;
+
+      const desiredWidth = Math.max(temp.size.width, maxChildWidth + padding);
+      const desiredHeight = Math.max(
+        temp.size.height,
+        childrenHeight + padding
+      );
+
+      node.position = { x: baseX, y: startY };
+      node.style = {
+        ...(node.style ?? {}),
+        width: desiredWidth,
+        height: desiredHeight,
+      };
+      temp.size = { width: desiredWidth, height: desiredHeight };
+
+      return { height: desiredHeight, width: desiredWidth };
+    };
+
+    const roots = tempNodes.filter((temp) => !temp.parentId);
+    let rootCursorY = 0;
+    roots.forEach((root) => {
+      const layout = layoutNode(root, 0, rootCursorY, 0);
+      rootCursorY += layout.height + 2 * gapY;
+    });
+
+    const edges: AppEdge[] = [];
         taskElements.forEach((taskEl) => {
           const targetUid = textFromChild(taskEl, "UID");
           if (!targetUid || !uidSet.has(targetUid)) {
