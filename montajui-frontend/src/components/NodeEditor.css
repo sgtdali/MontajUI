@@ -194,12 +194,23 @@
 
 /* Sağdaki Detay Paneli (Inspector) */
 .inspector-panel {
-  width: 15%;
-  min-width: 250px;
+  width: 22%;
+  min-width: 280px;
+  max-width: 60%;
   padding: 1rem;
   border-left: 2px solid #e0e0e0;
   background-color: #f8f9fa;
-  overflow-y: auto;
+  overflow: auto;
+  flex: 0 0 auto;
+}
+
+.inspector-resize-handle {
+  width: 6px;
+  cursor: col-resize;
+  background: linear-gradient(to right, transparent 0%, #d1d5db 50%, transparent 100%);
+  flex: 0 0 auto;
+  border-left: 1px solid #e5e7eb;
+  border-right: 1px solid #e5e7eb;
 }
 
 .inspector-panel h3 {

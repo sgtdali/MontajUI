@@ -13,7 +13,7 @@ namespace MontajUI.Backend.Models
         [Required]
         public int ProjeID { get; set; }
         
-        [StringLength(100)]
+        [StringLength(200)]
         public string NodeAdi { get; set; } = null!;
         
         [StringLength(50)]

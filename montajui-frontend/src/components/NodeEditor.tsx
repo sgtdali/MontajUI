@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ReactFlow,
@@ -34,6 +34,8 @@ function NodeEditorContent() {
 
   const [rfInstance, setRfInstance] =
     useState<ReactFlowInstance<AppNode, Edge> | null>(null);
+  const [inspectorWidth, setInspectorWidth] = useState<number | null>(null);
+  const isResizingInspector = useRef(false);
 
   const nodeTypes: NodeTypes = useMemo(
     () => ({
@@ -166,6 +168,28 @@ function NodeEditorContent() {
     setReactFlowInstance(instance);
   };
 
+  const startResizeInspector = useCallback((event: React.MouseEvent) => {
+    event.preventDefault();
+    isResizingInspector.current = true;
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const container = reactFlowWrapper.current?.parentElement;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const relativeX = moveEvent.clientX - rect.left;
+      const maxWidth = rect.width * 0.6;
+      const minWidth = 280;
+      const nextWidth = Math.min(Math.max(rect.width - relativeX, minWidth), maxWidth);
+      setInspectorWidth(nextWidth);
+    };
+    const onMouseUp = () => {
+      isResizingInspector.current = false;
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  }, []);
+
   if (isLoading) {
     return (
       <div className="node-editor-layout node-editor-container">
@@ -216,6 +240,7 @@ function NodeEditorContent() {
             edges={displayEdges}
             nodeTypes={nodeTypes}
             connectionMode={ConnectionMode.Loose}
+            minZoom={0.1}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
@@ -260,16 +285,26 @@ function NodeEditorContent() {
           </div>
         </div>
 
-        <InspectorPanel
-          selectedNode={selectedNode}
-          predecessors={predecessors}
-          successors={successors}
-          updateNodeLabel={updateNodeLabel}
-          updateNodeDepartment={updateNodeDepartment}
-          updateNodeCompletion={updateNodeCompletion}
-          updateNodeDuration={updateNodeDuration}
-          updateNodeImage={updateNodeImage}
-        />
+        {selectedNode && (
+          <>
+            <div
+              className="inspector-resize-handle"
+              role="presentation"
+              onMouseDown={startResizeInspector}
+            />
+            <InspectorPanel
+              selectedNode={selectedNode}
+              predecessors={predecessors}
+              successors={successors}
+              updateNodeLabel={updateNodeLabel}
+              updateNodeDepartment={updateNodeDepartment}
+              updateNodeCompletion={updateNodeCompletion}
+              updateNodeDuration={updateNodeDuration}
+              updateNodeImage={updateNodeImage}
+              style={inspectorWidth ? { width: inspectorWidth } : undefined}
+            />
+          </>
+        )}
       </div>
     </div>
   );

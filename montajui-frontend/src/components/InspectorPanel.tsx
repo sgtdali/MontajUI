@@ -11,6 +11,7 @@ type Props = {
   updateNodeCompletion: (nodeId: string, completion: number) => void;
   updateNodeDuration: (nodeId: string, duration: number) => void;
   updateNodeImage: (nodeId: string, imagePath: string | null) => void;
+  style?: React.CSSProperties;
 };
 
 export default function InspectorPanel({
@@ -22,6 +23,7 @@ export default function InspectorPanel({
   updateNodeCompletion,
   updateNodeDuration,
   updateNodeImage,
+  style,
 }: Props) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export default function InspectorPanel({
   };
 
   return (
-    <aside className="inspector-panel">
+    <aside className="inspector-panel" style={style}>
       {!selectedNode ? (
         <>
           <h3>Detaylar</h3>

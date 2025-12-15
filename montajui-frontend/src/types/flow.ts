@@ -49,6 +49,20 @@ export interface FlowDataPayload {
 
 // === TÜR DÖNÜŞÜM FONKSİYONLARI ===
 
+const stripProjectPrefix = (value: string | null | undefined) =>
+  value ? value.replace(/^\d+:/, '') : value;
+
+const addProjectPrefix = (projectId: number, value: string | null | undefined) => {
+  if (!value) return value ?? '';
+  return value.startsWith(`${projectId}:`) ? value : `${projectId}:${value}`;
+};
+
+const normalizeLabel = (value: unknown) => {
+  const raw = value === undefined || value === null ? '' : String(value);
+  const MAX_LENGTH = 200;
+  return raw.length > MAX_LENGTH ? raw.slice(0, MAX_LENGTH) : raw;
+};
+
 export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
   let parsed: any = {};
 
@@ -73,11 +87,11 @@ export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
   const nodeData: AppNodeData = {
     ...(parsedData as AppNodeData),
     label: beNode.nodeAdi,
-    parentNodeId: beNode.parentNodeId ?? null,
+    parentNodeId: stripProjectPrefix(beNode.parentNodeId) ?? null,
   };
 
   const mappedNode: AppNode = {
-    id: beNode.nodeID,
+    id: stripProjectPrefix(beNode.nodeID) ?? beNode.nodeID,
     type: beNode.tip || 'custom',
     position: {
       x: Number(beNode.x_Pozisyonu),
@@ -86,8 +100,9 @@ export const mapBackendNodeToFrontend = (beNode: BackendNode): AppNode => {
     data: nodeData,
   };
 
-  (mappedNode as any).parentId = beNode.parentNodeId ?? undefined;
-  (mappedNode as any).parentNode = beNode.parentNodeId ?? undefined;
+  const parentIdStripped = stripProjectPrefix(beNode.parentNodeId ?? undefined);
+  (mappedNode as any).parentId = parentIdStripped ?? undefined;
+  (mappedNode as any).parentNode = parentIdStripped ?? undefined;
 
   if (parsed && typeof parsed === 'object') {
     if (parsed.style) {
@@ -129,10 +144,15 @@ export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): Back
     __isCritical: _isCriticalIgnored,
     ...restData
   } = feNode.data ?? {};
-  const parentNodeId =
+  const safeLabel = normalizeLabel(label);
+  const parentNodeRaw =
     (feNode as any).parentId !== undefined
       ? (feNode as any).parentId
       : dataParentNodeId ?? null;
+  const parentNodeId =
+    parentNodeRaw !== null && parentNodeRaw !== undefined
+      ? addProjectPrefix(projeID, String(parentNodeRaw))
+      : null;
 
   const extras: Record<string, unknown> = {};
   const dataExtras: Record<string, unknown> = { ...restData };
@@ -176,10 +196,10 @@ export const mapFrontendNodeToBackend = (feNode: AppNode, projeID: number): Back
     Object.keys(extras).length > 0 ? JSON.stringify(extras) : null;
 
   return {
-    nodeID: feNode.id,
+    nodeID: addProjectPrefix(projeID, feNode.id),
     projeID,
     tip: feNode.type || 'custom',
-    nodeAdi: label,
+    nodeAdi: safeLabel,
     x_Pozisyonu: feNode.position.x,
     y_Pozisyonu: feNode.position.y,
     parentNodeId,
@@ -197,10 +217,12 @@ export const mapBackendEdgeToFrontend = (beEdge: BackendEdge): AppEdge => {
     }
   }
 
+  const idWithoutPrefix = beEdge.edgeID.replace(/^\d+:/, '');
+
   return {
-    id: beEdge.edgeID,
-    source: beEdge.kaynakNodeID,
-    target: beEdge.hedefNodeID,
+    id: idWithoutPrefix,
+    source: stripProjectPrefix(beEdge.kaynakNodeID) ?? beEdge.kaynakNodeID,
+    target: stripProjectPrefix(beEdge.hedefNodeID) ?? beEdge.hedefNodeID,
     ...extra,
   } as AppEdge;
 };
@@ -222,12 +244,21 @@ export const mapFrontendEdgeToBackend = (feEdge: AppEdge, projeID: number): Back
   if (feEdge.className) extra.className = feEdge.className;
 
   const serializedExtras = JSON.stringify(extra);
+  const prefixedId = feEdge.id.startsWith(`${projeID}:`)
+    ? feEdge.id
+    : `${projeID}:${feEdge.id}`;
+  const prefixedSource = feEdge.source
+    ? addProjectPrefix(projeID, feEdge.source)
+    : feEdge.source;
+  const prefixedTarget = feEdge.target
+    ? addProjectPrefix(projeID, feEdge.target)
+    : feEdge.target;
 
   return {
-    edgeID: feEdge.id,
+    edgeID: prefixedId,
     projeID,
-    kaynakNodeID: feEdge.source,
-    hedefNodeID: feEdge.target,
+    kaynakNodeID: prefixedSource ?? '',
+    hedefNodeID: prefixedTarget ?? '',
     dataJson: serializedExtras,
   };
 };

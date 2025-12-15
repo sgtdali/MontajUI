@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import type { ReactFlowInstance } from "@xyflow/react";
+import { MarkerType } from "@xyflow/react";
 import type { AppNode, AppEdge } from "../types/flow";
 import { v4 as uuidv4 } from "uuid";
 
@@ -681,6 +682,15 @@ ${predecessorsXml}
               id: `${sourceUid}->${targetUid}-${idx}`,
               source: sourceUid,
               target: targetUid,
+              sourceHandle: "right",
+              targetHandle: "left",
+              type: "smoothstep",
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: "#0078d4",
+                width: 20,
+                height: 20,
+              },
             });
           });
         });

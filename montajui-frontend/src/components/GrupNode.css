@@ -55,5 +55,9 @@
 }
 
 
-}
 
+.react-flow__node:has(.grup-node-wrapper) .grup-node-handle {
+  pointer-events: all;
+  z-index: 15;
+}
+}
