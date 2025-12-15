@@ -23,7 +23,7 @@ import {
   useDailyStatuses,
   usePersonnelList,
 } from '../../hooks/usePersonnelData';
-
+import { Card, CardContent } from '../ui/card';
 type BulkFormState = {
   startDate: string;
   endDate: string;
@@ -659,7 +659,16 @@ const PersonnelCalendarView: React.FC = () => {
   }, [statusData]);
 
   return (
-    <div className="personnel-calendar-view">
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_auto_auto_1fr]">
+      <div className="mb-8 flex flex-col ">
+        <div >
+          <h2 className="text-slate-900 text-2xl font-bold">Personel Takvim</h2>
+        </div>
+      </div>
+      <Card className="mb-2">
+        <CardContent className="space-y-4 !pt-6">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="md:col-span-3">
       <PersonnelFilterBar
         departments={departments}
         showProjectField
@@ -671,6 +680,14 @@ const PersonnelCalendarView: React.FC = () => {
         csvData={csvData}
         csvFilename={csvFilename}
       />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+     <Card className="mb-2">
+        <CardContent className="space-y-4 !pt-2 !pb-2">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="md:col-span-3">
 
       <div className="status-legend">
         {PERSONNEL_STATUS_OPTIONS.map((option) => (
@@ -683,7 +700,10 @@ const PersonnelCalendarView: React.FC = () => {
           </div>
         ))}
       </div>
-
+           </div>
+          </div>
+        </CardContent>
+      </Card>
       {anyLoading && (
         <div className="calendar-status-message">Veriler yukleniyor...</div>
       )}
