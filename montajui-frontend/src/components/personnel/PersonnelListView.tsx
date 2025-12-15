@@ -735,7 +735,7 @@ const PersonnelListView: React.FC = () => {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs text-slate-500">Toplam Personel</p>
           <p className="text-2xl font-bold text-slate-900">{countByRoles.total}</p>

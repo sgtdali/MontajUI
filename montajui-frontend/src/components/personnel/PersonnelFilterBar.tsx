@@ -183,35 +183,39 @@ const PersonnelFilterBar: React.FC<PersonnelFilterBarProps> = ({
               value={filters.search ?? ''}
               onChange={(event) => setSearch(event.target.value || undefined)}
               className="bg-white"
-            />
-            <Button
-              className="bg-[#030213] text-white hover:bg-[#030213]/90"
-              onClick={() => resetFilters()}
-            >
-              Sıfırla
-            </Button>
+            />    
           </div>
         </div>
+          <div className="grid gap-2 md:col-span-1">
+             <div className="mb-5"></div>
+              <div className="flex gap-2">
+                        <Button
+                        className="bg-[#030213] text-white hover:bg-[#030213]/90"
+                        onClick={() => resetFilters()}
+                      >
+                        Sıfırla
+                      </Button>
+                    {onRefresh && (
+                      <Button
+                        className="bg-[#030213] text-white hover:bg-[#030213]/90"
+                        onClick={onRefresh}
+                      >
+                        Yenile
+                      </Button>
+                      )}
+                      {canExport && (
+                        <Button
+                          className="bg-[#030213] text-white hover:bg-[#030213]/90"
+                          onClick={handleExportXlsx}
+                        >
+                          Excel Çıktısı
+                        </Button>
+        )}
+      </div>
+      </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 justify-end">
-        {onRefresh && (
-          <Button
-            className="bg-[#030213] text-white hover:bg-[#030213]/90"
-            onClick={onRefresh}
-          >
-            Yenile
-          </Button>
-        )}
-        {canExport && (
-          <Button
-            className="bg-[#030213] text-white hover:bg-[#030213]/90"
-            onClick={handleExportXlsx}
-          >
-            Excel Çıktısı
-          </Button>
-        )}
-      </div>
+
     </div>
   );
 };

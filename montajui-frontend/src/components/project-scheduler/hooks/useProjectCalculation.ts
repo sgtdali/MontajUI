@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { addBusinessDays, differenceInBusinessDays } from '../utils/dateUtils';
 import type { ProjectTask, ProjectTaskUpdate } from '../types';
-
+import { SchedulingEngine } from '../../../lib/scheduling/SchedulingEngine';
 const clampDuration = (value: number | undefined, minimum = 1) => {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return Math.max(minimum, Math.round(value));
@@ -113,7 +113,7 @@ const normalizeSummaries = (tasks: ProjectTask[]): ProjectTask[] => {
   });
 };
 
-import { SchedulingEngine } from '../../../lib/scheduling/SchedulingEngine';
+
 
 const engine = new SchedulingEngine();
 
