@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import type { ReactFlowInstance } from "@xyflow/react";
-import type { AppNode } from "../types/flow";
+import type { AppNode, AppEdge } from "../types/flow";
 import { v4 as uuidv4 } from "uuid";
-import apiClient from "../apiConfig";
 
 type Params = {
   reactFlowInstance: ReactFlowInstance<AppNode, any> | null;
   projectId: string;
   setNodes: React.Dispatch<React.SetStateAction<AppNode[]>>;
+  setEdges: React.Dispatch<React.SetStateAction<AppEdge[]>>;
   projectName?: string | null;
 };
 
@@ -15,6 +15,7 @@ export const useEditorActions = ({
   reactFlowInstance,
   projectId,
   setNodes,
+  setEdges,
   projectName,
 }: Params) => {
   const onAddNode = useCallback(() => {
@@ -580,28 +581,118 @@ ${predecessorsXml}
 
   const handleImportFromMSProject = useCallback(
     async (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-
       try {
-        const response = await apiClient.post(
-          `/api/import/msproject/${projectId}`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
+        const xmlText = await file.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlText, "application/xml");
+        const parseError = doc.getElementsByTagName("parsererror")[0];
+        if (parseError) {
+          console.error("XML parse error", parseError.textContent);
+          alert("XML dosyasi okunamadi.");
+          return;
+        }
+
+        const textFromChild = (parent: Element, tag: string) => {
+          const el = parent.getElementsByTagName(tag)[0];
+          return el?.textContent?.trim() ?? null;
+        };
+
+        const parseDurationDays = (value: string | null) => {
+          if (!value) return null;
+          const match = value.match(/PT([\d.]+)H/i);
+          if (match && match[1]) {
+            const hours = parseFloat(match[1]);
+            if (Number.isFinite(hours)) {
+              return Math.round((hours / 8) * 100) / 100;
+            }
           }
-        );
-        console.log("MS Project import successful:", response.data);
-        alert(
-          "Proje verisi basariyla ice aktarildi. Akisi guncellemek icin sayfayi yenileyin."
-        );
+          const dayMatch = value.match(/P([\d.]+)D/i);
+          if (dayMatch && dayMatch[1]) {
+            const days = parseFloat(dayMatch[1]);
+            if (Number.isFinite(days)) {
+              return Math.round(days * 100) / 100;
+            }
+          }
+          return null;
+        };
+
+        const taskElements = Array.from(doc.getElementsByTagName("Task"));
+        const nodes: AppNode[] = [];
+        const uidSet = new Set<string>();
+        const spacingX = 320;
+        const spacingY = 120;
+
+        taskElements.forEach((taskEl, index) => {
+          const uid = textFromChild(taskEl, "UID");
+          if (!uid || uid === "0") {
+            return;
+          }
+          const name = textFromChild(taskEl, "Name") ?? `Gorev ${uid}`;
+          const duration = parseDurationDays(textFromChild(taskEl, "Duration"));
+          const completionRaw = textFromChild(taskEl, "PercentComplete");
+          const completion = completionRaw ? Number(completionRaw) : undefined;
+          const outlineLevelText = textFromChild(taskEl, "OutlineLevel");
+          const outlineLevel = outlineLevelText
+            ? Math.max(1, parseInt(outlineLevelText, 10) || 1)
+            : 1;
+          const isSummary = textFromChild(taskEl, "Summary") === "1";
+
+          const node: AppNode = {
+            id: uid,
+            type: isSummary ? "grup" : "custom",
+            position: {
+              x: (outlineLevel - 1) * spacingX,
+              y: index * spacingY,
+            },
+            data: {
+              label: name,
+              duration: duration ?? undefined,
+              completion:
+                completion !== undefined && Number.isFinite(completion)
+                  ? completion
+                  : undefined,
+              department: undefined,
+            },
+          };
+
+          if (isSummary) {
+            node.style = { width: 360, height: 180 };
+          }
+
+          nodes.push(node);
+          uidSet.add(uid);
+        });
+
+        const edges: AppEdge[] = [];
+        taskElements.forEach((taskEl) => {
+          const targetUid = textFromChild(taskEl, "UID");
+          if (!targetUid || !uidSet.has(targetUid)) {
+            return;
+          }
+          const predecessors = Array.from(
+            taskEl.getElementsByTagName("PredecessorLink")
+          );
+          predecessors.forEach((predEl, idx) => {
+            const sourceUid = textFromChild(predEl, "PredecessorUID");
+            if (!sourceUid || !uidSet.has(sourceUid)) {
+              return;
+            }
+            edges.push({
+              id: `${sourceUid}->${targetUid}-${idx}`,
+              source: sourceUid,
+              target: targetUid,
+            });
+          });
+        });
+
+        setNodes(nodes);
+        setEdges(edges);
       } catch (error) {
-        console.error("Failed to import MS Project file:", error);
+        console.error("Failed to import MS Project XML on client:", error);
+        alert("MS Project dosyasi ice aktarilamadi.");
       }
     },
-    [projectId]
+    [setEdges, setNodes]
   );
 
   return {

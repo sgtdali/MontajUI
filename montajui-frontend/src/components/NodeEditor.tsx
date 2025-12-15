@@ -19,12 +19,13 @@ import { useFlowInteractions } from "../hooks/useFlowInteractions";
 import { useEditorActions } from "../hooks/useEditorActions";
 import useNodeInspector from "../hooks/useNodeInspector";
 
-import Sidebar from "./Sidebar";
 import InspectorPanel from "./InspectorPanel";
 import NodeEditorHeader from "./NodeEditorHeader";
 import CustomNode from "./CustomNode";
 import GrupNode from "./GrupNode";
 import type { AppNode } from "../types/flow";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
 
 function NodeEditorContent() {
   const navigate = useNavigate();
@@ -108,12 +109,11 @@ function NodeEditorContent() {
     reactFlowInstance: rfInstance,
     projectId: projectId!,
     setNodes,
+    setEdges,
     projectName,
   });
 
-  const [csvData, setCsvData] = useState<any[]>([]);
-  const [csvHeaders, setCsvHeaders] = useState<any[]>([]);
-  const csvLinkRef = useRef<any>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const displayNodes = useMemo(() => {
     if (!isCriticalPathEnabled || criticalNodeIds.size === 0) {
@@ -192,6 +192,10 @@ function NodeEditorContent() {
         onBreadcrumbClick={navigateToParent}
         isCriticalPathEnabled={isCriticalPathEnabled}
         onToggleCriticalPath={(value) => setIsCriticalPathEnabled(value)}
+        onExportMSProject={handleExportToMSProject}
+        onImportMSProject={(file) => handleImportFromMSProject(file)}
+        onTriggerImport={() => importInputRef.current?.click()}
+        importInputRef={importInputRef}
       />
 
       {isCriticalPathEnabled && criticalPathError && (
@@ -201,16 +205,6 @@ function NodeEditorContent() {
       )}
 
       <div className="editor-container">
-        <Sidebar
-          projectId={projectId!}
-          onDragStart={onDragStart}
-          handleExportToMSProject={handleExportToMSProject}
-          handleImportFromMSProject={handleImportFromMSProject}
-          csvData={csvData}
-          csvHeaders={csvHeaders}
-          csvLinkRef={csvLinkRef}
-        />
-
         <div
           className="react-flow-wrapper"
           ref={reactFlowWrapper}
@@ -238,6 +232,32 @@ function NodeEditorContent() {
             <Controls />
             <Background />
           </ReactFlow>
+
+          <div className="node-floating-bar">
+            <Card className="node-floating-card">
+              <div className="floating-title">Dugum ekle</div>
+              <div className="floating-actions">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  draggable
+                  onDragStart={(event) =>
+                    onDragStart(event as any, "default", "Montaj Adimi")
+                  }
+                >
+                  Montaj Adimi
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  draggable
+                  onDragStart={(event) => onDragStart(event as any, "grup", "Grup")}
+                >
+                  Grup (Alt Akis)
+                </Button>
+              </div>
+            </Card>
+          </div>
         </div>
 
         <InspectorPanel

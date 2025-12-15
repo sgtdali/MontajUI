@@ -1,10 +1,16 @@
-import React from "react";
+import React, { useRef } from "react";
 import type { BreadcrumbItem } from "../hooks/useFlowState";
+import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
 
 type NodeEditorHeaderProps = {
   projectName: string;
   onBackClick: () => void;
   onSaveClick: () => void;
+  onExportMSProject: () => void;
+  onImportMSProject: (file: File) => void;
+  onTriggerImport?: () => void;
+  importInputRef?: React.RefObject<HTMLInputElement>;
   breadcrumbItems: BreadcrumbItem[];
   onBreadcrumbClick: (id: string | null) => void;
   isCriticalPathEnabled: boolean;
@@ -15,21 +21,42 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
   projectName,
   onBackClick,
   onSaveClick,
+  onExportMSProject,
+  onImportMSProject,
+  onTriggerImport,
+  importInputRef,
   breadcrumbItems,
   onBreadcrumbClick,
   isCriticalPathEnabled,
   onToggleCriticalPath,
 }) => {
+  const fallbackImportRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = importInputRef ?? fallbackImportRef;
+
+  const handleImportChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      onImportMSProject(file);
+    }
+    if (event.target) {
+      event.target.value = "";
+    }
+  };
+
+  const handleImportClick = () => {
+    if (onTriggerImport) {
+      onTriggerImport();
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
   return (
     <header className="node-editor-header">
       <div className="header-left">
-        <button
-          type="button"
-          onClick={onBackClick}
-          className="header-button back-button"
-        >
+        <Button variant="outline" size="sm" onClick={onBackClick}>
           &lt; Projeler
-        </button>
+        </Button>
 
         <nav className="breadcrumb-nav" aria-label="Montaj konumu">
           {breadcrumbItems.map((item, index) => {
@@ -43,13 +70,14 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
                 {isLast ? (
                   <span className="breadcrumb-label active">{label}</span>
                 ) : (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="breadcrumb-button"
                     onClick={() => onBreadcrumbClick(item.id)}
                   >
                     {label}
-                  </button>
+                  </Button>
                 )}
               </span>
             );
@@ -59,20 +87,28 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
 
       <div className="header-right">
         <label className="critical-toggle">
-          <input
-            type="checkbox"
+          <Switch
             checked={isCriticalPathEnabled}
-            onChange={(event) => onToggleCriticalPath(event.target.checked)}
+            onCheckedChange={onToggleCriticalPath}
           />
-          <span>Kritik yolu göster</span>
+          <span>Kritik yolu goster</span>
         </label>
-        <button
-          type="button"
-          onClick={onSaveClick}
-          className="header-button save-button"
-        >
+        <Button variant="outline" size="sm" onClick={onExportMSProject}>
+          MS Project'e Aktar
+        </Button>
+        <Button variant="outline" size="sm" onClick={handleImportClick}>
+          MS Project'ten Yukle
+        </Button>
+        <input
+          type="file"
+          accept=".mpp,.xml"
+          ref={fileInputRef}
+          className="hidden"
+          onChange={handleImportChange}
+        />
+        <Button size="sm" onClick={onSaveClick}>
           Kaydet
-        </button>
+        </Button>
       </div>
     </header>
   );
