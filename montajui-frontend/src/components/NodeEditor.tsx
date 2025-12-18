@@ -9,6 +9,7 @@ import {
   NodeTypes,
   Edge,
   ConnectionMode,
+  BackgroundVariant,
 } from "@xyflow/react";
 
 import "@xyflow/react/dist/style.css";
@@ -36,6 +37,7 @@ function NodeEditorContent() {
     useState<ReactFlowInstance<AppNode, Edge> | null>(null);
   const [inspectorWidth, setInspectorWidth] = useState<number | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
+  const [isSnapPressed, setIsSnapPressed] = useState(false);
   const isResizingInspector = useRef(false);
 
   const nodeTypes: NodeTypes = useMemo(
@@ -302,23 +304,33 @@ function NodeEditorContent() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || isEditableTarget(event.target)) {
+      if (isEditableTarget(event.target)) {
         return;
       }
-      if (!isSpacePressed) {
-        event.preventDefault();
-        setIsSpacePressed(true);
+      if (event.code === "Space") {
+        if (!isSpacePressed) {
+          event.preventDefault();
+          setIsSpacePressed(true);
+        }
+      } else if (event.key === "Shift") {
+        setIsSnapPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.code !== "Space") {
+      if (event.code === "Space") {
+        setIsSpacePressed(false);
         return;
       }
-      setIsSpacePressed(false);
+      if (event.key === "Shift") {
+        setIsSnapPressed(false);
+      }
     };
 
-    const handleBlur = () => setIsSpacePressed(false);
+    const handleBlur = () => {
+      setIsSpacePressed(false);
+      setIsSnapPressed(false);
+    };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
@@ -405,6 +417,8 @@ function NodeEditorContent() {
             minZoom={0.1}
             panOnDrag={isSpacePressed ? [0, 1] : [1]}
             selectionOnDrag
+            snapToGrid={isSnapPressed}
+            snapGrid={[10, 10]}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
@@ -419,7 +433,7 @@ function NodeEditorContent() {
             onEdgesDelete={onEdgesDelete as any}
           >
             <Controls />
-            <Background />
+            <Background gap={10} size={1} variant={BackgroundVariant.Lines} />
           </ReactFlow>
 
           <div className="node-floating-bar">
