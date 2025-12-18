@@ -91,25 +91,214 @@ const calculateCriticalPath = (
   nodes: AppNode[],
   edges: AppEdge[]
 ): CriticalPathResult => {
-  const taskNodes = nodes.filter((node) => node.type !== 'grup');
-  if (taskNodes.length === 0) {
-    return { error: 'Kritik yol ��kar�lamad�: ge�erli montaj ad�m� bulunamad�.' };
+  const getParentId = (node: AppNode) =>
+    (node as unknown as { parentId?: string | null }).parentId
+      ?? node.data?.parentNodeId
+      ?? null;
+
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const leafNodes = nodes.filter((node) => node.type !== 'grup');
+  const leafNodeIds = new Set(leafNodes.map((node) => node.id));
+
+  if (leafNodes.length === 0) {
+    return { error: 'Kritik yol hesaplanamadi: gecerli montaj adimi bulunamadi.' };
   }
 
-  const nodeIdSet = new Set(taskNodes.map((node) => node.id));
+  const childrenByParent = new Map<string, string[]>();
+  nodes.forEach((node) => {
+    const parentId = getParentId(node);
+    if (!parentId) {
+      return;
+    }
+    const bucket = childrenByParent.get(parentId);
+    if (bucket) {
+      bucket.push(node.id);
+    } else {
+      childrenByParent.set(parentId, [node.id]);
+    }
+  });
+
+  const baseDurationById = new Map<string, number>();
+  leafNodes.forEach((node) => {
+    const rawDuration =
+      typeof node.data?.duration === 'number'
+        ? node.data.duration
+        : parseFloat(String(node.data?.duration ?? 0));
+    baseDurationById.set(node.id, Number.isFinite(rawDuration) ? rawDuration : 0);
+  });
+
+  const collectDescendants = (groupId: string) => {
+    const result = new Set<string>();
+    const stack = [...(childrenByParent.get(groupId) ?? [])];
+    while (stack.length) {
+      const current = stack.pop()!;
+      if (result.has(current)) {
+        continue;
+      }
+      result.add(current);
+      const children = childrenByParent.get(current);
+      if (children) {
+        children.forEach((child) => stack.push(child));
+      }
+    }
+    return result;
+  };
+
+  const groupDescendants = new Map<string, Set<string>>();
+  const groupLeafSet = new Map<string, Set<string>>();
+
+  nodes.forEach((node) => {
+    if (node.type !== 'grup') {
+      return;
+    }
+    const descendants = collectDescendants(node.id);
+    groupDescendants.set(node.id, descendants);
+    groupLeafSet.set(
+      node.id,
+      new Set(Array.from(descendants).filter((id) => leafNodeIds.has(id)))
+    );
+  });
+
+  const entryLeavesMemo = new Map<string, string[]>();
+  const exitLeavesMemo = new Map<string, string[]>();
+  const visitingEntry = new Set<string>();
+  const visitingExit = new Set<string>();
+
+  const getEntryLeaves = (nodeId: string): string[] => {
+    const node = nodeById.get(nodeId);
+    if (!node) {
+      return [];
+    }
+    if (node.type !== 'grup') {
+      return [nodeId];
+    }
+    const cached = entryLeavesMemo.get(nodeId);
+    if (cached) {
+      return cached;
+    }
+    if (visitingEntry.has(nodeId)) {
+      const fallback = Array.from(groupLeafSet.get(nodeId) ?? []);
+      entryLeavesMemo.set(nodeId, fallback);
+      return fallback;
+    }
+
+    visitingEntry.add(nodeId);
+    const descendants = groupDescendants.get(nodeId) ?? new Set<string>();
+    const leafSet = groupLeafSet.get(nodeId) ?? new Set<string>();
+    if (leafSet.size === 0) {
+      entryLeavesMemo.set(nodeId, []);
+      visitingEntry.delete(nodeId);
+      return [];
+    }
+
+    const hasPred = new Map<string, boolean>();
+    leafSet.forEach((id) => hasPred.set(id, false));
+
+    edges.forEach((edge) => {
+      if (!descendants.has(edge.source) || !descendants.has(edge.target)) {
+        return;
+      }
+      const targetLeaves = getEntryLeaves(edge.target);
+      targetLeaves.forEach((target) => {
+        if (leafSet.has(target)) {
+          hasPred.set(target, true);
+        }
+      });
+    });
+
+    const entries = Array.from(leafSet).filter((id) => !hasPred.get(id));
+    const result = entries.length ? entries : Array.from(leafSet);
+    entryLeavesMemo.set(nodeId, result);
+    visitingEntry.delete(nodeId);
+    return result;
+  };
+
+  const getExitLeaves = (nodeId: string): string[] => {
+    const node = nodeById.get(nodeId);
+    if (!node) {
+      return [];
+    }
+    if (node.type !== 'grup') {
+      return [nodeId];
+    }
+    const cached = exitLeavesMemo.get(nodeId);
+    if (cached) {
+      return cached;
+    }
+    if (visitingExit.has(nodeId)) {
+      const fallback = Array.from(groupLeafSet.get(nodeId) ?? []);
+      exitLeavesMemo.set(nodeId, fallback);
+      return fallback;
+    }
+
+    visitingExit.add(nodeId);
+    const descendants = groupDescendants.get(nodeId) ?? new Set<string>();
+    const leafSet = groupLeafSet.get(nodeId) ?? new Set<string>();
+    if (leafSet.size === 0) {
+      exitLeavesMemo.set(nodeId, []);
+      visitingExit.delete(nodeId);
+      return [];
+    }
+
+    const hasSucc = new Map<string, boolean>();
+    leafSet.forEach((id) => hasSucc.set(id, false));
+
+    edges.forEach((edge) => {
+      if (!descendants.has(edge.source) || !descendants.has(edge.target)) {
+        return;
+      }
+      const sourceLeaves = getExitLeaves(edge.source);
+      sourceLeaves.forEach((source) => {
+        if (leafSet.has(source)) {
+          hasSucc.set(source, true);
+        }
+      });
+    });
+
+    const exits = Array.from(leafSet).filter((id) => !hasSucc.get(id));
+    const result = exits.length ? exits : Array.from(leafSet);
+    exitLeavesMemo.set(nodeId, result);
+    visitingExit.delete(nodeId);
+    return result;
+  };
+
+  const expandedEdges: Array<{ source: string; target: string; edgeId: string }> = [];
+  edges.forEach((edge) => {
+    const sourceIsLeaf = leafNodeIds.has(edge.source);
+    const targetIsLeaf = leafNodeIds.has(edge.target);
+
+    if (sourceIsLeaf && targetIsLeaf) {
+      expandedEdges.push({ source: edge.source, target: edge.target, edgeId: edge.id });
+      return;
+    }
+
+    const sourceLeaves = sourceIsLeaf
+      ? [edge.source]
+      : getExitLeaves(edge.source);
+    const targetLeaves = targetIsLeaf
+      ? [edge.target]
+      : getEntryLeaves(edge.target);
+
+    sourceLeaves.forEach((source) => {
+      targetLeaves.forEach((target) => {
+        expandedEdges.push({ source, target, edgeId: edge.id });
+      });
+    });
+  });
+
   const successors = new Map<string, string[]>();
   const predecessors = new Map<string, string[]>();
   const indegree = new Map<string, number>();
   const edgeMap = new Map<string, string>();
 
-  taskNodes.forEach((node) => {
-    successors.set(node.id, []);
-    predecessors.set(node.id, []);
-    indegree.set(node.id, 0);
+  leafNodeIds.forEach((id) => {
+    successors.set(id, []);
+    predecessors.set(id, []);
+    indegree.set(id, 0);
   });
 
-  edges.forEach((edge) => {
-    if (!nodeIdSet.has(edge.source) || !nodeIdSet.has(edge.target)) {
+  expandedEdges.forEach((edge) => {
+    if (!leafNodeIds.has(edge.source) || !leafNodeIds.has(edge.target)) {
       return;
     }
     successors.get(edge.source)?.push(edge.target);
@@ -117,7 +306,7 @@ const calculateCriticalPath = (
     indegree.set(edge.target, (indegree.get(edge.target) ?? 0) + 1);
     const key = `${edge.source}::${edge.target}`;
     if (!edgeMap.has(key)) {
-      edgeMap.set(key, edge.id);
+      edgeMap.set(key, edge.edgeId);
     }
   });
 
@@ -142,11 +331,10 @@ const calculateCriticalPath = (
     });
   }
 
-  if (topoOrder.length !== taskNodes.length) {
-    return { error: 'Kritik yol ��kar�lamad�: grafikte d�ng� tespit edildi.' };
+  if (topoOrder.length !== leafNodes.length) {
+    return { error: 'Kritik yol hesaplanamadi: grafikte dongu tespit edildi.' };
   }
 
-  const earliestStart = new Map<string, number>();
   const earliestFinish = new Map<string, number>();
   const bestPredecessor = new Map<string, string | null>();
 
@@ -162,16 +350,8 @@ const calculateCriticalPath = (
       }
     });
 
-    const node = nodes.find((n) => n.id === nodeId);
-    const rawDuration =
-      typeof node?.data?.duration === 'number'
-        ? node.data.duration
-        : parseFloat(String(node?.data?.duration ?? 0));
-    const duration = Number.isFinite(rawDuration) ? rawDuration : 0;
-    const finish = start + Math.max(duration, 0);
-
-    earliestStart.set(nodeId, start);
-    earliestFinish.set(nodeId, finish);
+    const duration = baseDurationById.get(nodeId) ?? 0;
+    earliestFinish.set(nodeId, start + Math.max(duration, 0));
     bestPredecessor.set(nodeId, bestPred);
   });
 
@@ -205,8 +385,19 @@ const calculateCriticalPath = (
   pathNodeIds.reverse();
   pathEdgeIds.reverse();
 
+  const criticalNodeSet = new Set(pathNodeIds);
+  pathNodeIds.forEach((nodeId) => {
+    let parentId = getParentId(nodeById.get(nodeId) as AppNode);
+    while (parentId) {
+      if (!criticalNodeSet.has(parentId)) {
+        criticalNodeSet.add(parentId);
+      }
+      parentId = getParentId(nodeById.get(parentId) as AppNode);
+    }
+  });
+
   return {
-    nodeIds: pathNodeIds,
+    nodeIds: Array.from(criticalNodeSet),
     edgeIds: pathEdgeIds,
     duration: maxDuration,
   };

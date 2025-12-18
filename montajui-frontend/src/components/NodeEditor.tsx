@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState, useCallback } from "react";
+import React, { useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ReactFlow,
@@ -35,6 +35,7 @@ function NodeEditorContent() {
   const [rfInstance, setRfInstance] =
     useState<ReactFlowInstance<AppNode, Edge> | null>(null);
   const [inspectorWidth, setInspectorWidth] = useState<number | null>(null);
+  const [isSpacePressed, setIsSpacePressed] = useState(false);
   const isResizingInspector = useRef(false);
 
   const nodeTypes: NodeTypes = useMemo(
@@ -287,6 +288,48 @@ function NodeEditorContent() {
     setReactFlowInstance(instance);
   };
 
+  useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) {
+        return false;
+      }
+      const tag = target.tagName.toLowerCase();
+      return (
+        tag === "input" ||
+        tag === "textarea" ||
+        target.isContentEditable
+      );
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || isEditableTarget(event.target)) {
+        return;
+      }
+      if (!isSpacePressed) {
+        event.preventDefault();
+        setIsSpacePressed(true);
+      }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== "Space") {
+        return;
+      }
+      setIsSpacePressed(false);
+    };
+
+    const handleBlur = () => setIsSpacePressed(false);
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleBlur);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, [isSpacePressed]);
+
   const startResizeInspector = useCallback((event: React.MouseEvent) => {
     event.preventDefault();
     isResizingInspector.current = true;
@@ -360,6 +403,8 @@ function NodeEditorContent() {
             nodeTypes={nodeTypes}
             connectionMode={ConnectionMode.Loose}
             minZoom={0.1}
+            panOnDrag={isSpacePressed ? [0, 1] : [1]}
+            selectionOnDrag
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
