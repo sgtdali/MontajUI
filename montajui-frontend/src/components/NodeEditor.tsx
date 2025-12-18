@@ -118,22 +118,141 @@ function NodeEditorContent() {
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const displayNodes = useMemo(() => {
+    const getParentId = (node: AppNode) =>
+      (node as any).parentId ?? node.data?.parentNodeId ?? null;
+
+    const nodeById = new Map(nodes.map((node) => [node.id, node]));
+    const childrenByParent = new Map<string, string[]>();
+
+    nodes.forEach((node) => {
+      const parentId = getParentId(node);
+      if (!parentId) return;
+      const bucket = childrenByParent.get(parentId);
+      if (bucket) {
+        bucket.push(node.id);
+      } else {
+        childrenByParent.set(parentId, [node.id]);
+      }
+    });
+
+    const collectDescendants = (groupId: string) => {
+      const result = new Set<string>();
+      const stack = [...(childrenByParent.get(groupId) ?? [])];
+      while (stack.length) {
+        const current = stack.pop()!;
+        if (result.has(current)) continue;
+        result.add(current);
+        const next = childrenByParent.get(current);
+        if (next) {
+          next.forEach((child) => stack.push(child));
+        }
+      }
+      return result;
+    };
+
+    const durationById = new Map<string, number>();
+    nodes.forEach((node) => {
+      const value = Number(node.data?.duration);
+      durationById.set(node.id, Number.isFinite(value) ? value : 0);
+    });
+
+    const computeCriticalPathDays = (taskIds: Set<string>) => {
+      if (taskIds.size === 0) {
+        return 0;
+      }
+      const adj = new Map<string, string[]>();
+      const indegree = new Map<string, number>();
+      taskIds.forEach((id) => {
+        adj.set(id, []);
+        indegree.set(id, 0);
+      });
+      edges.forEach((edge) => {
+        if (!taskIds.has(edge.source) || !taskIds.has(edge.target)) return;
+        adj.get(edge.source)!.push(edge.target);
+        indegree.set(edge.target, (indegree.get(edge.target) ?? 0) + 1);
+      });
+      const queue: string[] = [];
+      indegree.forEach((deg, id) => {
+        if (deg === 0) queue.push(id);
+      });
+      const order: string[] = [];
+      while (queue.length) {
+        const current = queue.shift()!;
+        order.push(current);
+        (adj.get(current) ?? []).forEach((next) => {
+          indegree.set(next, (indegree.get(next) ?? 0) - 1);
+          if ((indegree.get(next) ?? 0) === 0) {
+            queue.push(next);
+          }
+        });
+      }
+      if (order.length !== taskIds.size) {
+        order.splice(0, order.length, ...Array.from(taskIds));
+      }
+      const dist = new Map<string, number>();
+      taskIds.forEach((id) => {
+        dist.set(id, Math.max(0, durationById.get(id) ?? 0));
+      });
+      order.forEach((id) => {
+        const base = dist.get(id) ?? 0;
+        (adj.get(id) ?? []).forEach((next) => {
+          const nextDur = Math.max(0, durationById.get(next) ?? 0);
+          const cand = base + nextDur;
+          if (cand > (dist.get(next) ?? 0)) {
+            dist.set(next, cand);
+          }
+        });
+      });
+      let max = 0;
+      dist.forEach((value) => {
+        if (value > max) max = value;
+      });
+      return max;
+    };
+
+    const groupDurationById = new Map<string, number>();
+    nodes.forEach((node) => {
+      if (node.type !== "grup") return;
+      const descendants = collectDescendants(node.id);
+      const taskIds = new Set(
+        Array.from(descendants).filter(
+          (id) => nodeById.get(id)?.type !== "grup"
+        )
+      );
+      groupDurationById.set(node.id, computeCriticalPathDays(taskIds));
+    });
+
     if (!isCriticalPathEnabled || criticalNodeIds.size === 0) {
-      return nodes;
+      return nodes.map((node) => ({
+        ...node,
+        data:
+          node.type === "grup"
+            ? { ...node.data, groupDurationDays: groupDurationById.get(node.id) ?? 0 }
+            : node.data,
+      }));
     }
     return nodes.map((node) => {
       if (!criticalNodeIds.has(node.id)) {
-        return node;
+        return {
+          ...node,
+          data:
+            node.type === "grup"
+              ? { ...node.data, groupDurationDays: groupDurationById.get(node.id) ?? 0 }
+              : node.data,
+        };
       }
       return {
         ...node,
         data: {
           ...node.data,
           __isCritical: true,
+          ...(node.type === "grup"
+            ? { groupDurationDays: groupDurationById.get(node.id) ?? 0 }
+            : {}),
         },
       };
     });
-  }, [nodes, isCriticalPathEnabled, criticalNodeIds]);
+  }, [nodes, edges, isCriticalPathEnabled, criticalNodeIds]);
 
   const displayEdges = useMemo(() => {
     if (
@@ -260,7 +379,7 @@ function NodeEditorContent() {
 
           <div className="node-floating-bar">
             <Card className="node-floating-card">
-              <div className="floating-title">Dugum ekle</div>
+       
               <div className="floating-actions">
                 <Button
                   variant="outline"

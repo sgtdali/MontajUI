@@ -10,6 +10,7 @@ export type AppNodeData = {
   parentNodeId?: string | null;
   imagePath?: string | null;
   __isCritical?: boolean;
+  groupDurationDays?: number;
 };
 
 export type AppNode = Node<AppNodeData, 'custom' | 'grup' | 'input' | 'output' | 'default'>;

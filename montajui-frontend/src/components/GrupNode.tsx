@@ -2,12 +2,20 @@ import React, { memo } from 'react';
 import { Handle, NodeResizer, Position } from '@xyflow/react';
 import './GrupNode.css';
 type GrupNodeProps = {
-  data: { label?: string };
+  data: { label?: string; groupDurationDays?: number };
   selected?: boolean;
   isConnectable?: boolean;
 };
 const GrupNode = memo((props: GrupNodeProps) => {
   const { data, selected, isConnectable } = props;
+  const durationValue =
+    typeof data?.groupDurationDays === 'number' && Number.isFinite(data.groupDurationDays)
+      ? data.groupDurationDays
+      : null;
+  const formattedDuration =
+    durationValue !== null
+      ? (Math.round(durationValue * 10) / 10).toString()
+      : null;
 
   return (
     <>
@@ -42,7 +50,12 @@ const GrupNode = memo((props: GrupNodeProps) => {
       />
 
       <div className="grup-node-wrapper">
-        <div className="grup-node-header">{data?.label || 'Grup'}</div>
+        <div className="grup-node-header">
+          <span>{data?.label || 'Grup'}</span>
+          {formattedDuration && (
+            <span className="grup-node-duration">{formattedDuration} gun</span>
+          )}
+        </div>
         {/** Children will be rendered inside by React Flow based on parentId */}
       </div>
     </>
