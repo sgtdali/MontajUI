@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import apiClient from '../apiConfig';
+import { bridge } from '../api/bridge';
 import './ProjectList.css';
 
 type Project = {
@@ -52,8 +52,8 @@ const ProjectList: React.FC = () => {
       try {
         setIsLoading(true);
         setError(null);
-        const response = await apiClient.get<ProjectApi[]>('/api/projects');
-        const formatted = response.data.map(mapProject);
+        const response = await bridge.getProjects();
+        const formatted = (response as ProjectApi[]).map(mapProject);
         setProjects(formatted);
       } catch (err) {
         console.error('Projeler yuklenirken hata:', err);
@@ -73,10 +73,13 @@ const ProjectList: React.FC = () => {
     }
 
     try {
-      const response = await apiClient.post<ProjectApi>('/api/projects', {
+      const response = await bridge.createProject(
+        {
         projeAdi: projectName,
-      });
-      const created = mapProject(response.data);
+      },
+        user?.username,
+      );
+      const created = mapProject(response as ProjectApi);
       setProjects((prev) => [...prev, created]);
     } catch (err) {
       console.error('Proje olusturulurken hata:', err);
@@ -90,7 +93,7 @@ const ProjectList: React.FC = () => {
     }
 
     try {
-      await apiClient.delete(`/api/projects/${projectId}`);
+      await bridge.deleteProject(projectId);
       setProjects((prev) => prev.filter((project) => project.projeID !== projectId));
     } catch (err) {
       console.error('Proje silinirken hata:', err);

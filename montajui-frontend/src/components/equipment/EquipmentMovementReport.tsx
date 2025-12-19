@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EquipmentItem } from './EquipmentList';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -119,20 +119,16 @@ const EquipmentMovementReport = ({ items }: Props) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get<MovementReportResponse>('/api/inventory/movements/report', {
-        params: {
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-          movementTypes:
-            filters.selectedTypes.length === movementTypeOptions.length
-              ? undefined
-              : filters.selectedTypes.join(','),
-          itemId: filters.itemId === 'all' ? undefined : Number(filters.itemId),
-          personnelId: filters.personnelId === 'all' ? undefined : Number(filters.personnelId),
-        },
+      const payload = await bridge.getMovementReport({
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
+        movementTypes:
+          filters.selectedTypes.length === movementTypeOptions.length
+            ? undefined
+            : filters.selectedTypes.join(','),
+        itemId: filters.itemId === 'all' ? undefined : Number(filters.itemId),
+        personnelId: filters.personnelId === 'all' ? undefined : Number(filters.personnelId),
       });
-
-      const payload = response.data;
       const payloadRows = Array.isArray(payload) ? payload : payload.rows ?? [];
       setRows(payloadRows);
     } catch (err) {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Filter } from 'lucide-react';
 import type { EquipmentItem } from './EquipmentList';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -122,20 +122,13 @@ const EquipmentListAssignments = ({ items }: Props) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get<ActiveAssignmentsReport>(
-        '/api/inventory/reports/active-assignments',
-        {
-          params: {
-            itemId: filters.itemId === 'all' ? undefined : Number(filters.itemId),
-            personnelId: filters.personnelId === 'all' ? undefined : Number(filters.personnelId),
-            aging: filters.aging === 'ALL' ? undefined : filters.aging,
-            assignedFrom: filters.assignedFrom || undefined,
-            assignedTo: filters.assignedTo || undefined,
-          },
-        },
-      );
-
-      const payload = response.data;
+      const payload = await bridge.getActiveAssignments({
+        itemId: filters.itemId === 'all' ? undefined : Number(filters.itemId),
+        personnelId: filters.personnelId === 'all' ? undefined : Number(filters.personnelId),
+        aging: filters.aging === 'ALL' ? undefined : filters.aging,
+        assignedFrom: filters.assignedFrom || undefined,
+        assignedTo: filters.assignedTo || undefined,
+      });
       const payloadRows = Array.isArray(payload) ? payload : payload.rows ?? [];
       const payloadSummary = Array.isArray(payload) ? null : payload.summary ?? null;
 

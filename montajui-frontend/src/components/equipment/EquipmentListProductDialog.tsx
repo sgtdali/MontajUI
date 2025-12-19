@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useAuth } from "../../context/AuthContext";
-import apiClient from "../../apiConfig";
+import { bridge } from '../../api/bridge';
 import { fetchSuppliers, createSupplier } from "../../api/suppliers";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
@@ -247,8 +247,8 @@ const EquipmentListProductDialog: FC<Props> = ({ isOpen, onClose, onSave, item, 
 
   const loadLocations = useCallback(async () => {
     try {
-      const response = await apiClient.get<LocationDto[]>("/api/locations");
-      setLocations(response.data);
+      const response = await bridge.getLocationCatalog();
+      setLocations(response as LocationDto[]);
     } catch (err) {
       console.error("Lokasyonlar yüklenemedi", err);
     }

@@ -1,4 +1,4 @@
-import apiClient from '../apiConfig';
+import { bridge } from './bridge';
 
 export type PersonCapacityDay = {
   date: string;
@@ -116,54 +116,33 @@ export type ManagementOverview = {
 };
 
 export const fetchPeopleCapacity = async (startDate?: string, endDate?: string) => {
-  const response = await apiClient.get<PersonCapacityRow[]>('/api/capacity/people', {
-    params: {
-      startDate,
-      endDate,
-    },
-  });
-  return response.data;
+  return bridge.fetchPeopleCapacity(startDate, endDate);
 };
 
 export const fetchMachineReservations = async (machineName?: string) => {
-  const response = await apiClient.get<MachineReservation[]>('/api/capacity/machines', {
-    params: {
-      machineName,
-    },
-  });
-  return response.data;
+  return bridge.fetchMachineReservations(machineName);
 };
 
 export const calculateScenario = async (payload: ScenarioRequest) => {
-  const response = await apiClient.post<ScenarioResult>('/api/capacity/scenario', payload);
-  return response.data;
+  return bridge.calculateScenario(payload);
 };
 
 export const fetchSiteLogs = async (params: { project?: string; location?: string; startDate?: string; endDate?: string }) => {
-  const response = await apiClient.get<SiteLog[]>('/api/site-logs', {
-    params,
-  });
-  return response.data;
+  return bridge.getSiteLogs(params);
 };
 
 export const createSiteLog = async (payload: SiteLogRequest) => {
-  const response = await apiClient.post<SiteLog>('/api/site-logs', payload);
-  return response.data;
+  return bridge.createSiteLog(payload as unknown as Record<string, unknown>);
 };
 
 export const fetchIssues = async (params: { project?: string; status?: IssueStatus; responsible?: string }) => {
-  const response = await apiClient.get<Issue[]>('/api/issues', {
-    params,
-  });
-  return response.data;
+  return bridge.getIssues(params);
 };
 
 export const createIssue = async (payload: IssueRequest) => {
-  const response = await apiClient.post<Issue>('/api/issues', payload);
-  return response.data;
+  return bridge.createIssue(payload as unknown as Record<string, unknown>);
 };
 
 export const fetchManagementOverview = async () => {
-  const response = await apiClient.get<ManagementOverview>('/api/reports/management');
-  return response.data;
+  return bridge.getManagementOverview();
 };

@@ -23,7 +23,7 @@ import {
 } from '../ui/dialog';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import type { EquipmentItem } from './EquipmentList';
 
 interface EquipmentCalibrationPageProps {
@@ -137,7 +137,7 @@ export const EquipmentCalibrationPage: React.FC<EquipmentCalibrationPageProps> =
                 calibrationIntervalDays: selectedItem.calibrationIntervalDays,
             };
 
-            await apiClient.put(`/api/equipmentitems/${selectedItem.equipmentItemID}`, payload);
+            await bridge.updateEquipmentItem(selectedItem.equipmentItemID, payload);
 
             await onUpdateItem();
             setIsDialogOpen(false);

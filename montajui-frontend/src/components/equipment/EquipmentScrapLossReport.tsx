@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EquipmentItem } from './EquipmentList';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -77,16 +77,14 @@ export default function EquipmentScrapLossReport({ items }: Props) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get<ScrapLossRow[]>('/api/inventory/scrap-loss', {
-        params: {
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-          movementType: filters.movementType === 'ALL' ? undefined : filters.movementType,
-          itemId: filters.itemId === 'all' ? undefined : filters.itemId,
-          personnelId: filters.personnelId === 'all' ? undefined : filters.personnelId,
-        },
+      const data = await bridge.getScrapLossReport({
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
+        movementType: filters.movementType === 'ALL' ? undefined : filters.movementType,
+        itemId: filters.itemId === 'all' ? undefined : Number(filters.itemId),
+        personnelId: filters.personnelId === 'all' ? undefined : Number(filters.personnelId),
       });
-      setRows(response.data);
+      setRows(data ?? []);
     } catch (err) {
       console.error('Scrap/loss report failed', err);
       setError('Rapor yüklenemedi.');

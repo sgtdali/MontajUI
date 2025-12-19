@@ -4,8 +4,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import axios from 'axios';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import './EquipmentList.css';
 // EquipmentList.tsx başına ekle
 import { EquipmentListDashboard } from './EquipmentListDashboard';
@@ -128,8 +127,8 @@ const EquipmentList: React.FC = () => {
     try {
       setIsFetching(true);
       setError(null);
-      const response = await apiClient.get<EquipmentItem[]>('/api/equipmentitems');
-      setItems(response.data);
+      const response = await bridge.getEquipmentItems();
+      setItems(response as EquipmentItem[]);
     } catch (err) {
       console.error('Equipment items could not be loaded', err);
       setError('Envanter listesi yuklenemedi.');
@@ -157,15 +156,12 @@ const EquipmentList: React.FC = () => {
     if (!file) {
       return;
     }
-    const formData = new FormData();
-    formData.append('file', file);
     try {
       setIsImporting(true);
       setStatusMessage(null);
       setError(null);
-      await apiClient.post('/api/equipmentitems/import-csv', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const csvContent = await file.text();
+      await bridge.importEquipmentCsv(csvContent);
       setStatusMessage('CSV ice aktarma islemi tamamlandi.');
       await loadItems();
     } catch (err) {
@@ -220,10 +216,10 @@ const EquipmentList: React.FC = () => {
       setIsSaving(true);
       setStatusMessage(null);
       if (editingIdFromDialog) {
-        await apiClient.put(`/api/equipmentitems/${editingIdFromDialog}`, payload);
+        await bridge.updateEquipmentItem(editingIdFromDialog, payload);
         setStatusMessage('Malzeme kaydı güncellendi.');
       } else {
-        await apiClient.post('/api/equipmentitems', payload);
+        await bridge.createEquipmentItem(payload);
         setStatusMessage('Yeni malzeme eklendi.');
       }
       setProductDialogOpen(false);
@@ -301,7 +297,7 @@ const EquipmentList: React.FC = () => {
 
       switch (payload.action) {
         case 'OUT': {
-          const response = await apiClient.post<InventoryOperationResult>('/api/inventory/out', {
+          result = await bridge.assignToPersonnel({
             itemId: payload.itemId,
             personnelId: payload.personnelId,
             quantity: payload.quantity,
@@ -309,12 +305,11 @@ const EquipmentList: React.FC = () => {
             performedBy: payload.performedBy,
             locationId: payload.locationId,
           });
-          result = response.data;
-          successMessage = 'Zimmet işlemi kaydedildi.';
+          successMessage = 'Zimmet i?Ylemi kaydedildi.';
           break;
         }
         case 'IN': {
-          const response = await apiClient.post<InventoryOperationResult>('/api/inventory/in', {
+          result = await bridge.returnFromPersonnel({
             itemId: payload.itemId,
             personnelId: payload.personnelId,
             quantity: payload.quantity,
@@ -322,26 +317,31 @@ const EquipmentList: React.FC = () => {
             performedBy: payload.performedBy,
             locationId: payload.locationId,
           });
-          result = response.data;
-          successMessage = 'İade işlemi kaydedildi.';
+          successMessage = '??ade i?Ylemi kaydedildi.';
           break;
         }
         case 'SCRAP':
         case 'LOST': {
-          const response = await apiClient.post<InventoryOperationResult>(
-            `/api/inventory/${payload.action === 'SCRAP' ? 'scrap' : 'lost'}`,
-            {
-              itemId: payload.itemId,
-              personnelId: payload.personnelId,
-              quantity: payload.quantity,
-              reason: payload.note,
-              performedBy: payload.performedBy,
-              locationId: payload.locationId,
-            },
-          );
-          result = response.data;
+          result =
+            payload.action === 'SCRAP'
+              ? await bridge.scrap({
+                  itemId: payload.itemId,
+                  personnelId: payload.personnelId,
+                  quantity: payload.quantity,
+                  reason: payload.note,
+                  performedBy: payload.performedBy,
+                  locationId: payload.locationId,
+                })
+              : await bridge.lost({
+                  itemId: payload.itemId,
+                  personnelId: payload.personnelId,
+                  quantity: payload.quantity,
+                  reason: payload.note,
+                  performedBy: payload.performedBy,
+                  locationId: payload.locationId,
+                });
           successMessage =
-            payload.action === 'SCRAP' ? 'Hurda işlemi kaydedildi.' : 'Kayıp işlemi kaydedildi.';
+            payload.action === 'SCRAP' ? 'Hurda i?Ylemi kaydedildi.' : 'Kay??p i?Ylemi kaydedildi.';
           break;
         }
         case 'CALIBRATION_OUT':
@@ -360,28 +360,15 @@ const EquipmentList: React.FC = () => {
       return result;
     } catch (error) {
       console.error('Inventory movement save failed', error);
-      let message = 'İşlem kaydedilemedi.';
-      if (axios.isAxiosError(error)) {
-        const data = error.response?.data;
-        if (typeof data === 'string') {
-          message = data;
-        } else if (data?.message) {
-          message = data.message;
-        } else if (data?.title) {
-          message = data.title;
-        } else if (error.message) {
-          message = error.message;
-        }
-      } else if (error instanceof Error && error.message) {
-        message = error.message;
-      }
+      const message = error instanceof Error && error.message
+        ? error.message
+        : '???Ylem kaydedilemedi.';
       setError(message);
       return null;
     } finally {
       setIsSaving(false);
     }
   }, [
-    apiClient,
     loadItems,
     setError,
     setIsSaving,
@@ -497,7 +484,7 @@ const EquipmentList: React.FC = () => {
         onConfirm={async () => {
           if (!pendingDeleteId) return;
           try {
-            await apiClient.delete(`/api/equipmentitems/${pendingDeleteId}`);
+            await bridge.deleteEquipmentItem(pendingDeleteId);
             setStatusMessage('Malzeme kayd�� silindi.');
             await loadItems();
           } catch (err) {
@@ -520,3 +507,4 @@ const EquipmentList: React.FC = () => {
 };
 
 export default EquipmentList;
+

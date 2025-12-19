@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import EquipmentListLocationDialog from './EquipmentListLocationDialog';
 import InventoryFeedbackDialog from './InventoryFeedbackDialog';
 
@@ -45,8 +45,8 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
 
   const loadLocations = useCallback(async () => {
     try {
-      const response = await apiClient.get<LocationDto[]>('/api/locations');
-      setLocations(response.data);
+      const response = await bridge.getLocationCatalog();
+      setLocations(response as LocationDto[]);
     } catch (err) {
       console.error('Lokasyonlar yüklenemedi', err);
     }
@@ -98,7 +98,7 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
   const handleSaveLocation = async (payload: { code: string; description?: string }) => {
     setIsSavingLocation(true);
     try {
-      await apiClient.post('/api/locations', payload);
+      await bridge.createLocation(payload);
       setFeedbackVariant('success');
       setFeedbackMessage('Lokasyon kaydedildi.');
       setFeedbackOpen(true);
@@ -126,7 +126,7 @@ export default function EquipmentListLocations({ items }: EquipmentListLocations
     }
 
     try {
-      await apiClient.delete(`/api/locations/${loc.locationId}`);
+      await bridge.deleteLocation(loc.locationId);
       setFeedbackVariant('success');
       setFeedbackMessage('Lokasyon silindi.');
       setFeedbackOpen(true);

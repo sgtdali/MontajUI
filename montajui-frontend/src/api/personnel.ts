@@ -1,4 +1,4 @@
-import apiClient from '../apiConfig';
+import { bridge } from './bridge';
 import type {
   DailyStatusPayload,
   DailyStatusBulkPayload,
@@ -17,91 +17,52 @@ import type {
   ProjectAssignmentAggregate,
 } from '../types/personnel';
 
-const buildQueryString = (params: Record<string, unknown>) => {
-  const searchParams = new URLSearchParams();
-
-  Object.entries(params).forEach(([key, value]) => {
-    if (value === undefined || value === null) {
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach((item) => {
-        if (item !== undefined && item !== null) {
-          searchParams.append(key, String(item));
-        }
-      });
-      return;
-    }
-    searchParams.append(key, String(value));
-  });
-
-  const query = searchParams.toString();
-  return query.length > 0 ? `?${query}` : '';
-};
-
 export const fetchPersonnelList = async (query: PersonnelListQuery = {}) => {
-  const response = await apiClient.get<PersonnelSummary[]>(
-    `/api/personnel${buildQueryString(query as Record<string, unknown>)}`,
-  );
-  return response.data;
+  return bridge.getPersonnel(query as Record<string, unknown>);
 };
 
 export const fetchPersonnelDetail = async (personnelId: number) => {
-  const response = await apiClient.get<PersonnelDetail>(`/api/personnel/${personnelId}`);
-  return response.data;
+  return bridge.getPersonnelDetail(personnelId);
 };
 
 export const createPersonnel = async (payload: PersonnelRequestPayload) => {
-  const response = await apiClient.post<PersonnelDetail>('/api/personnel', payload);
-  return response.data;
+  return bridge.createPersonnel(payload as unknown as Record<string, unknown>);
 };
 
 export const bulkCreatePersonnel = async (payloads: PersonnelRequestPayload[]) => {
-  const response = await apiClient.post<PersonnelDetail[]>('/api/personnel/bulk', payloads);
-  return response.data;
+  return bridge.bulkCreatePersonnel(payloads as unknown as Record<string, unknown>[]);
 };
 
 export const updatePersonnel = async (personnelId: number, payload: PersonnelRequestPayload) => {
-  await apiClient.put(`/api/personnel/${personnelId}`, payload);
+  await bridge.updatePersonnel(personnelId, payload as unknown as Record<string, unknown>);
 };
 
 export const deletePersonnel = async (personnelId: number) => {
-  await apiClient.delete(`/api/personnel/${personnelId}`);
+  await bridge.deletePersonnel(personnelId);
 };
 
 export const fetchDailyStatuses = async (query: DailyStatusQuery = {}) => {
-  const response = await apiClient.get<DailyStatusRecord[]>(
-    `/api/personnel/statuses${buildQueryString(query as Record<string, unknown>)}`,
-  );
-  return response.data;
+  return bridge.getDailyStatuses(query as Record<string, unknown>);
 };
 
 export const bulkUpsertDailyStatuses = async (payload: DailyStatusBulkPayload) => {
-  const response = await apiClient.post<DailyStatusRecord[]>(
-    '/api/personnel/statuses/bulk',
-    payload,
-  );
-  return response.data;
+  return bridge.bulkUpsertDailyStatuses(payload as unknown as Record<string, unknown>);
 };
 
 export const createDailyStatus = async (payload: DailyStatusPayload) => {
-  const response = await apiClient.post<DailyStatusRecord>('/api/personnel/statuses', payload);
-  return response.data;
+  return bridge.createDailyStatus(payload as unknown as Record<string, unknown>);
 };
 
 export const updateDailyStatus = async (dailyStatusId: number, payload: DailyStatusPayload) => {
-  await apiClient.put(`/api/personnel/statuses/${dailyStatusId}`, payload);
+  await bridge.updateDailyStatus(dailyStatusId, payload as unknown as Record<string, unknown>);
 };
 
 export const deleteDailyStatus = async (dailyStatusId: number) => {
-  await apiClient.delete(`/api/personnel/statuses/${dailyStatusId}`);
+  await bridge.deleteDailyStatus(dailyStatusId);
 };
 
 export const fetchPersonnelReportOverview = async (query: PersonnelReportQuery = {}) => {
-  const response = await apiClient.get<PersonnelReportOverview>(
-    `/api/personnel/reports/overview${buildQueryString(query as Record<string, unknown>)}`,
-  );
-  return response.data;
+  return bridge.getPersonnelReportOverview(query as Record<string, unknown>);
 };
 
 export type {

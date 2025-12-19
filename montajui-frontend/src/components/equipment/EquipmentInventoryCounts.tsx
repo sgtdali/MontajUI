@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import apiClient from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -80,8 +80,8 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
   const loadSessions = useCallback(async () => {
     setIsLoadingSessions(true);
     try {
-      const response = await apiClient.get<CountSessionSummary[]>('/api/inventory/count-sessions');
-      setSessions(response.data);
+      const data = await bridge.getInventoryCountSessions();
+      setSessions(data ?? []);
     } catch {
       alert('Sayım oturumları yüklenemedi.');
     } finally {
@@ -92,8 +92,8 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
   const loadSessionDetail = useCallback(async (sessionId: number) => {
     setIsLoadingDetail(true);
     try {
-      const response = await apiClient.get<CountSessionDetail>(`/api/inventory/count-sessions/${sessionId}`);
-      setSessionDetail(response.data);
+      const data = await bridge.getInventoryCountSession(sessionId);
+      setSessionDetail(data ?? null);
     } catch {
       alert('Sayım oturumu detayları yüklenemedi.');
       setSessionDetail(null);
@@ -104,8 +104,8 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
 
   const loadLocations = useCallback(async () => {
     try {
-      const response = await apiClient.get<LocationOption[]>('/api/inventory/locations');
-      setLocations(response.data);
+      const data = await bridge.getLocations();
+      setLocations(data ?? []);
     } catch {
       // ignore
     }
@@ -131,7 +131,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
     }
 
     try {
-      const response = await apiClient.post<CountSessionDetail>('/api/inventory/count-sessions', {
+      const data = await bridge.createInventoryCountSession({
         name: newSessionName.trim(),
         locationId: newSessionLocationId === 'all' ? undefined : Number(newSessionLocationId),
       });
@@ -139,7 +139,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
       setNewSessionName('');
       setNewSessionLocationId('all');
       await loadSessions();
-      setSelectedSessionId(response.data.sessionId);
+      setSelectedSessionId(data.sessionId);
     } catch {
       alert('Oturum oluşturulamadı.');
     }
@@ -148,7 +148,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
   const handleUpdateLine = async (lineId: number, countedQuantity: number | null) => {
     if (!sessionDetail) return;
     try {
-      await apiClient.put(`/api/inventory/count-sessions/${sessionDetail.sessionId}/lines/${lineId}`, {
+      await bridge.updateInventoryCountLine(sessionDetail.sessionId, lineId, {
         countedQuantity,
       });
       setSessionDetail({
@@ -185,8 +185,8 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
     if (!confirm) return;
 
     try {
-      const response = await apiClient.post<CountSessionDetail>(`/api/inventory/count-sessions/${sessionDetail.sessionId}/finalize`);
-      setSessionDetail(response.data);
+      const data = await bridge.finalizeInventoryCountSession(sessionDetail.sessionId);
+      setSessionDetail(data);
       await loadSessions();
       alert('Sayım oturumu kapatıldı.');
       if (onInventoryChanged) {
@@ -218,7 +218,7 @@ const EquipmentInventoryCounts = ({ onInventoryChanged }: Props) => {
     }
     try {
       setDeletingSessionId(sessionId);
-      await apiClient.delete(`/api/inventory/count-sessions/${sessionId}`);
+      await bridge.deleteInventoryCountSession(sessionId);
       if (selectedSessionId === sessionId) {
         setSelectedSessionId(null);
       }

@@ -24,7 +24,7 @@ import {
 import { Badge } from '../ui/badge';
 import { useAuth } from '../../context/AuthContext';
 import { usePersonnelList } from '../../hooks/usePersonnelData';
-import apiClient, { API_BASE_URL } from '../../apiConfig';
+import { bridge } from '../../api/bridge';
 import InventoryFeedbackDialog from './InventoryFeedbackDialog';
 
 type InventoryActionType = InventoryActionPayload['action'];
@@ -63,20 +63,42 @@ type SharedNetworkImageProps = {
 };
 
 // backend URL'ini sku'dan üret
-const buildEquipmentImageUrl = (sku: string) => {
-  const cleanSku = sku.trim();
-  const base = API_BASE_URL.replace(/\/+$/, ''); // sonda / varsa temizle
-  return `${base}/api/EquipmentImages/${encodeURIComponent(cleanSku)}`;
-};
-
 const SharedNetworkImage = ({
   sku,
   alt,
   className = '',
 }: SharedNetworkImageProps) => {
+  const [src, setSrc] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
 
-  if (!sku || hasError) {
+  useEffect(() => {
+    let cancelled = false;
+    setHasError(false);
+    setSrc(null);
+
+    if (!sku) {
+      return undefined;
+    }
+
+    bridge
+      .getEquipmentImage(sku)
+      .then((response) => {
+        if (!cancelled) {
+          setSrc(response?.dataUrl ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSrc(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sku]);
+
+  if (!sku || hasError || !src) {
     // hata olursa basit bir placeholder gösterebiliriz
     return (
       <div
@@ -86,8 +108,6 @@ const SharedNetworkImage = ({
       </div>
     );
   }
-
-  const src = buildEquipmentImageUrl(sku);
 
   return (
     <img
@@ -406,25 +426,16 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     }
     let cancelled = false;
     setAssignmentsLoading(true);
-    apiClient
-      .get<Array<{
-        assignmentId: number;
-        itemId: number;
-        itemName: string;
-        itemCode: string;
-        quantityRemaining: number;
-        assignedAt: string;
-      }>>('/api/inventory/assignments', {
-        params: {
-          personnelId: Number(selectedPersonnelId),
-          activeOnly: true,
-        },
+    bridge
+      .getAssignments({
+        personnelId: Number(selectedPersonnelId),
+        activeOnly: true,
       })
-      .then((response) => {
+      .then((data) => {
         if (cancelled) {
           return;
         }
-        const mapped: AssignmentPreview[] = response.data.map((dto) => ({
+        const mapped: AssignmentPreview[] = (data ?? []).map((dto) => ({
           assignmentId: dto.assignmentId,
           itemId: dto.itemId,
           itemName: dto.itemName,
@@ -454,11 +465,11 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
       try {
         setLocationsLoading(true);
         setLocationsError(null);
-        const response = await apiClient.get<LocationOption[]>('/api/inventory/locations');
+        const data = await bridge.getLocations();
         if (!isMounted) {
           return;
         }
-        setLocations(response.data);
+        setLocations(data ?? []);
       } catch (err) {
         if (isMounted) {
           console.error('Lokasyonlar yüklenemedi', err);
@@ -494,18 +505,17 @@ export default function EquipmentListStockMovement({ items, onInventoryAction }:
     let cancelled = false;
     setLocationStockLoading(true);
     setLocationStockError(null);
-    apiClient
-      .get<StockOverviewResponse>('/api/inventory/reports/stock-overview', {
-        params: { locationId: numericSelectedLocationId },
-      })
+    bridge
+      .getStockOverview({ locationId: numericSelectedLocationId })
       .then((response) => {
         if (cancelled) {
           return;
         }
-        const stockMap = response.data.items.reduce<Record<number, number>>((acc, item) => {
-          acc[item.itemId] = item.totalOnHand ?? 0;
-          return acc;
-        }, {});
+        const stockItems = (response as StockOverviewResponse | null)?.items ?? [];
+        const stockMap: Record<number, number> = {};
+        stockItems.forEach((item) => {
+          stockMap[item.itemId] = item.totalOnHand ?? 0;
+        });
         setLocationStockCache((prev) => ({
           ...prev,
           [numericSelectedLocationId]: stockMap,

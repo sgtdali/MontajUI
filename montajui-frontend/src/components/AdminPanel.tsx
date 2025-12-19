@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { AxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '../apiConfig';
+import { bridge } from '../api/bridge';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -18,13 +17,6 @@ type StatusMessage = {
   text: string;
 } | null;
 
-type ApiErrorResponse = {
-  title?: string;
-  detail?: string;
-  message?: string;
-  errors?: Record<string, string[]>;
-};
-
 type UserSummary = {
   userID: number;
   kullaniciAdi: string;
@@ -32,34 +24,13 @@ type UserSummary = {
 };
 
 const extractErrorMessage = (error: unknown, fallback: string): string => {
-  const axiosError = error as AxiosError<ApiErrorResponse | string | undefined>;
-  const data = axiosError?.response?.data;
-
-  if (typeof data === 'string' && data.length > 0) {
-    return data;
+  if (typeof error === 'string' && error.length > 0) {
+    return error;
   }
-
-  if (data && typeof data === 'object') {
-    if (typeof data.detail === 'string' && data.detail.length > 0) {
-      return data.detail;
-    }
-    if (typeof data.title === 'string' && data.title.length > 0) {
-      return data.title;
-    }
-    if (typeof data.message === 'string' && data.message.length > 0) {
-      return data.message;
-    }
-    if (data.errors) {
-      const firstError = Object.values(data.errors)
-        .flat()
-        .find((item) => typeof item === 'string' && item.length > 0);
-      if (firstError) {
-        return firstError;
-      }
-    }
+  if (error instanceof Error && error.message) {
+    return error.message;
   }
-
-  return axiosError?.message ?? fallback;
+  return fallback;
 };
 
 const AdminPanel: React.FC = () => {
@@ -100,8 +71,8 @@ const AdminPanel: React.FC = () => {
     setIsLoadingUsers(true);
     setUsersError(null);
     try {
-      const response = await apiClient.get<UserSummary[]>('/api/auth/users');
-      setUsers(response.data);
+      const response = await bridge.getUsers();
+      setUsers(response as UserSummary[]);
     } catch (error: unknown) {
       setUsersError(extractErrorMessage(error, 'Kullanici listesi yuklenemedi.'));
     } finally {
@@ -153,7 +124,7 @@ const AdminPanel: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      await apiClient.post('/api/auth/register', {
+      await bridge.register({
         kullaniciAdi: username.trim(),
         sifre: password,
       });
@@ -196,7 +167,7 @@ const AdminPanel: React.FC = () => {
     setStatusMessage(null);
     setActionLoading(userId, 'delete', true);
     try {
-      await apiClient.delete(`/api/auth/users/${userId}`);
+      await bridge.deleteUser(userId);
       setUsers((prev) => prev.filter((item) => item.userID !== userId));
       clearPerUserState(userId);
       setStatusMessage({
@@ -243,7 +214,7 @@ const AdminPanel: React.FC = () => {
     setStatusMessage(null);
     setActionLoading(userId, 'role', true);
     try {
-      await apiClient.put(`/api/auth/users/${userId}/role`, {
+      await bridge.updateUserRole(userId, {
         rol: selectedRole,
       });
       setUsers((prev) =>
@@ -288,7 +259,7 @@ const AdminPanel: React.FC = () => {
     setStatusMessage(null);
     setActionLoading(userId, 'password', true);
     try {
-      await apiClient.put(`/api/auth/users/${userId}/password`, {
+      await bridge.resetUserPassword(userId, {
         yeniSifre: trimmedPassword,
       });
       setPasswordInputs((prev) => {

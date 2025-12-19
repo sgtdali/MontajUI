@@ -14,11 +14,9 @@ import {
   mapBackendEdgeToFrontend,
   mapFrontendNodeToBackend,
   mapFrontendEdgeToBackend,
-  type FlowDataResponse,
   type FlowDataPayload,
 } from '../types/flow';
-import apiClient from '../apiConfig';
-import type { AxiosError } from 'axios';
+import { bridge } from '../api/bridge';
 
 type AggregatedData = {
   aggregatedNodes: AppNode[];
@@ -482,11 +480,7 @@ const useFlowState = (projectId: string | undefined) => {
       setError(null);
 
       try {
-        const query = parentId ? `?parentNodeId=${encodeURIComponent(parentId)}` : '';
-        const response = await apiClient.get<FlowDataResponse>(
-          `/api/flow/${projectIdNum}${query}`
-        );
-        const data = response.data;
+        const data = await bridge.getFlow(projectIdNum, parentId ?? null);
         const flowNodes = sortNodesByHierarchy(data.nodes.map(mapBackendNodeToFrontend));
         const flowEdges = data.edges.map(mapBackendEdgeToFrontend);
 
@@ -563,14 +557,9 @@ const useFlowState = (projectId: string | undefined) => {
           edges: flowCache[cacheKey].edges.map(cloneEdge),
         };
       } else {
-        const childQuery = parentId
-          ? `?parentNodeId=${encodeURIComponent(parentId)}`
-          : '';
-        const response = await apiClient.get<FlowDataResponse>(
-          `/api/flow/${projectIdNum}${childQuery}`
-        );
-        const fetchedNodes = response.data.nodes.map(mapBackendNodeToFrontend);
-        const fetchedEdges = response.data.edges.map(mapBackendEdgeToFrontend);
+        const response = await bridge.getFlow(projectIdNum, parentId ?? null);
+        const fetchedNodes = response.nodes.map(mapBackendNodeToFrontend);
+        const fetchedEdges = response.edges.map(mapBackendEdgeToFrontend);
         dataForParent = {
           nodes: fetchedNodes.map(cloneNode),
           edges: fetchedEdges.map(cloneEdge),
@@ -703,28 +692,15 @@ const useFlowState = (projectId: string | undefined) => {
       };
 
       setError(null);
-      await apiClient.post(`/api/flow/${projectIdNum}`, payload);
+      await bridge.saveFlow(projectIdNum, payload);
       alert('Proje basariyla kaydedildi!');
 
       setFlowCache(Object.fromEntries(parentDataMap));
     } catch (err) {
-      const axiosErr = err as AxiosError<any>;
-      const status = axiosErr.response?.status;
-      const responseMessage =
-        axiosErr.response?.data?.message ||
-        axiosErr.response?.data?.Message ||
-        axiosErr.response?.data?.error;
-      console.error(
-        'Akis verisi kaydedilirken hata olustu:',
-        status,
-        responseMessage,
-        err
-      );
+      const message = err instanceof Error ? err.message : null;
+      console.error('Akis verisi kaydedilirken hata olustu:', err);
       setError(
-        responseMessage ||
-          (axiosErr.message
-            ? `Kayit sirasinda hata: ${axiosErr.message}`
-            : 'Proje kaydedilemedi. Lutfen API baglantinizi kontrol edin.')
+        message || 'Proje kaydedilemedi. Lutfen tekrar deneyin.'
       );
     }
   }, [projectIdNum, reactFlowInstance, buildProjectData, setFlowCache]);

@@ -6,9 +6,8 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import type { AxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '../apiConfig';
+import { bridge } from '../api/bridge';
 import {
   AUTH_STORAGE_KEY,
   TOKEN_STORAGE_KEY,
@@ -132,16 +131,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setAuthError(null);
 
       try {
-        const response = await apiClient.post<AuthResponse>('/api/auth/login', {
+        const response = await bridge.login({
           kullaniciAdi: username,
           sifre: password,
         });
 
         const authData: AuthUser = {
-          username: response.data.kullaniciAdi,
-          userId: response.data.userID,
-          token: response.data.token,
-          role: decodeRoleFromToken(response.data.token) ?? 'User',
+          username: response.kullaniciAdi,
+          userId: response.userID,
+          token: response.token,
+          role: decodeRoleFromToken(response.token) ?? 'User',
         };
 
         setUser(authData);
@@ -150,21 +149,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const targetPath = authData.role.toLowerCase() === 'tooluser' ? '/equipment' : '/projects';
         navigate(targetPath, { replace: true });
       } catch (error: unknown) {
-        const axiosError = error as AxiosError<{
-          title?: string;
-          detail?: string;
-          message?: string;
-        }>;
-
         const fallback = 'Giris basarisiz. Lutfen bilgilerinizi kontrol edin.';
-        const serverMessage =
-          axiosError?.response?.data?.detail ??
-          axiosError?.response?.data?.title ??
-          axiosError?.response?.data?.message ??
-          axiosError?.response?.data ??
-          axiosError?.message;
-
-        setAuthError(typeof serverMessage === 'string' ? serverMessage : fallback);
+        const message = error instanceof Error ? error.message : null;
+        setAuthError(message ?? fallback);
         setUser(null);
         localStorage.removeItem(AUTH_STORAGE_KEY);
         localStorage.removeItem(TOKEN_STORAGE_KEY);

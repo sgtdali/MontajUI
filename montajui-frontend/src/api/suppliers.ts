@@ -1,4 +1,4 @@
-import apiClient from '../apiConfig';
+import { bridge } from './bridge';
 
 export type Supplier = {
   supplierId: number;
@@ -22,21 +22,17 @@ export type SupplierRequest = {
 };
 
 export const fetchSuppliers = async (includeInactive = false) => {
-  const response = await apiClient.get<Supplier[]>('/api/suppliers', {
-    params: { includeInactive },
-  });
-  return response.data;
+  return bridge.getSuppliers(includeInactive);
 };
 
 export const createSupplier = async (payload: SupplierRequest) => {
-  const response = await apiClient.post<Supplier>('/api/suppliers', payload);
-  return response.data;
+  return bridge.createSupplier(payload as unknown as Record<string, unknown>);
 };
 
 export const updateSupplier = async (supplierId: number, payload: SupplierRequest) => {
-  await apiClient.put(`/api/suppliers/${supplierId}`, payload);
+  await bridge.updateSupplier(supplierId, payload as unknown as Record<string, unknown>);
 };
 
 export const deleteSupplier = async (supplierId: number) => {
-  await apiClient.delete(`/api/suppliers/${supplierId}`);
+  await bridge.deleteSupplier(supplierId);
 };

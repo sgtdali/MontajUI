@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '../apiConfig';
+import { bridge } from '../api/bridge';
 
 type Instruction = {
   instructionID: number;
@@ -55,8 +55,8 @@ const InstructionPanel: React.FC = () => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await apiClient.get<Instruction[]>('/api/instructions');
-      setItems(response.data);
+      const response = await bridge.getInstructions();
+      setItems(response as Instruction[]);
     } catch (err) {
       console.error('Instructions could not be loaded', err);
       setError('Talimat listesi yuklenemedi.');
@@ -123,10 +123,10 @@ const InstructionPanel: React.FC = () => {
       setIsLoading(true);
       setStatusMessage(null);
       if (isEditing && editingId !== null) {
-        await apiClient.put(`/api/instructions/${editingId}`, payload);
+        await bridge.updateInstruction(editingId, payload);
         setStatusMessage('Talimat guncellendi.');
       } else {
-        await apiClient.post('/api/instructions', payload);
+        await bridge.createInstruction(payload);
         setStatusMessage('Yeni talimat eklendi.');
       }
       resetForm();
@@ -155,7 +155,7 @@ const InstructionPanel: React.FC = () => {
     try {
       setIsLoading(true);
       setStatusMessage(null);
-      await apiClient.delete(`/api/instructions/${id}`);
+      await bridge.deleteInstruction(id);
       setStatusMessage('Talimat silindi.');
       if (editingId === id) {
         resetForm();
@@ -186,16 +186,14 @@ const InstructionPanel: React.FC = () => {
     setDialogLoading(true);
     setDialogError(null);
     try {
-      const response = await apiClient.get('/api/instruction-plans/xml', {
-        params: {
-          projectCode: dialogState.projeKodu.trim(),
-          montajKismi: dialogState.montajKismi.trim(),
-          makineBilgisi: dialogState.makineBilgisi.trim(),
-        },
-        responseType: 'blob',
+      const response = await bridge.getInstructionPlanXml({
+        projectCode: dialogState.projeKodu.trim(),
+        montajKismi: dialogState.montajKismi.trim(),
+        makineBilgisi: dialogState.makineBilgisi.trim(),
       });
-      const fileName = `instruction-plan-${dialogState.projeKodu.trim().replace(/\\s+/g, '_')}.xml`;
-      const blob = new Blob([response.data], { type: 'application/xml' });
+      const fileName =
+        response.fileName || `instruction-plan-${dialogState.projeKodu.trim().replace(/\\s+/g, '_')}.xml`;
+      const blob = new Blob([response.xmlContent], { type: 'application/xml' });
       const href = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = href;
