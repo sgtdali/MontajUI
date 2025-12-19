@@ -10,6 +10,7 @@ import AdminPanel from './components/AdminPanel';
 import MainNavigation from './components/MainNavigation';
 import EquipmentList from './components/equipment/EquipmentList';
 import InstructionPanel from './components/InstructionPanel';
+import LogisticsModule from './components/logistics/LogisticsModule';
 import PersonnelModule from './components/personnel/PersonnelModule';
 import PersonnelCalendarView from './components/personnel/PersonnelCalendarView';
 import PersonnelListView from './components/personnel/PersonnelListView';
@@ -46,6 +47,7 @@ function App() {
           <Route path="/site/logs" element={<SiteLogsPage />} />
           <Route path="/issues" element={<IssuesPage />} />
           <Route path="/reports/overview" element={<OverviewDashboardPage />} />
+          <Route path="/logistics" element={<LogisticsModule />} />
           <Route path="/personnel" element={<PersonnelModule />}>
             <Route index element={<Navigate to="list" replace />} />
             <Route path="list" element={<PersonnelListView />} />

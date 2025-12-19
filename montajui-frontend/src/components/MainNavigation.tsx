@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ArrowRight, CalendarDays } from 'lucide-react';
+import { ArrowRight, CalendarDays, Truck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 type NavItem = {
@@ -77,6 +77,14 @@ const MainNavigation: React.FC = () => {
         description: 'Riskler, açık maddeler ve takip aksiyonları.',
         accentColor: 'orange-600',
         action: () => navigate('/issues'),
+      },
+      {
+        id: 'logistics',
+        title: 'Lojistik Planlama',
+        description: 'Paketleme, konteyner yukleme ve sevkiyat planlamasi.',
+        accentColor: 'teal-600',
+        action: () => navigate('/logistics'),
+        icon: Truck,
       },
       {
         id: 'overview',
