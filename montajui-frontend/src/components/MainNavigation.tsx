@@ -50,33 +50,12 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/personnel/list'),
       },
       {
-        id: 'instructions',
-        title: 'Talimat Paneli',
-        description: 'Montaj talimatlarını oluşturun, düzenleyin ve arayıp bulun.',
-        accentColor: 'purple-500',
-        action: () => navigate('/instructions'),
-      },
-      {
         id: 'scheduler',
         title: 'Project Scheduler',
         description: 'Grid + Gantt ekranında bağımlılıkları ve kaynakları planlayın.',
         accentColor: 'cyan-500',
         action: () => navigate('/projects/scheduler'),
         icon: CalendarDays,
-      },
-      {
-        id: 'site-logs',
-        title: 'Site Logs',
-        description: 'Saha günlükleri ve operasyonel notlar.',
-        accentColor: 'emerald-600',
-        action: () => navigate('/site/logs'),
-      },
-      {
-        id: 'issues',
-        title: 'Issue Tracker',
-        description: 'Riskler, açık maddeler ve takip aksiyonları.',
-        accentColor: 'orange-600',
-        action: () => navigate('/issues'),
       },
       {
         id: 'logistics',
@@ -126,7 +105,7 @@ const MainNavigation: React.FC = () => {
                 Montaj operasyonlarınız için hafif ve hızlı bir kontrol merkezi
               </h1>
               <p className="text-lg text-slate-600 leading-relaxed">
-                Projeler, talimatlar ve aparat listeleri tek merkezde. Ekip arkadaşlarınızla
+                Projeler ve aparat listeleri tek merkezde. Ekip arkadaşlarınızla
                 aynı bilgiyi paylaşırken sürecinizi kontrol altında tutun.
               </p>
             </div>

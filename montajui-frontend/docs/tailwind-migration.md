@@ -4,7 +4,7 @@
 
 - Tailwind + PostCSS toolchain is installed and wired into CRA (`@tailwind` directives now power `src/index.css`).
 - Custom design tokens that previously lived in `EquipmentList.css` are encoded in `tailwind.config.js` as `inventory` colors, radii, shadows, and font families so utilities can stay on-brand.
-- Tailwind-driven screens so far: `Login`, `AdminPanel`, `SiteLogsPage`, `IssuesPage`, `InstructionPanel`, `EquipmentList`, `PersonnelModule`, `ProjectList`, `Dashboard`, `MainNavigation`, `Modal`, `Capacity`, `PlanningPage`, `OverviewDashboard`, and `NodeEditor`.
+- Tailwind-driven screens so far: `Login`, `AdminPanel`, `EquipmentList`, `PersonnelModule`, `ProjectList`, `Dashboard`, `MainNavigation`, `Modal`, `Capacity`, `PlanningPage`, `OverviewDashboard`, and `NodeEditor`.
 
 ## Phase 1 - normalize shared primitives
 

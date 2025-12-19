@@ -71,58 +71,6 @@ namespace MontajUI.Backend.Data
                 context.SaveChanges();
             }
 
-            if (!context.SiteLogs.Any())
-            {
-                context.SiteLogs.AddRange(
-                    new SiteLog
-                    {
-                        Date = DateTime.UtcNow.Date.AddDays(-1),
-                        ProjectName = "MRO-142",
-                        Location = "TR - Fabrika",
-                        SiteManager = "Ahmet Uygur",
-                        Summary = "Yeni hattin devreye alma testi tamamlandi.",
-                        HasCriticalIssues = false,
-                    },
-                    new SiteLog
-                    {
-                        Date = DateTime.UtcNow.Date,
-                        ProjectName = "HF-908 Devreye Alma",
-                        Location = "US - Site B",
-                        SiteManager = "Ceren Arslan",
-                        Summary = "Sogutma hattinda basinc dususu izleniyor.",
-                        HasCriticalIssues = true,
-                    }
-                );
-                context.SaveChanges();
-            }
-
-            if (!context.Issues.Any())
-            {
-                context.Issues.AddRange(
-                    new Issue
-                    {
-                        ProjectName = "MRO-142",
-                        Category = "Technical",
-                        Title = "Hidrolik sizdirmazlik testi",
-                        Description = "Test rig devreye alimi esnasinda hafif sizinti tespit edildi.",
-                        Responsible = "Berkay Demir",
-                        Status = IssueStatus.Open,
-                        DueDate = DateTime.UtcNow.Date.AddDays(4),
-                    },
-                    new Issue
-                    {
-                        ProjectName = "HF-908 Devreye Alma",
-                        Category = "Supply",
-                        Title = "Yedek parca gecikmesi",
-                        Description = "US gumrukte kalan valf teslimati 3 gun gecikti.",
-                        Responsible = "Ceren Arslan",
-                        Status = IssueStatus.InProgress,
-                        DueDate = DateTime.UtcNow.Date.AddDays(2),
-                    }
-                );
-                context.SaveChanges();
-            }
-
             if (!context.Users.Any(user => user.KullaniciAdi == "tooluser"))
             {
                 context.Users.Add(new User

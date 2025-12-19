@@ -12,22 +12,6 @@ namespace MontajUI.Desktop.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Instructions",
-                columns: table => new
-                {
-                    InstructionID = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    TalimatNo = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
-                    TalimatAdi = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    OlusturmaTarihi = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    Olusturan = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Instructions", x => x.InstructionID);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "InventoryLocations",
                 columns: table => new
                 {
@@ -53,27 +37,6 @@ namespace MontajUI.Desktop.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_InventorySnapshots", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Issues",
-                columns: table => new
-                {
-                    IssueId = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    ProjectName = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    Category = table.Column<string>(type: "TEXT", maxLength: 120, nullable: false),
-                    Title = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false),
-                    Responsible = table.Column<string>(type: "TEXT", maxLength: 120, nullable: false),
-                    Status = table.Column<int>(type: "INTEGER", nullable: false),
-                    DueDate = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Issues", x => x.IssueId);
                 });
 
             migrationBuilder.CreateTable(
@@ -130,25 +93,6 @@ namespace MontajUI.Desktop.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Projects", x => x.ProjeID);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "SiteLogs",
-                columns: table => new
-                {
-                    SiteLogId = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    Date = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    ProjectName = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    Location = table.Column<string>(type: "TEXT", maxLength: 160, nullable: true),
-                    SiteManager = table.Column<string>(type: "TEXT", maxLength: 120, nullable: true),
-                    Summary = table.Column<string>(type: "TEXT", maxLength: 800, nullable: false),
-                    HasCriticalIssues = table.Column<bool>(type: "INTEGER", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_SiteLogs", x => x.SiteLogId);
                 });
 
             migrationBuilder.CreateTable(
@@ -556,9 +500,6 @@ namespace MontajUI.Desktop.Migrations
                 name: "Edges");
 
             migrationBuilder.DropTable(
-                name: "Instructions");
-
-            migrationBuilder.DropTable(
                 name: "InventoryCountLines");
 
             migrationBuilder.DropTable(
@@ -568,16 +509,10 @@ namespace MontajUI.Desktop.Migrations
                 name: "InventorySnapshots");
 
             migrationBuilder.DropTable(
-                name: "Issues");
-
-            migrationBuilder.DropTable(
                 name: "ItemLocationStocks");
 
             migrationBuilder.DropTable(
                 name: "Nodes");
-
-            migrationBuilder.DropTable(
-                name: "SiteLogs");
 
             migrationBuilder.DropTable(
                 name: "Users");

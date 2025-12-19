@@ -88,14 +88,12 @@ await CopyTableAsync("Personnel", source, dest, ctx => ctx.Personnel);
 await CopyTableAsync("Projects", source, dest, ctx => ctx.Projects);
 await CopyTableAsync("Nodes", source, dest, ctx => ctx.Nodes);
 await CopyTableAsync("Edges", source, dest, ctx => ctx.Edges);
-await CopyTableAsync("Instructions", source, dest, ctx => ctx.Instructions);
 await CopyTableAsync("InventoryAssignments", source, dest, ctx => ctx.InventoryAssignments);
 await CopyTableAsync("InventoryMovements", source, dest, ctx => ctx.InventoryMovements);
 await CopyTableAsync("ItemLocationStocks", source, dest, ctx => ctx.ItemLocationStocks);
 await CopyTableAsync("InventoryCountSessions", source, dest, ctx => ctx.InventoryCountSessions);
 await CopyTableAsync("InventoryCountLines", source, dest, ctx => ctx.InventoryCountLines);
 await CopyTableAsync("Issues", source, dest, ctx => ctx.Issues);
-await CopyTableAsync("SiteLogs", source, dest, ctx => ctx.SiteLogs);
 await CopyTableAsync("DailyStatuses", source, dest, ctx => ctx.DailyStatuses);
 
 await dest.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys=ON;");
@@ -136,9 +134,7 @@ static async Task ClearTablesAsync(AppDbContext dest)
     await ClearTableAsync<Edge>(dest);
     await ClearTableAsync<Node>(dest);
     await ClearTableAsync<DailyStatus>(dest);
-    await ClearTableAsync<SiteLog>(dest);
     await ClearTableAsync<Issue>(dest);
-    await ClearTableAsync<Instruction>(dest);
     await ClearTableAsync<Project>(dest);
     await ClearTableAsync<Personnel>(dest);
     await ClearTableAsync<EquipmentItem>(dest);

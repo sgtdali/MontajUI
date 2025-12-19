@@ -15,11 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<Edge> Edges => Set<Edge>();
     public DbSet<User> Users => Set<User>();
     public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
-    public DbSet<Instruction> Instructions => Set<Instruction>();
     public DbSet<Personnel> Personnel => Set<Personnel>();
     public DbSet<DailyStatus> DailyStatuses => Set<DailyStatus>();
-    public DbSet<SiteLog> SiteLogs => Set<SiteLog>();
-    public DbSet<Issue> Issues => Set<Issue>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
     public DbSet<InventoryAssignment> InventoryAssignments => Set<InventoryAssignment>();
     public DbSet<InventoryLocation> InventoryLocations => Set<InventoryLocation>();
@@ -46,10 +43,6 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<DailyStatus>()
             .Property(s => s.StatusType)
-            .HasConversion<int>();
-
-        modelBuilder.Entity<Issue>()
-            .Property(i => i.Status)
             .HasConversion<int>();
 
         modelBuilder.Entity<InventoryAssignment>()

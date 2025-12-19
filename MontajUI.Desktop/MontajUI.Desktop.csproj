@@ -29,13 +29,6 @@
     </Content>
   </ItemGroup>
 
-  <ItemGroup>
-    <Content Include="..\5.xml">
-      <Link>5.xml</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
   <Target Name="CopyReactDistToOutput" AfterTargets="Build" Condition="Exists('$(ReactDistDir)')">
     <ItemGroup>
       <ReactDistFiles Include="$(ReactDistDir)\**\*" />

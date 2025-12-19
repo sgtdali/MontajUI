@@ -54,16 +54,7 @@ type BackendBridge = {
   DeleteProjectAsync: (id: number) => Promise<string>;
   GetFlowAsync: (projectId: number, parentNodeId?: string | null) => Promise<string>;
   SaveFlowAsync: (projectId: number, flowDataJson: string, actor?: string | null) => Promise<string>;
-  GetInstructionsAsync: () => Promise<string>;
-  CreateInstructionAsync: (requestJson: string) => Promise<string>;
-  UpdateInstructionAsync: (id: number, requestJson: string) => Promise<string>;
-  DeleteInstructionAsync: (id: number) => Promise<string>;
-  GetInstructionPlanXmlAsync: (projectCode: string, montajKismi?: string | null, makineBilgisi?: string | null) => Promise<string>;
   UploadNodeImageAsync: (requestJson: string) => Promise<string>;
-  GetIssuesAsync: (project?: string | null, status?: string | null, responsible?: string | null) => Promise<string>;
-  CreateIssueAsync: (requestJson: string) => Promise<string>;
-  GetSiteLogsAsync: (project?: string | null, location?: string | null, startDateIso?: string | null, endDateIso?: string | null) => Promise<string>;
-  CreateSiteLogAsync: (requestJson: string) => Promise<string>;
   GetPeopleCapacityAsync: (startDateIso?: string | null, endDateIso?: string | null) => Promise<string>;
   GetMachineReservationsAsync: (machineName?: string | null) => Promise<string>;
   CalculateScenarioAsync: (requestJson: string) => Promise<string>;
@@ -516,47 +507,6 @@ export const bridge = {
       },
     ),
 
-  getInstructions: () =>
-    callBackend('GetInstructionsAsync', [], async () => {
-      const response = await apiClient.get('/api/instructions');
-      return response.data;
-    }),
-
-  createInstruction: (payload: { talimatNo: string; talimatAdi: string; actor?: string }) =>
-    callBackend('CreateInstructionAsync', [JSON.stringify(payload ?? {})], async () => {
-      const response = await apiClient.post('/api/instructions', payload);
-      return response.data;
-    }),
-
-  updateInstruction: (id: number, payload: { talimatNo: string; talimatAdi: string; actor?: string }) =>
-    callBackend('UpdateInstructionAsync', [id, JSON.stringify(payload ?? {})], async () => {
-      const response = await apiClient.put(`/api/instructions/${id}`, payload);
-      return response.data;
-    }),
-
-  deleteInstruction: (id: number) =>
-    callBackend('DeleteInstructionAsync', [id], async () => {
-      const response = await apiClient.delete(`/api/instructions/${id}`);
-      return response.data;
-    }),
-
-  getInstructionPlanXml: (params: { projectCode: string; montajKismi?: string; makineBilgisi?: string }) =>
-    callBackend(
-      'GetInstructionPlanXmlAsync',
-      [params.projectCode, params.montajKismi ?? null, params.makineBilgisi ?? null],
-      async () => {
-        const response = await apiClient.get('/api/instruction-plans/xml', {
-          params: {
-            projectCode: params.projectCode,
-            montajKismi: params.montajKismi,
-            makineBilgisi: params.makineBilgisi,
-          },
-          responseType: 'text',
-        });
-        return { fileName: 'instruction-plan.xml', xmlContent: response.data as string };
-      },
-    ),
-
   uploadNodeImage: (payload: { fileName: string; base64Data: string }) =>
     callBackend('UploadNodeImageAsync', [JSON.stringify(payload ?? {})], async () => {
       const formData = new FormData();
@@ -565,38 +515,6 @@ export const bridge = {
       const response = await apiClient.post('/api/media/node-image', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      return response.data;
-    }),
-
-  getIssues: (params: { project?: string; status?: string; responsible?: string }) =>
-    callBackend(
-      'GetIssuesAsync',
-      [params.project ?? null, params.status ?? null, params.responsible ?? null],
-      async () => {
-        const response = await apiClient.get('/api/issues', { params });
-        return response.data;
-      },
-    ),
-
-  createIssue: (payload: Record<string, unknown>) =>
-    callBackend('CreateIssueAsync', [JSON.stringify(payload ?? {})], async () => {
-      const response = await apiClient.post('/api/issues', payload);
-      return response.data;
-    }),
-
-  getSiteLogs: (params: { project?: string; location?: string; startDate?: string; endDate?: string }) =>
-    callBackend(
-      'GetSiteLogsAsync',
-      [params.project ?? null, params.location ?? null, params.startDate ?? null, params.endDate ?? null],
-      async () => {
-        const response = await apiClient.get('/api/site-logs', { params });
-        return response.data;
-      },
-    ),
-
-  createSiteLog: (payload: Record<string, unknown>) =>
-    callBackend('CreateSiteLogAsync', [JSON.stringify(payload ?? {})], async () => {
-      const response = await apiClient.post('/api/site-logs', payload);
       return response.data;
     }),
 

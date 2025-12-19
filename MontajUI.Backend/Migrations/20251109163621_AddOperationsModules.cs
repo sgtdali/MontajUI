@@ -51,24 +51,6 @@ namespace MontajUI.Backend.Migrations
                     table.PrimaryKey("PK_MachineReservations", x => x.MachineReservationId);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "SiteLogs",
-                columns: table => new
-                {
-                    SiteLogId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Date = table.Column<DateTime>(type: "date", nullable: false),
-                    ProjectName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Location = table.Column<string>(type: "nvarchar(160)", maxLength: 160, nullable: true),
-                    SiteManager = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    Summary = table.Column<string>(type: "nvarchar(800)", maxLength: 800, nullable: false),
-                    HasCriticalIssues = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_SiteLogs", x => x.SiteLogId);
-                });
         }
 
         /// <inheritdoc />
@@ -80,8 +62,6 @@ namespace MontajUI.Backend.Migrations
             migrationBuilder.DropTable(
                 name: "MachineReservations");
 
-            migrationBuilder.DropTable(
-                name: "SiteLogs");
         }
     }
 }

@@ -15,11 +15,8 @@ namespace MontajUI.Backend.Data
         public DbSet<Edge> Edges { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<EquipmentItem> EquipmentItems { get; set; }
-        public DbSet<Instruction> Instructions { get; set; }
         public DbSet<Personnel> Personnel { get; set; }
         public DbSet<DailyStatus> DailyStatuses { get; set; }
-        public DbSet<SiteLog> SiteLogs { get; set; }
-        public DbSet<Issue> Issues { get; set; }
         public DbSet<InventoryMovement> InventoryMovements { get; set; }
         public DbSet<InventoryAssignment> InventoryAssignments { get; set; }
         public DbSet<InventoryLocation> InventoryLocations { get; set; }
@@ -50,10 +47,6 @@ namespace MontajUI.Backend.Data
             modelBuilder.Entity<DailyStatus>()
                 .Property(s => s.Date)
                 .HasColumnType("date");
-
-            modelBuilder.Entity<Issue>()
-                .Property(i => i.Status)
-                .HasConversion<int>();
 
             modelBuilder.Entity<InventoryAssignment>()
                 .HasIndex(a => new { a.EquipmentItemId, a.PersonnelId, a.Status })
@@ -150,10 +143,6 @@ namespace MontajUI.Backend.Data
                 .WithMany()
                 .HasForeignKey(l => l.AdjustmentMovementId)
                 .OnDelete(DeleteBehavior.SetNull);
-
-            modelBuilder.Entity<SiteLog>()
-                .Property(l => l.Date)
-                .HasColumnType("date");
 
             modelBuilder.Entity<Supplier>()
                 .Property(s => s.Name)

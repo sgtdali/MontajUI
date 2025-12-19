@@ -99,7 +99,6 @@ const LayoutEditor: React.FC<LayoutEditorProps> = ({ crates, onUpdateCratePositi
         const r = d.position?.rotation || 0;
         return `translate(${x}, ${y}) rotate(${r})`;
       })
-      // @ts-expect-error d3 drag typing is incompatible with SVG selection generics.
       .call(drag);
 
     crateGroups

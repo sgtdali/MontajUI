@@ -193,35 +193,6 @@ namespace MontajUI.Desktop.Migrations
 
                     b.ToTable("EquipmentItems");
                 });
-
-            modelBuilder.Entity("MontajUI.Desktop.Models.Instruction", b =>
-                {
-                    b.Property<int>("InstructionID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Olusturan")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("OlusturmaTarihi")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("TalimatAdi")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("TalimatNo")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("InstructionID");
-
-                    b.ToTable("Instructions");
-                });
-
             modelBuilder.Entity("MontajUI.Desktop.Models.InventoryAssignment", b =>
                 {
                     b.Property<int>("InventoryAssignmentId")
@@ -419,54 +390,6 @@ namespace MontajUI.Desktop.Migrations
                     b.ToTable("InventorySnapshots", (string)null);
                 });
 
-            modelBuilder.Entity("MontajUI.Desktop.Models.Issue", b =>
-                {
-                    b.Property<int>("IssueId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ProjectName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Responsible")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("IssueId");
-
-                    b.ToTable("Issues");
-                });
-
             modelBuilder.Entity("MontajUI.Desktop.Models.ItemLocationStock", b =>
                 {
                     b.Property<int>("ItemLocationStockId")
@@ -645,45 +568,6 @@ namespace MontajUI.Desktop.Migrations
 
                     b.ToTable("Projects");
                 });
-
-            modelBuilder.Entity("MontajUI.Desktop.Models.SiteLog", b =>
-                {
-                    b.Property<int>("SiteLogId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("HasCriticalIssues")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Location")
-                        .HasMaxLength(160)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ProjectName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("SiteManager")
-                        .HasMaxLength(120)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Summary")
-                        .IsRequired()
-                        .HasMaxLength(800)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("SiteLogId");
-
-                    b.ToTable("SiteLogs");
-                });
-
             modelBuilder.Entity("MontajUI.Desktop.Models.Supplier", b =>
                 {
                     b.Property<int>("SupplierId")

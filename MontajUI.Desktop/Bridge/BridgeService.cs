@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using MontajUI.Desktop.Models;
 using MontajUI.Desktop.Services;
 
 namespace MontajUI.Desktop.Bridge;
@@ -26,11 +25,7 @@ public class BridgeService
     private readonly SupplierService _supplierService;
     private readonly ProjectService _projectService;
     private readonly FlowService _flowService;
-    private readonly InstructionService _instructionService;
-    private readonly InstructionPlanService _instructionPlanService;
     private readonly MediaService _mediaService;
-    private readonly IssueService _issueService;
-    private readonly SiteLogService _siteLogService;
     private readonly CapacityService _capacityService;
     private readonly PersonnelService _personnelService;
     private readonly DailyStatusService _dailyStatusService;
@@ -48,11 +43,7 @@ public class BridgeService
         SupplierService? supplierService = null,
         ProjectService? projectService = null,
         FlowService? flowService = null,
-        InstructionService? instructionService = null,
-        InstructionPlanService? instructionPlanService = null,
         MediaService? mediaService = null,
-        IssueService? issueService = null,
-        SiteLogService? siteLogService = null,
         CapacityService? capacityService = null,
         PersonnelService? personnelService = null,
         DailyStatusService? dailyStatusService = null,
@@ -69,11 +60,7 @@ public class BridgeService
         _supplierService = supplierService ?? new SupplierService();
         _projectService = projectService ?? new ProjectService();
         _flowService = flowService ?? new FlowService();
-        _instructionService = instructionService ?? new InstructionService();
-        _instructionPlanService = instructionPlanService ?? new InstructionPlanService();
         _mediaService = mediaService ?? new MediaService();
-        _issueService = issueService ?? new IssueService();
-        _siteLogService = siteLogService ?? new SiteLogService();
         _capacityService = capacityService ?? new CapacityService();
         _personnelService = personnelService ?? new PersonnelService();
         _dailyStatusService = dailyStatusService ?? new DailyStatusService();
@@ -428,86 +415,10 @@ public class BridgeService
     }
 
     [ComVisible(true)]
-    public async Task<string> GetInstructionsAsync()
-    {
-        var data = await _instructionService.GetInstructionsAsync();
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
-    public async Task<string> CreateInstructionAsync(string requestJson)
-    {
-        var request = Deserialize<InstructionRequest>(requestJson) ?? new InstructionRequest();
-        var data = await _instructionService.CreateInstructionAsync(request);
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
-    public async Task<string> UpdateInstructionAsync(int id, string requestJson)
-    {
-        var request = Deserialize<InstructionRequest>(requestJson) ?? new InstructionRequest();
-        await _instructionService.UpdateInstructionAsync(id, request);
-        return Serialize(new { success = true });
-    }
-
-    [ComVisible(true)]
-    public async Task<string> DeleteInstructionAsync(int id)
-    {
-        await _instructionService.DeleteInstructionAsync(id);
-        return Serialize(new { success = true });
-    }
-
-    [ComVisible(true)]
-    public async Task<string> GetInstructionPlanXmlAsync(string projectCode, string? montajKismi, string? makineBilgisi)
-    {
-        var data = await _instructionPlanService.GetInstructionPlanXmlAsync(projectCode, montajKismi, makineBilgisi);
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
     public async Task<string> UploadNodeImageAsync(string requestJson)
     {
         var request = Deserialize<NodeImageUploadRequest>(requestJson) ?? new NodeImageUploadRequest();
         var data = await _mediaService.UploadNodeImageAsync(request);
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
-    public async Task<string> GetIssuesAsync(string? project, string? status, string? responsible)
-    {
-        IssueStatus? parsedStatus = null;
-        if (!string.IsNullOrWhiteSpace(status) &&
-            Enum.TryParse(status, true, out IssueStatus parsed))
-        {
-            parsedStatus = parsed;
-        }
-
-        var data = await _issueService.GetIssuesAsync(project, parsedStatus, responsible);
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
-    public async Task<string> CreateIssueAsync(string requestJson)
-    {
-        var request = Deserialize<IssueRequest>(requestJson) ?? new IssueRequest();
-        var data = await _issueService.CreateIssueAsync(request);
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
-    public async Task<string> GetSiteLogsAsync(string? project, string? location, string? startDateIso, string? endDateIso)
-    {
-        var startDate = TryParseDate(startDateIso);
-        var endDate = TryParseDate(endDateIso);
-        var data = await _siteLogService.GetSiteLogsAsync(project, location, startDate, endDate);
-        return Serialize(data);
-    }
-
-    [ComVisible(true)]
-    public async Task<string> CreateSiteLogAsync(string requestJson)
-    {
-        var request = Deserialize<SiteLogRequest>(requestJson) ?? new SiteLogRequest();
-        var data = await _siteLogService.CreateSiteLogAsync(request);
         return Serialize(data);
     }
 

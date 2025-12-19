@@ -139,37 +139,6 @@ namespace MontajUI.Backend.Migrations
 
                     b.ToTable("EquipmentItems");
                 });
-
-            modelBuilder.Entity("MontajUI.Backend.Models.Instruction", b =>
-                {
-                    b.Property<int>("InstructionID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InstructionID"));
-
-                    b.Property<string>("Olusturan")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("OlusturmaTarihi")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TalimatAdi")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("TalimatNo")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("InstructionID");
-
-                    b.ToTable("Instructions");
-                });
-
             modelBuilder.Entity("MontajUI.Backend.Models.Issue", b =>
                 {
                     b.Property<int>("IssueId")
@@ -388,47 +357,6 @@ namespace MontajUI.Backend.Migrations
 
                     b.ToTable("Projects");
                 });
-
-            modelBuilder.Entity("MontajUI.Backend.Models.SiteLog", b =>
-                {
-                    b.Property<int>("SiteLogId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SiteLogId"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("HasCriticalIssues")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Location")
-                        .HasMaxLength(160)
-                        .HasColumnType("nvarchar(160)");
-
-                    b.Property<string>("ProjectName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("SiteManager")
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("Summary")
-                        .IsRequired()
-                        .HasMaxLength(800)
-                        .HasColumnType("nvarchar(800)");
-
-                    b.HasKey("SiteLogId");
-
-                    b.ToTable("SiteLogs");
-                });
-
             modelBuilder.Entity("MontajUI.Backend.Models.User", b =>
                 {
                     b.Property<int>("UserID")

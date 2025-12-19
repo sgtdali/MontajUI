@@ -84,37 +84,6 @@ namespace MontajUI.Backend.Migrations
 
                     b.ToTable("EquipmentItems");
                 });
-
-            modelBuilder.Entity("MontajUI.Backend.Models.Instruction", b =>
-                {
-                    b.Property<int>("InstructionID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InstructionID"));
-
-                    b.Property<string>("Olusturan")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("OlusturmaTarihi")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TalimatAdi")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("TalimatNo")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("InstructionID");
-
-                    b.ToTable("Instructions");
-                });
-
             modelBuilder.Entity("MontajUI.Backend.Models.Node", b =>
                 {
                     b.Property<string>("NodeID")
