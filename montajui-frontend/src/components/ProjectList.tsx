@@ -11,6 +11,8 @@ type Project = {
   olusturanKullanici: string;
   sonDuzenlemeTarihi: string;
   sonDuzenleyenKullanici: string;
+  projectType: ProjectType;
+  parentId: number | null;
 };
 
 type ProjectApi = {
@@ -20,7 +22,11 @@ type ProjectApi = {
   olusturanKullanici?: string | null;
   sonDuzenlemeTarihi?: string | null;
   sonDuzenleyenKullanici?: string | null;
+  projectType?: ProjectType | null;
+  parentProjectId?: number | null;
 };
+
+type ProjectType = 'line' | 'machine';
 
 const formatDate = (value: string) =>
   value ? new Date(value).toLocaleDateString('tr-TR') : '-';
@@ -31,6 +37,18 @@ const formatDateTime = (value: string | null | undefined) =>
 const formatUser = (value: string | null | undefined) =>
   value && value.trim().length > 0 ? value : '-';
 
+const inferProjectType = (name: string): ProjectType => {
+  if (/^hf\d+/i.test(name.trim())) {
+    return 'line';
+  }
+  return 'machine';
+};
+
+const normalizeProjectType = (value?: string | null): ProjectType | null => {
+  if (!value) return null;
+  return value.toLowerCase() === 'line' ? 'line' : 'machine';
+};
+
 const mapProject = (project: ProjectApi): Project => ({
   projeID: project.projeID,
   projeAdi: project.projeAdi,
@@ -38,6 +56,8 @@ const mapProject = (project: ProjectApi): Project => ({
   olusturanKullanici: formatUser(project.olusturanKullanici),
   sonDuzenlemeTarihi: formatDateTime(project.sonDuzenlemeTarihi),
   sonDuzenleyenKullanici: formatUser(project.sonDuzenleyenKullanici),
+  projectType: normalizeProjectType(project.projectType) ?? inferProjectType(project.projeAdi),
+  parentId: project.parentProjectId ?? null,
 });
 
 const ProjectList: React.FC = () => {
@@ -46,6 +66,12 @@ const ProjectList: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState('');
+  const [draftType, setDraftType] = useState<ProjectType>('machine');
+  const [draftParentId, setDraftParentId] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<ProjectType | 'all'>('all');
+  const [parentFilter, setParentFilter] = useState<string>('all');
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -53,7 +79,7 @@ const ProjectList: React.FC = () => {
         setIsLoading(true);
         setError(null);
         const response = await bridge.getProjects();
-        const formatted = (response as ProjectApi[]).map(mapProject);
+        const formatted = (response as ProjectApi[]).map((item) => mapProject(item));
         setProjects(formatted);
       } catch (err) {
         console.error('Projeler yuklenirken hata:', err);
@@ -67,20 +93,28 @@ const ProjectList: React.FC = () => {
   }, []);
 
   const handleCreateProject = async () => {
-    const projectName = window.prompt('Yeni projenin adini girin:');
+    const projectName = draftName.trim();
     if (!projectName || !user) {
       return;
     }
 
     try {
+      const parentId = draftType === 'machine' && draftParentId
+        ? Number(draftParentId)
+        : null;
       const response = await bridge.createProject(
         {
-        projeAdi: projectName,
-      },
+          projeAdi: projectName,
+          projectType: draftType,
+          parentProjectId: parentId,
+        },
         user?.username,
       );
       const created = mapProject(response as ProjectApi);
       setProjects((prev) => [...prev, created]);
+      setDraftName('');
+      setDraftType('machine');
+      setDraftParentId('');
     } catch (err) {
       console.error('Proje olusturulurken hata:', err);
       setError('Proje olusturulamadi.');
@@ -111,6 +145,17 @@ const ProjectList: React.FC = () => {
     );
   }
 
+  const parentOptions = projects.filter((project) => project.projectType === 'line');
+  const projectsById = new Map(projects.map((project) => [project.projeID, project]));
+  const filteredProjects = projects.filter((project) => {
+    const matchesSearch = searchQuery.trim().length === 0
+      || project.projeAdi.toLowerCase().includes(searchQuery.trim().toLowerCase());
+    const matchesType = typeFilter === 'all' || project.projectType === typeFilter;
+    const matchesParent = parentFilter === 'all'
+      || String(project.parentId ?? '') === parentFilter;
+    return matchesSearch && matchesType && matchesParent;
+  });
+
   return (
     <div className="project-page">
       <div className="project-list-container">
@@ -135,12 +180,97 @@ const ProjectList: React.FC = () => {
         </header>
 
         <div className="project-list-controls">
-          <p className="text-sm text-inventory-text-muted">
-            Toplam proje sayisi: <span className="font-semibold text-inventory-text-main">{projects.length}</span>
-          </p>
-          <button type="button" className="create-project-button" onClick={handleCreateProject}>
-            Yeni Proje Olustur
-          </button>
+          <div>
+            <p className="text-sm text-inventory-text-muted">
+              Toplam proje sayisi: <span className="font-semibold text-inventory-text-main">{projects.length}</span>
+            </p>
+            <p className="mt-1 text-xs text-inventory-text-muted">
+              Proje turunu ve gerekiyorsa bagli hat projesini girin.
+            </p>
+          </div>
+        </div>
+
+        <div className="project-create-card">
+          <h2>Yeni Proje Olustur</h2>
+          <div className="project-create-grid">
+            <label>
+              Proje Adi
+              <input
+                type="text"
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                placeholder="Orn. HF908 veya F430"
+              />
+            </label>
+            <label>
+              Proje Turu
+              <select
+                value={draftType}
+                onChange={(event) => setDraftType(event.target.value as ProjectType)}
+              >
+                <option value="machine">Tek Makine</option>
+                <option value="line">Hat Projesi</option>
+              </select>
+            </label>
+            <label>
+              Bagli Hat Projesi
+              <select
+                value={draftParentId}
+                onChange={(event) => setDraftParentId(event.target.value)}
+                disabled={draftType !== 'machine'}
+              >
+                <option value="">Secim yok</option>
+                {parentOptions.map((project) => (
+                  <option key={project.projeID} value={project.projeID}>
+                    {project.projeAdi}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="create-project-button" onClick={handleCreateProject}>
+              Yeni Proje Olustur
+            </button>
+          </div>
+        </div>
+
+        <div className="project-filter-card">
+          <div className="project-filter-grid">
+            <label>
+              Proje Ara
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Proje adi girin"
+              />
+            </label>
+            <label>
+              Tur Filtresi
+              <select
+                value={typeFilter}
+                onChange={(event) => setTypeFilter(event.target.value as ProjectType | 'all')}
+              >
+                <option value="all">Tum Projeler</option>
+                <option value="line">Hat Projeleri</option>
+                <option value="machine">Tek Makine</option>
+              </select>
+            </label>
+            <label>
+              Hat Projesi
+              <select
+                value={parentFilter}
+                onChange={(event) => setParentFilter(event.target.value)}
+                disabled={typeFilter === 'line'}
+              >
+                <option value="all">Tumu</option>
+                {parentOptions.map((project) => (
+                  <option key={project.projeID} value={project.projeID}>
+                    {project.projeAdi}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
 
         {error && (
@@ -158,18 +288,24 @@ const ProjectList: React.FC = () => {
                 <th>Olusturan</th>
                 <th>Son Duzenleme</th>
                 <th>Son Duzenleyen</th>
+                <th>Tur</th>
+                <th>Hat Projesi</th>
                 <th>Islemler</th>
               </tr>
             </thead>
             <tbody>
               {projects.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="project-empty">
+                  <td colSpan={8} className="project-empty">
                     Gosterilecek proje bulunamadi.
                   </td>
                 </tr>
               ) : (
-                projects.map((project) => (
+                filteredProjects.map((project) => {
+                  const parentName = project.parentId
+                    ? projectsById.get(project.parentId)?.projeAdi
+                    : '-';
+                  return (
                   <tr key={project.projeID}>
                     <td>
                       <p className="font-semibold text-inventory-text-main">{project.projeAdi}</p>
@@ -179,6 +315,8 @@ const ProjectList: React.FC = () => {
                     <td>{project.olusturanKullanici}</td>
                     <td>{project.sonDuzenlemeTarihi}</td>
                     <td>{project.sonDuzenleyenKullanici}</td>
+                    <td>{project.projectType === 'line' ? 'Hat Projesi' : 'Tek Makine'}</td>
+                    <td>{project.projectType === 'machine' ? (parentName ?? '-') : '-'}</td>
                     <td>
                       <div className="project-action-cell">
                         <Link to={`/dashboard/${project.projeID}`}>
@@ -201,7 +339,8 @@ const ProjectList: React.FC = () => {
                       </div>
                     </td>
                   </tr>
-                ))
+                );
+                })
               )}
             </tbody>
           </table>

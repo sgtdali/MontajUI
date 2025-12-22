@@ -473,7 +473,7 @@ export const bridge = {
       return response.data;
     }),
 
-  createProject: (payload: { projeAdi: string }, actor?: string) =>
+  createProject: (payload: { projeAdi: string; projectType?: string; parentProjectId?: number | null }, actor?: string) =>
     callBackend('CreateProjectAsync', [JSON.stringify(payload ?? {}), actor ?? null], async () => {
       const response = await apiClient.post('/api/projects', payload);
       return response.data;

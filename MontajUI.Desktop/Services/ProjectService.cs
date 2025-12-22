@@ -36,13 +36,21 @@ public class ProjectService
         var now = DateTime.UtcNow;
         var username = string.IsNullOrWhiteSpace(actor) ? Environment.UserName : actor.Trim();
 
+        var normalizedType = request.ProjectType?.Trim().ToLowerInvariant();
+        if (normalizedType != "line" && normalizedType != "machine")
+        {
+            normalizedType = "machine";
+        }
+
         var newProject = new Project
         {
             ProjeAdi = request.ProjeAdi,
             OlusturmaTarihi = now,
             OlusturanKullanici = username,
             SonDuzenlemeTarihi = now,
-            SonDuzenleyenKullanici = username
+            SonDuzenleyenKullanici = username,
+            ProjectType = normalizedType,
+            ParentProjectId = normalizedType == "machine" ? request.ParentProjectId : null,
         };
 
         context.Projects.Add(newProject);
@@ -81,4 +89,6 @@ public class ProjectService
 public class ProjectCreateRequest
 {
     public string ProjeAdi { get; set; } = string.Empty;
+    public string? ProjectType { get; set; }
+    public int? ParentProjectId { get; set; }
 }

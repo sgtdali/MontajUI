@@ -550,6 +550,14 @@ namespace MontajUI.Desktop.Migrations
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ParentProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProjectType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ProjeAdi")
                         .IsRequired()
                         .HasMaxLength(100)

@@ -33,6 +33,44 @@
     @apply flex flex-col gap-3 rounded-3xl border border-inventory-border-subtle bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between;
   }
 
+  .project-create-card {
+    @apply rounded-3xl border border-inventory-border-subtle bg-white p-6 shadow-sm;
+  }
+
+  .project-create-card h2 {
+    @apply text-lg font-semibold text-inventory-text-main;
+  }
+
+  .project-create-grid {
+    @apply mt-4 grid gap-4 md:grid-cols-[2fr_1fr_1fr_auto];
+  }
+
+  .project-create-grid label {
+    @apply flex flex-col gap-2 text-sm font-semibold text-inventory-text-main;
+  }
+
+  .project-create-grid input,
+  .project-create-grid select {
+    @apply rounded-xl border border-inventory-border-subtle bg-white px-3 py-2 text-sm text-inventory-text-main outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/40;
+  }
+
+  .project-filter-card {
+    @apply rounded-3xl border border-inventory-border-subtle bg-white p-5 shadow-sm;
+  }
+
+  .project-filter-grid {
+    @apply grid gap-4 sm:grid-cols-3;
+  }
+
+  .project-filter-grid label {
+    @apply flex flex-col gap-2 text-sm font-semibold text-inventory-text-main;
+  }
+
+  .project-filter-grid input,
+  .project-filter-grid select {
+    @apply rounded-xl border border-inventory-border-subtle bg-white px-3 py-2 text-sm text-inventory-text-main outline-none transition focus:border-inventory-primary focus:ring-2 focus:ring-inventory-primary/40;
+  }
+
   .create-project-button {
     @apply inline-flex items-center justify-center rounded-xl bg-green-600 px-5 py-2 text-sm font-semibold text-white shadow transition hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600;
   }

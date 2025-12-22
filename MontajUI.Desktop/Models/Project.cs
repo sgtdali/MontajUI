@@ -23,6 +23,11 @@ namespace MontajUI.Desktop.Models
         [StringLength(100)]
         public string? SonDuzenleyenKullanici { get; set; }
 
+        [StringLength(20)]
+        public string ProjectType { get; set; } = "machine";
+
+        public int? ParentProjectId { get; set; }
+
         // Navigation properties (Bu projedeki nodelar ve kenarlar)
         public virtual ICollection<Node> Nodes { get; set; }
         public virtual ICollection<Edge> Edges { get; set; }

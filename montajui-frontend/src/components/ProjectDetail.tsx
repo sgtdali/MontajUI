@@ -10,6 +10,8 @@ type Project = {
   olusturanKullanici: string;
   sonDuzenlemeTarihi: string;
   sonDuzenleyenKullanici: string;
+  projectType: ProjectType;
+  parentId: number | null;
 };
 
 type ProjectApi = {
@@ -19,7 +21,11 @@ type ProjectApi = {
   olusturanKullanici?: string | null;
   sonDuzenlemeTarihi?: string | null;
   sonDuzenleyenKullanici?: string | null;
+  projectType?: ProjectType | null;
+  parentProjectId?: number | null;
 };
+
+type ProjectType = 'line' | 'machine';
 
 const formatDate = (value: string) =>
   value ? new Date(value).toLocaleDateString('tr-TR') : '-';
@@ -30,6 +36,18 @@ const formatDateTime = (value: string | null | undefined) =>
 const formatUser = (value: string | null | undefined) =>
   value && value.trim().length > 0 ? value : '-';
 
+const normalizeProjectType = (value?: string | null): ProjectType | null => {
+  if (!value) return null;
+  return value.toLowerCase() === 'line' ? 'line' : 'machine';
+};
+
+const inferProjectType = (name: string): ProjectType => {
+  if (/^hf\d+/i.test(name.trim())) {
+    return 'line';
+  }
+  return 'machine';
+};
+
 const mapProject = (project: ProjectApi): Project => ({
   projeID: project.projeID,
   projeAdi: project.projeAdi,
@@ -37,6 +55,8 @@ const mapProject = (project: ProjectApi): Project => ({
   olusturanKullanici: formatUser(project.olusturanKullanici),
   sonDuzenlemeTarihi: formatDateTime(project.sonDuzenlemeTarihi),
   sonDuzenleyenKullanici: formatUser(project.sonDuzenleyenKullanici),
+  projectType: normalizeProjectType(project.projectType) ?? inferProjectType(project.projeAdi),
+  parentId: project.parentProjectId ?? null,
 });
 
 const ProjectDetail: React.FC = () => {
@@ -145,6 +165,15 @@ const ProjectDetail: React.FC = () => {
                 <span className="project-detail-label">Son Duzenleme</span>
                 <span className="project-detail-value">{project.sonDuzenlemeTarihi}</span>
                 <span className="project-detail-sub">Duzenleyen: {project.sonDuzenleyenKullanici}</span>
+              </div>
+              <div className="project-detail-item">
+                <span className="project-detail-label">Tur</span>
+                <span className="project-detail-value">
+                  {project.projectType === 'line' ? 'Hat Projesi' : 'Tek Makine'}
+                </span>
+                <span className="project-detail-sub">
+                  Bagli Hat: {project.parentId ?? '-'}
+                </span>
               </div>
             </div>
           </div>
