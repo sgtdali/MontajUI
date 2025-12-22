@@ -186,9 +186,9 @@ const ProjectList: React.FC = () => {
                             Dashboard
                           </button>
                         </Link>
-                        <Link to={`/editor/${project.projeID}`}>
-                          <button className="project-action-button editor" type="button">
-                            Editoru Ac
+                        <Link to={`/projects/${project.projeID}`}>
+                          <button className="project-action-button detail" type="button">
+                            Detay
                           </button>
                         </Link>
                         <button

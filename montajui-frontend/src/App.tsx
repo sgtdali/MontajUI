@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 
 import Login from './components/Login';
 import ProjectList from './components/ProjectList';
+import ProjectDetail from './components/ProjectDetail';
 import NodeEditor from './components/NodeEditor';
 import Dashboard from './components/Dashboard';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -16,7 +17,6 @@ import PersonnelListView from './components/personnel/PersonnelListView';
 import PersonnelProfileView from './components/personnel/PersonnelProfileView';
 import PersonnelReportsView from './components/personnel/PersonnelReportsView';
 import OverviewDashboardPage from './components/OverviewDashboardPage';
-import ProjectScheduler from './components/project-scheduler/ProjectScheduler';
 import { Toaster } from './components/ui/sonner';
 
 import './components/ProjectList.css';
@@ -36,7 +36,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<MainNavigation />} />
           <Route path="/projects" element={<ProjectList />} />
-          <Route path="/projects/scheduler" element={<ProjectScheduler />} />
+          <Route path="/projects/:projectId" element={<ProjectDetail />} />
           <Route path="/equipment" element={<EquipmentList />} />
           <Route path="/editor/:projectId" element={<NodeEditor />} />
           <Route path="/dashboard/:projectId" element={<Dashboard />} />

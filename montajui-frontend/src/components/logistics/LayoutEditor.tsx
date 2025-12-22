@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { GripHorizontal, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Crate, FieldLayout } from './types';
+import { Button } from '../ui/button';
 
 interface LayoutEditorProps {
   crates: Crate[];
@@ -133,23 +134,25 @@ const LayoutEditor: React.FC<LayoutEditorProps> = ({ crates, onUpdateCratePositi
           </p>
         </div>
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => setZoom((current) => Math.max(0.5, current - 0.2))}
-            className="rounded border border-slate-300 bg-white p-2 text-slate-600 hover:bg-slate-50"
           >
             <ZoomOut className="h-4 w-4" />
-          </button>
+          </Button>
           <span className="flex w-12 items-center justify-center text-xs font-mono">
             {Math.round(zoom * 100)}%
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => setZoom((current) => Math.min(3, current + 0.2))}
-            className="rounded border border-slate-300 bg-white p-2 text-slate-600 hover:bg-slate-50"
           >
             <ZoomIn className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
