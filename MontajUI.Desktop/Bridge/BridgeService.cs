@@ -24,6 +24,7 @@ public class BridgeService
     private readonly LocationService _locationService;
     private readonly SupplierService _supplierService;
     private readonly ProjectService _projectService;
+    private readonly ShipmentService _shipmentService;
     private readonly FlowService _flowService;
     private readonly MediaService _mediaService;
     private readonly CapacityService _capacityService;
@@ -42,6 +43,7 @@ public class BridgeService
         LocationService? locationService = null,
         SupplierService? supplierService = null,
         ProjectService? projectService = null,
+        ShipmentService? shipmentService = null,
         FlowService? flowService = null,
         MediaService? mediaService = null,
         CapacityService? capacityService = null,
@@ -59,6 +61,7 @@ public class BridgeService
         _locationService = locationService ?? new LocationService();
         _supplierService = supplierService ?? new SupplierService();
         _projectService = projectService ?? new ProjectService();
+        _shipmentService = shipmentService ?? new ShipmentService();
         _flowService = flowService ?? new FlowService();
         _mediaService = mediaService ?? new MediaService();
         _capacityService = capacityService ?? new CapacityService();
@@ -378,6 +381,13 @@ public class BridgeService
     }
 
     [ComVisible(true)]
+    public async Task<string> GetShipmentsAsync()
+    {
+        var data = await _shipmentService.GetShipmentsAsync();
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
     public async Task<string> GetProjectAsync(int id)
     {
         var data = await _projectService.GetProjectAsync(id);
@@ -389,6 +399,14 @@ public class BridgeService
     {
         var request = Deserialize<ProjectCreateRequest>(requestJson) ?? new ProjectCreateRequest();
         var data = await _projectService.CreateProjectAsync(request, actor);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> CreateShipmentAsync(string requestJson)
+    {
+        var request = Deserialize<ShipmentCreateRequest>(requestJson) ?? new ShipmentCreateRequest();
+        var data = await _shipmentService.CreateShipmentAsync(request);
         return Serialize(data);
     }
 

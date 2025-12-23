@@ -575,6 +575,50 @@ namespace MontajUI.Desktop.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("MontajUI.Desktop.Models.Shipment", b =>
+                {
+                    b.Property<int>("ShipmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ShipmentType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("land");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("planned");
+
+                    b.HasKey("ShipmentId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("Shipments");
+                });
+
             modelBuilder.Entity("MontajUI.Desktop.Models.Supplier", b =>
                 {
                     b.Property<int>("SupplierId")
@@ -829,6 +873,17 @@ namespace MontajUI.Desktop.Migrations
                     b.Navigation("Edges");
 
                     b.Navigation("Nodes");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.Shipment", b =>
+                {
+                    b.HasOne("MontajUI.Desktop.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("MontajUI.Desktop.Models.Supplier", b =>

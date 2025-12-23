@@ -26,6 +26,7 @@ public class AppDbContext : DbContext
     public DbSet<InventoryCountLine> InventoryCountLines => Set<InventoryCountLine>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<InventorySnapshot> InventorySnapshots => Set<InventorySnapshot>();
+    public DbSet<Shipment> Shipments => Set<Shipment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -157,6 +158,22 @@ public class AppDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.PayloadJson).IsRequired();
             entity.Property(e => e.UpdatedUtc).IsRequired();
+        });
+
+        modelBuilder.Entity<Shipment>(entity =>
+        {
+            entity.Property(s => s.Status)
+                .HasMaxLength(30)
+                .HasDefaultValue("planned");
+
+            entity.Property(s => s.ShipmentType)
+                .HasMaxLength(20)
+                .HasDefaultValue("land");
+
+            entity.HasOne(s => s.Project)
+                .WithMany()
+                .HasForeignKey(s => s.ProjectId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

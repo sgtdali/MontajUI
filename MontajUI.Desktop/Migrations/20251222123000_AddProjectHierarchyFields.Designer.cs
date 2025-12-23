@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -14,19 +15,13 @@ namespace MontajUI.Desktop.Migrations
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
-            modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.6")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
-
-            SqliteModelBuilderExtensions.UseAutoincrementColumns(modelBuilder);
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
 
             modelBuilder.Entity("MontajUI.Desktop.Models.Project", b =>
                 {
                     b.Property<int>("ProjeID")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
-
-                    SqlitePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjeID"));
 
                     b.Property<string>("OlusturanKullanici")
                         .HasMaxLength(100)

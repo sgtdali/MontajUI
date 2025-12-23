@@ -52,6 +52,8 @@ type BackendBridge = {
   GetProjectAsync: (id: number) => Promise<string>;
   CreateProjectAsync: (requestJson: string, actor?: string | null) => Promise<string>;
   DeleteProjectAsync: (id: number) => Promise<string>;
+  GetShipmentsAsync: () => Promise<string>;
+  CreateShipmentAsync: (requestJson: string) => Promise<string>;
   GetFlowAsync: (projectId: number, parentNodeId?: string | null) => Promise<string>;
   SaveFlowAsync: (projectId: number, flowDataJson: string, actor?: string | null) => Promise<string>;
   UploadNodeImageAsync: (requestJson: string) => Promise<string>;
@@ -482,6 +484,25 @@ export const bridge = {
   deleteProject: (projectId: number) =>
     callBackend('DeleteProjectAsync', [projectId], async () => {
       const response = await apiClient.delete(`/api/projects/${projectId}`);
+      return response.data;
+    }),
+
+  getShipments: () =>
+    callBackend('GetShipmentsAsync', [], async () => {
+      const response = await apiClient.get('/api/shipments');
+      return response.data;
+    }),
+
+  createShipment: (payload: {
+    name: string;
+    code?: string | null;
+    destination: string;
+    status: string;
+    shipmentType: string;
+    projectId: number;
+  }) =>
+    callBackend('CreateShipmentAsync', [JSON.stringify(payload ?? {})], async () => {
+      const response = await apiClient.post('/api/shipments', payload);
       return response.data;
     }),
 

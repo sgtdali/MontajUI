@@ -122,46 +122,46 @@ const LayoutEditor: React.FC<LayoutEditorProps> = ({ crates, onUpdateCratePositi
   }, [crates, field, pixelsPerMeter, onUpdateCratePosition]);
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 p-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
-            <GripHorizontal className="h-5 w-5 text-indigo-600" />
-            Field Layout Planner
-          </h2>
-          <p className="text-xs text-slate-500">
-            Real-scale visualization. 1 grid square = 1 meter. Field Size: {field.width}m x {field.length}m.
-          </p>
+    <div className="p-8 h-full min-h-0">
+      <div className="inventory-view flex h-full flex-col overflow-hidden">
+        <div className="inventory-view-header">
+          <div>
+            <h1 className="flex items-center gap-2">
+              <GripHorizontal className="h-5 w-5 text-inventory-primary" />
+              Saha Yerleşimi
+            </h1>
+            <p>
+              Gerçek ölçek. 1 kare = 1 metre. Alan: {field.width}m x {field.length}m.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              className="inventory-btn-outline"
+              onClick={() => setZoom((current) => Math.max(0.5, current - 0.2))}
+            >
+              <ZoomOut className="h-4 w-4" />
+            </Button>
+            <span className="flex w-12 items-center justify-center text-xs font-mono text-inventory-text-muted">
+              {Math.round(zoom * 100)}%
+            </span>
+            <Button
+              type="button"
+              className="inventory-btn-outline"
+              onClick={() => setZoom((current) => Math.min(3, current + 0.2))}
+            >
+              <ZoomIn className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setZoom((current) => Math.max(0.5, current - 0.2))}
-          >
-            <ZoomOut className="h-4 w-4" />
-          </Button>
-          <span className="flex w-12 items-center justify-center text-xs font-mono">
-            {Math.round(zoom * 100)}%
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setZoom((current) => Math.min(3, current + 0.2))}
-          >
-            <ZoomIn className="h-4 w-4" />
-          </Button>
+
+        <div className="relative flex-1 overflow-hidden bg-inventory-panel/70 rounded-2xl" ref={wrapperRef}>
+          <svg ref={svgRef} className="block h-full w-full touch-none" />
         </div>
-      </div>
 
-      <div className="relative flex-1 overflow-hidden bg-slate-100" ref={wrapperRef}>
-        <svg ref={svgRef} className="block h-full w-full touch-none" />
-      </div>
-
-      <div className="border-t bg-slate-50 p-2 text-center text-xs text-slate-500">
-        Drag crates to position them on the layout. Positions are saved in meters.
+        <div className="mt-4 rounded-2xl border border-inventory-border-subtle bg-inventory-panel/60 p-3 text-center text-xs text-inventory-text-muted">
+          Kasaları sürükleyip konumlandırın. Pozisyonlar metre olarak kaydedilir.
+        </div>
       </div>
     </div>
   );

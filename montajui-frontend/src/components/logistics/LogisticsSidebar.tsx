@@ -6,6 +6,7 @@ import {
   FileText,
   Map,
   LayoutDashboard,
+  Truck,
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import type { ViewState } from './types';
@@ -26,6 +27,7 @@ type LogisticsSidebarProps = {
 
 const navItems: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'shipments', label: '0. Shipments', icon: Truck },
   { id: 'products', label: '1. Inventory', icon: Package },
   { id: 'crates', label: '2. Packaging', icon: Box },
   { id: 'containers', label: '3. Load Containers', icon: ContainerIcon },
@@ -46,7 +48,6 @@ const LogisticsSidebar: React.FC<LogisticsSidebarProps> = ({
         <Box className="size-10" />
         Lojistik Yönetimi
       </h1>
-      <p className="text-xs mt-2 text-slate-500">Warehouse & Shipment Management</p>
     </div>
 
     <nav className="space-y-2">
