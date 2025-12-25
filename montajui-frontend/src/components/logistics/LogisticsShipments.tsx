@@ -100,9 +100,9 @@ const LogisticsShipments: React.FC<LogisticsShipmentsProps> = ({
       </div>
 
       <div className="row-start-2 row-end-3 min-h-0 space-y-4">
-        <Card className="mb-2">
+        <Card className="mb-8">
           <CardContent className="space-y-4 !pt-6">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-4">
               <div className="space-y-1 md:col-span-2">
                 <Label>Sevkiyat Ara</Label>
                 <div className="relative">
@@ -157,48 +157,44 @@ const LogisticsShipments: React.FC<LogisticsShipmentsProps> = ({
           </CardContent>
         </Card>
 
-        <div className="inventory-table-card inventory-scroll">
-          <Table className="inventory-table">
+        <div className="min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-6">Sevkiyat</TableHead>
-                <TableHead>Proje</TableHead>
-                <TableHead>Kod</TableHead>
-                <TableHead>Varış</TableHead>
-                <TableHead>Sevkiyat Tipi</TableHead>
-                <TableHead>Durum</TableHead>
-                <TableHead className="text-right pr-6">İşlemler</TableHead>
+                <TableHead className="pl-6 w-[25%] min-w-[300px] text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Sevkiyat</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Proje</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Kod</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Varış</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Sevkiyat Tipi</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Durum</TableHead>
+                <TableHead className="text-right pr-6 text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">İşlemler</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="inventory-table-empty">
+                  <TableCell colSpan={7} className="text-center text-slate-600">
                     Sevkiyat bulunamadı.
                   </TableCell>
                 </TableRow>
               ) : (
                 filtered.map((shipment) => (
                   <TableRow key={shipment.id}>
-                    <TableCell className="pl-6">
-                      <div className="inventory-table-title">{shipment.name}</div>
-                      <span className="inventory-table-subtitle">{shipment.code}</span>
+                    <TableCell className="pl-6 w-[25%] min-w-[300px] text-sm text-slate-700">
+                      <div className="font-semibold text-slate-900">{shipment.name}</div>
+                      <span className="text-sm text-slate-600">{shipment.code}</span>
                     </TableCell>
-                    <TableCell>{shipment.projectName || '-'}</TableCell>
-                    <TableCell>{shipment.code}</TableCell>
-                    <TableCell>{shipment.destination}</TableCell>
-                    <TableCell>{shipmentTypeLabels[shipment.shipmentType]}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className={statusStyles[shipment.status]}>
+                    <TableCell className="text-sm text-slate-700">{shipment.projectName || '-'}</TableCell>
+                    <TableCell className="text-sm text-slate-700">{shipment.code}</TableCell>
+                    <TableCell className="text-sm text-slate-700">{shipment.destination}</TableCell>
+                    <TableCell className="text-sm text-slate-700">{shipmentTypeLabels[shipment.shipmentType]}</TableCell>
+                    <TableCell className="text-sm text-slate-700">
+                      <Badge variant="secondary" className={`${statusStyles[shipment.status]} font-semibold`}>
                         {statusLabels[shipment.status]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right pr-6">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onOpenAssignCrates(shipment)}
-                      >
+                    <TableCell className="text-right pr-6 text-sm text-slate-700">
+                      <Button variant="ghost" size="sm" onClick={() => onOpenAssignCrates(shipment)}>
                         Kasa Ata
                       </Button>
                     </TableCell>

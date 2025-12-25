@@ -1,9 +1,10 @@
-import React from 'react';
-import { Upload, Download, Plus, Pencil, Copy, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Upload, Download, Plus, Pencil, Copy, Trash2, Search, X } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Input } from '../ui/input';
+import { Label } from '../ui/label';
 import {
   Select,
   SelectContent,
@@ -58,8 +59,38 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
   onStartEditing,
   onCloneProduct,
   onDeleteProduct,
-}) => (
-  <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
+}) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [lineFilter, setLineFilter] = useState('all');
+  const [machineFilter, setMachineFilter] = useState('all');
+
+  const filteredProducts = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return products.filter((product) => {
+      const matchesSearch =
+        !q ||
+        product.name.toLowerCase().includes(q) ||
+        product.sku.toLowerCase().includes(q);
+      const matchesLine =
+        lineFilter === 'all' ||
+        String(product.lineProjectId ?? '') === lineFilter;
+      const matchesMachine =
+        machineFilter === 'all' || String(product.projectId) === machineFilter;
+      return matchesSearch && matchesLine && matchesMachine;
+    });
+  }, [products, searchTerm, lineFilter, machineFilter]);
+
+  const clearSearch = () => setSearchTerm('');
+
+  const filteredMachineProjects = machineProjects.filter((project) => {
+    if (lineFilter !== 'all') {
+      return String(project.parentProjectId ?? '') === lineFilter;
+    }
+    return true;
+  });
+
+  return (
+    <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
     <div className="row-start-1 row-end-2 space-y-6 mb-8">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-slate-900 text-2xl font-bold">Tüm Ürünler</h2>
@@ -204,90 +235,159 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
       </Card>
     </div>
 
-<div className="row-start-2 row-end-3 min-h-0">
-      <div className="inventory-table-card inventory-scroll">
-        <Table className="inventory-table">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-6">Ürün Adı</TableHead>
-              <TableHead>Proje</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead>Ölçüler (mm)</TableHead>
-              <TableHead>Ağırlık</TableHead>
-              <TableHead>Durum</TableHead>
-              <TableHead className="text-right pr-6">İşlemler</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {products.length === 0 && (
+      <div className="row-start-2 row-end-3 min-h-0 space-y-4">
+        <Card className="mb-2">
+          <CardContent className="space-y-4 !pt-6">
+            <div className="grid gap-4 md:grid-cols-4">
+              <div className="space-y-1 md:col-span-2">
+                <Label>Ürün Ara</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 transform text-slate-400" />
+                  <Input
+                    placeholder="Ürün ara..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-10"
+                  />
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
+                      aria-label="Aramayı temizle"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label>Hat Projesi</Label>
+                <Select value={lineFilter} onValueChange={setLineFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Hat projesi seçin" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tüm Hatlar</SelectItem>
+                    {lineProjects
+                      .slice()
+                      .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
+                      .map((project) => (
+                        <SelectItem key={project.id} value={String(project.id)}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Makine Projesi</Label>
+                <Select value={machineFilter} onValueChange={setMachineFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Makine projesi seçin" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tüm Makineler</SelectItem>
+                    {filteredMachineProjects
+                      .slice()
+                      .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
+                      .map((project) => (
+                        <SelectItem key={project.id} value={String(project.id)}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={7} className="inventory-table-empty">
-                  Henüz ürün yok.
-                </TableCell>
+                <TableHead className="pl-6 w-[25%] min-w-[300px] text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Ürün Adı</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Proje</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">SKU</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Ölçüler (mm)</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Ağırlık</TableHead>
+                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Durum</TableHead>
+                <TableHead className="text-right pr-6 text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">İşlemler</TableHead>
               </TableRow>
-            )}
-            {products.map(p => (
-              <TableRow key={p.id}>
-                <TableCell className="pl-6">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color }} />
-                    <span className="inventory-table-title">{p.name}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="text-sm text-inventory-text-main">
-                    {projectsById.get(p.projectId) ?? '-'}
-                  </div>
-                  <div className="text-xs text-inventory-text-muted">
-                    Hat: {p.lineProjectId ? projectsById.get(p.lineProjectId) ?? '-' : '-'}
-                  </div>
-                </TableCell>
-                <TableCell>{p.sku}</TableCell>
-                <TableCell>
-                  {p.dimensions.length}x{p.dimensions.width}x{p.dimensions.height} mm
-                </TableCell>
-                <TableCell>{p.weight} kg</TableCell>
-                <TableCell>
-                  <Badge variant="secondary" className="bg-amber-100 text-amber-700 border-transparent">
-                    Paketlenmedi
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right pr-6">
-                  <div className="inventory-table-actions justify-end">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-slate-500 hover:text-blue-600"
-                      onClick={(e) => onStartEditing(p, e)}
-                    >
-                      <Pencil size={16} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-slate-500 hover:text-indigo-600"
-                      onClick={(e) => onCloneProduct(p, e)}
-                    >
-                      <Copy size={16} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-slate-500 hover:text-red-600"
-                      onClick={(e) => onDeleteProduct(p.id, e)}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {filteredProducts.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-slate-600">
+                    Henüz Ürün yok.
+                  </TableCell>
+                </TableRow>
+              )}
+              {filteredProducts.map(p => (
+                <TableRow key={p.id}>
+                  <TableCell className="pl-6 w-[25%] min-w-[300px] text-sm text-slate-700">
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color }} />
+                      <span className="font-semibold text-slate-900">{p.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm text-slate-700">
+                    <div className="text-sm text-slate-700">
+                      {projectsById.get(p.projectId) ?? '-'}
+                    </div>
+                    <div className="text-sm text-slate-600">
+                      Hat: {p.lineProjectId ? projectsById.get(p.lineProjectId) ?? '-' : '-'}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm font-semibold text-slate-600">{p.sku}</TableCell>
+                  <TableCell className="text-sm text-slate-700">
+                    {p.dimensions.length}x{p.dimensions.width}x{p.dimensions.height} mm
+                  </TableCell>
+                  <TableCell className="text-sm text-slate-700">{p.weight} kg</TableCell>
+                  <TableCell className="text-sm text-slate-700">
+                    <Badge variant="secondary" className="bg-amber-100 text-amber-700 border-transparent font-semibold">
+                      Paketlenmedi
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right pr-6 text-sm text-slate-700">
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-slate-500 hover:text-blue-600"
+                        onClick={(e) => onStartEditing(p, e)}
+                      >
+                        <Pencil size={16} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-slate-500 hover:text-indigo-600"
+                        onClick={(e) => onCloneProduct(p, e)}
+                      >
+                        <Copy size={16} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-slate-500 hover:text-red-600"
+                        onClick={(e) => onDeleteProduct(p.id, e)}
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </div>
     </div>
-  </div>
-);
+   
+  );
+};
 
 export default LogisticsProducts;
 

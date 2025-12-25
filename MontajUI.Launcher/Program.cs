@@ -6,7 +6,7 @@ namespace MontajUI.Launcher;
 
 internal static class Program
 {
-    private const string MasterPath = @"Z:\MontajUI\bin";
+    private const string MasterPath = @"\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\bin";
     private const string AppExeName = "MontajUI.Desktop.exe";
     private static readonly string LocalPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

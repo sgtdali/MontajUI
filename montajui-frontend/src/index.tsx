@@ -6,6 +6,10 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 
 if (typeof window !== 'undefined') {
+  if (window.location.pathname.endsWith('/index.html')) {
+    window.history.replaceState({}, '', '/');
+  }
+
   const suppressResizeObserverErrors = (event: ErrorEvent) => {
     if (
       event?.message === 'ResizeObserver loop completed with undelivered notifications.' ||
