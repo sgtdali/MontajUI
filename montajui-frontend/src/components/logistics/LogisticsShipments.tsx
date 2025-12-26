@@ -99,8 +99,8 @@ const LogisticsShipments: React.FC<LogisticsShipmentsProps> = ({
         )}
       </div>
 
-      <div className="row-start-2 row-end-3 min-h-0 space-y-4">
-        <Card className="mb-8">
+      <div className="row-start-2 row-end-3 min-h-0 flex flex-col gap-4">
+        <Card className="mb-2">
           <CardContent className="space-y-4 !pt-6">
             <div className="grid gap-4 md:grid-cols-4">
               <div className="space-y-1 md:col-span-2">
@@ -157,7 +157,7 @@ const LogisticsShipments: React.FC<LogisticsShipmentsProps> = ({
           </CardContent>
         </Card>
 
-        <div className="min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
           <Table>
             <TableHeader>
               <TableRow>

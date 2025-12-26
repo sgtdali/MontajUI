@@ -7,7 +7,6 @@ export interface Dimensions {
 export interface Product {
   id: string;
   name: string;
-  sku: string;
   dimensions: Dimensions;
   weight: number;
   color: string;

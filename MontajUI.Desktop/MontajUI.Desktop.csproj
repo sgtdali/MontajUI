@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>rom_logo.ico</ApplicationIcon>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -27,6 +28,10 @@
     <Content Include="web\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="rom_logo.ico" />
   </ItemGroup>
 
   <Target Name="CopyReactDistToOutput" AfterTargets="Build" Condition="Exists('$(ReactDistDir)')">

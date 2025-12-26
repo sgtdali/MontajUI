@@ -37,14 +37,6 @@ const LogisticsEditProductDialog: React.FC<LogisticsEditProductDialogProps> = ({
             />
           </div>
           <div className="space-y-1">
-            <Label>SKU</Label>
-            <Input
-              type="text"
-              value={editingProduct.sku}
-              onChange={e => onChange({ ...editingProduct, sku: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1">
             <Label>Dimensions (mm)</Label>
             <div className="flex gap-2">
               <Input

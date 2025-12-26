@@ -5,7 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         mc:Ignorable="d"
-        Title="MontajUI" Height="900" Width="1280">
+        Title="MontajUI" Height="900" Width="1280"
+        Icon="pack://application:,,,/rom_logo.ico">
     <Grid>
         <wv2:WebView2 x:Name="WebView" />
     </Grid>

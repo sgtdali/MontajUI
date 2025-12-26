@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Package,
   Box,
-  Container as ContainerIcon,
   FileText,
   Map,
   LayoutDashboard,
@@ -26,13 +25,12 @@ type LogisticsSidebarProps = {
 };
 
 const navItems: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'shipments', label: '0. Shipments', icon: Truck },
-  { id: 'products', label: '1. Inventory', icon: Package },
-  { id: 'crates', label: '2. Packaging', icon: Box },
-  { id: 'containers', label: '3. Load Containers', icon: ContainerIcon },
-  { id: 'reports', label: '4. Shipment Report', icon: FileText },
-  { id: 'field-layout', label: '5. Field Layout', icon: Map },
+  { id: 'dashboard', label: 'Gösterge Paneli', icon: LayoutDashboard },
+  { id: 'products', label: 'Envanter', icon: Package },
+  { id: 'crates', label: 'Paketleme', icon: Box },
+  { id: 'shipments', label: 'Sevkiyat ve Yükleme', icon: Truck },
+  { id: 'reports', label: 'Sevkiyat Raporu', icon: FileText },
+  { id: 'field-layout', label: 'Saha Yerleşimi', icon: Map },
 ];
 
 const LogisticsSidebar: React.FC<LogisticsSidebarProps> = ({

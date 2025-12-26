@@ -8,10 +8,9 @@ import { CONTAINER_TYPES, generateId, PRODUCT_COLORS } from './constants';
 import type { Container, Crate, Product, Shipment, ViewState } from './types';
 import LogisticsSidebar from './LogisticsSidebar';
 import LogisticsDashboard from './LogisticsDashboard';
-import LogisticsShipments from './LogisticsShipments';
+import LogisticsShipmentsLoading from './LogisticsShipmentsLoading';
 import LogisticsProducts from './LogisticsProducts';
 import LogisticsPackaging from './LogisticsPackaging';
-import LogisticsContainers from './LogisticsContainers';
 import LogisticsReports from './LogisticsReports';
 import LogisticsEditProductDialog from './LogisticsEditProductDialog';
 import LogisticsShipmentDialog from './LogisticsShipmentDialog';
@@ -95,7 +94,6 @@ const LogisticsModule: React.FC = () => {
     const product: Product = {
       id: generateId(),
       name: newProduct.name,
-      sku: `SKU-${Math.floor(Math.random() * 1000)}`,
       dimensions: {
         length: Number(newProduct.dimensions.length) || 100,
         width: Number(newProduct.dimensions.width) || 100,
@@ -243,11 +241,7 @@ const LogisticsModule: React.FC = () => {
       e.preventDefault();
     }
 
-    const crateToDelete = crates.find(c => c.id === id);
-    if (crateToDelete) {
-      setProducts(prev => [...prev, ...crateToDelete.contents]);
-      setCrates(prev => prev.filter(c => c.id !== id));
-    }
+    setCrates(prev => prev.filter(c => c.id !== id));
   };
 
   const deleteContainer = (id: string) => {
@@ -268,7 +262,6 @@ const LogisticsModule: React.FC = () => {
       ...product,
       id: generateId(),
       name: `${product.name} (Copy)`,
-      sku: `${product.sku}-COPY`,
     };
     setEditingProduct(clonedProduct);
   };
@@ -296,7 +289,7 @@ const LogisticsModule: React.FC = () => {
     setEditingProduct(null);
   };
 
-  const createCrate = () => {
+  const createCrate = (name: string) => {
     if (selectedProductsForCrate.length === 0) return;
     const lineId = Number(selectedLineProjectId);
     const machineId = Number(selectedMachineProjectId);
@@ -313,9 +306,10 @@ const LogisticsModule: React.FC = () => {
     const maxW = Math.max(...selectedProds.map(p => p.dimensions.width));
     const totalL = selectedProds.reduce((acc, p) => acc + p.dimensions.length, 0);
 
+    const resolvedName = name.trim() || `Crate-${crates.length + 1}`;
     const crate: Crate = {
       id: generateId(),
-      name: `Crate-${crates.length + 1}`,
+      name: resolvedName,
       dimensions: {
         length: totalL + (selectedProds.length * 5) + 20,
         width: maxW + 20,
@@ -331,7 +325,6 @@ const LogisticsModule: React.FC = () => {
     };
 
     setCrates([...crates, crate]);
-    setProducts(products.filter(p => !selectedProductsForCrate.includes(p.id)));
     setSelectedProductsForCrate([]);
   };
 
@@ -353,7 +346,8 @@ const LogisticsModule: React.FC = () => {
       const nextContainerId = containerId ?? null;
       const isLoaded = Boolean(nextContainerId);
       const nextStatus = isLoaded ? 'loaded' : c.shipmentId ? 'allocated' : 'staged';
-      return { ...c, containerId: nextContainerId, status: nextStatus };
+      const nextShipmentId = container?.shipmentId ?? c.shipmentId ?? null;
+      return { ...c, containerId: nextContainerId, status: nextStatus, shipmentId: nextShipmentId };
     }));
   };
 
@@ -428,7 +422,7 @@ const LogisticsModule: React.FC = () => {
       const container = containers.find((item) => item.id === containerId);
       const crate = crates.find((item) => item.id === crateId);
       if (!container || !crate) return;
-      if (crate.shipmentId !== container.shipmentId) return;
+      if (crate.shipmentId && crate.shipmentId !== container.shipmentId) return;
       assignCrateToContainer(crateId, containerId);
     }
   };
@@ -459,7 +453,6 @@ const LogisticsModule: React.FC = () => {
 
   const handleExportExcel = () => {
     const ws = XLSX.utils.json_to_sheet(products.map(p => ({
-      'Makine Kodu': p.sku,
       '�orǬn AdZ�': p.name,
       'En (mm)': p.dimensions.width,
       'Boy (mm)': p.dimensions.length,
@@ -518,7 +511,6 @@ const LogisticsModule: React.FC = () => {
       data.forEach((row: any) => {
         const quantity = Number(row['Adet']) || 1;
         const name = row['�orǬn AdZ�'];
-        const sku = row['Makine Kodu'];
         const width = Number(row['En (mm)']);
         const length = Number(row['Boy (mm)']);
         const height = Number(row['YǬkseklik (mm)']);
@@ -529,7 +521,6 @@ const LogisticsModule: React.FC = () => {
             importedProducts.push({
               id: generateId(),
               name: name,
-              sku: sku || `SKU-${Math.floor(Math.random() * 10000)}`,
               dimensions: {
                 width: width || 100,
                 length: length || 100,
@@ -612,18 +603,28 @@ const LogisticsModule: React.FC = () => {
         );
       case 'shipments':
         return (
-          <LogisticsShipments
+          <LogisticsShipmentsLoading
             shipments={shipments}
+            crates={crates}
+            containers={containers}
+            activeShipmentId={activeShipmentId}
             errorMessage={shipmentsError}
             onOpenNewShipment={() => setShipmentDialogOpen(true)}
-            onOpenAssignCrates={setAssignShipment}
             onExportExcel={handleExportShipmentsExcel}
+            onShipmentChange={setActiveShipmentId}
+            onAddContainer={addContainer}
+            onDeleteContainer={deleteContainer}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDropOnContainer={handleDropOnContainer}
+            onDropOnUnassigned={handleDropOnUnassigned}
           />
         );
       case 'products':
         return (
           <LogisticsProducts
             products={products}
+            crates={crates}
             newProduct={newProduct}
             lineProjects={lineProjects}
             machineProjects={machineProjects}
@@ -670,24 +671,8 @@ const LogisticsModule: React.FC = () => {
             }}
             selectedProductIds={selectedProductsForCrate}
             onToggleProductSelection={handleToggleProductSelection}
-            onCreateCrate={createCrate}
+            onCreateCrate={(name) => createCrate(name)}
             onDeleteCrate={deleteCrate}
-          />
-        );
-      case 'containers':
-        return (
-          <LogisticsContainers
-            containers={containers}
-            crates={crates}
-            shipments={shipments}
-            activeShipmentId={activeShipmentId}
-            onShipmentChange={setActiveShipmentId}
-            onAddContainer={addContainer}
-            onDeleteContainer={deleteContainer}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDropOnContainer={handleDropOnContainer}
-            onDropOnUnassigned={handleDropOnUnassigned}
           />
         );
       case 'reports':

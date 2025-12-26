@@ -31,28 +31,28 @@ const MainNavigation: React.FC = () => {
       {
         id: 'projects',
         title: 'Projeler',
-        description: 'Proje akışları, dashboard ve tüm dosyalar tek ekranda.',
+        description: 'Proje akÄ±ÅŸlarÄ±, dashboard ve tÃ¼m dosyalar tek ekranda.',
         accentColor: 'blue-500',
         action: () => navigate('/projects'),
       },
       {
         id: 'equipment',
         title: 'Aparat / Ekipman',
-        description: 'Atölye aparatlarınızı ve ekipman envanterinizi takip edin.',
+        description: 'AtÃ¶lye aparatlarÄ±nÄ±zÄ± ve ekipman envanterinizi takip edin.',
         accentColor: 'emerald-500',
         action: () => navigate('/equipment'),
       },
       {
         id: 'personnel',
         title: 'Personel',
-        description: 'İzin, görevlendirme ve çalışma durumlarını merkezi olarak yönetin.',
+        description: 'Ä°zin, gÃ¶revlendirme ve Ã§alÄ±ÅŸma durumlarÄ±nÄ± merkezi olarak yÃ¶netin.',
         accentColor: 'orange-500',
         action: () => navigate('/personnel/list'),
       },
       {
         id: 'logistics',
         title: 'Lojistik Planlama',
-        description: 'Paketleme, konteyner yukleme ve sevkiyat planlamasi.',
+        description: 'Paketleme, konteyner yÃ¼kleme ve sevkiyat planlamasÄ±.',
         accentColor: 'teal-600',
         action: () => navigate('/logistics'),
         icon: Truck,
@@ -60,14 +60,14 @@ const MainNavigation: React.FC = () => {
       {
         id: 'overview',
         title: 'Management Overview',
-        description: 'Proje KPI ve kaynak özetleri tek ekranda.',
+        description: 'Proje KPI ve kaynak Ã¶zetleri tek ekranda.',
         accentColor: 'purple-600',
         action: () => navigate('/reports/overview'),
       },
       {
         id: 'admin',
         title: 'Admin Panel',
-        description: 'Kullanıcı rollerini ve hesapları yönetin.',
+        description: 'KullanÄ±cÄ± rollerini ve hesaplarÄ± yÃ¶netin.',
         accentColor: 'slate-600',
         action: isAdmin ? () => navigate('/admin') : undefined,
         comingSoon: !isAdmin,
@@ -91,14 +91,14 @@ const MainNavigation: React.FC = () => {
           <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl space-y-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600">
-                Merhaba {user?.username ?? 'Kullanıcı'}
+                Merhaba {user?.username ?? 'KullanÄ±cÄ±'}
               </div>
               <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
-                Montaj operasyonlarınız için hafif ve hızlı bir kontrol merkezi
+                Montaj operasyonlarÄ±nÄ±z iÃ§in hafif ve hÄ±zlÄ± bir kontrol merkezi
               </h1>
               <p className="text-lg text-slate-600 leading-relaxed">
-                Projeler ve aparat listeleri tek merkezde. Ekip arkadaşlarınızla
-                aynı bilgiyi paylaşırken sürecinizi kontrol altında tutun.
+                Projeler ve aparat listeleri tek merkezde. Ekip arkadaÅŸlarÄ±nÄ±zla
+                aynÄ± bilgiyi paylaÅŸÄ±rken sÃ¼recinizi kontrol altÄ±nda tutun.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -115,7 +115,7 @@ const MainNavigation: React.FC = () => {
                 className="rounded-full text-slate-600 hover:bg-slate-100"
                 onClick={logout}
               >
-                Çıkış Yap
+                Ã‡Ã½kÃ½Ã¾ Yap
               </Button>
             </div>
           </div>
@@ -148,7 +148,7 @@ const MainNavigation: React.FC = () => {
                   </div>
                   {item.comingSoon && (
                     <Badge variant="secondary" className="bg-slate-100 text-slate-600">
-                      {item.badgeText ?? 'Yakında'}
+                      {item.badgeText ?? 'YakÄ±nda'}
                     </Badge>
                   )}
                 </div>
@@ -165,7 +165,7 @@ const MainNavigation: React.FC = () => {
 
               <CardFooter className="pt-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
-                  <span>Ayrıntılara bak</span>
+                  <span>AyrÄ±ntÄ±lara bak</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </CardFooter>

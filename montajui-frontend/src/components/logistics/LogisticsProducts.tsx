@@ -13,10 +13,11 @@ import {
   SelectValue,
 } from '../ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import type { Product } from './types';
+import type { Crate, Product } from './types';
 
 type LogisticsProductsProps = {
   products: Product[];
+  crates: Crate[];
   newProduct: Partial<Product>;
   lineProjects: Array<{ id: number; name: string }>;
   machineProjects: Array<{ id: number; name: string; parentProjectId?: number | null }>;
@@ -40,6 +41,7 @@ type LogisticsProductsProps = {
 
 const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
   products,
+  crates,
   newProduct,
   lineProjects,
   machineProjects,
@@ -64,13 +66,22 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
   const [lineFilter, setLineFilter] = useState('all');
   const [machineFilter, setMachineFilter] = useState('all');
 
+  const crateNameByProductId = useMemo(() => {
+    const map = new Map<string, string>();
+    crates.forEach((crate) => {
+      crate.contents.forEach((item) => {
+        map.set(item.id, crate.name);
+      });
+    });
+    return map;
+  }, [crates]);
+
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return products.filter((product) => {
       const matchesSearch =
         !q ||
-        product.name.toLowerCase().includes(q) ||
-        product.sku.toLowerCase().includes(q);
+        product.name.toLowerCase().includes(q);
       const matchesLine =
         lineFilter === 'all' ||
         String(product.lineProjectId ?? '') === lineFilter;
@@ -134,22 +145,23 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="full-width grid gap-4 md:grid-cols-3">
-          <label>
-          Ürün Adı
+          <div className="space-y-1">
+          <Label>Ürün Adı</Label>
           <Input
           type="text"
           placeholder="Örn: Motor Parçası A"
           value={newProduct.name || ''}
           onChange={e => onNewProductChange({ ...newProduct, name: e.target.value })}
           />
-          </label>
-          <label>
-          Hat Projesi
+          </div>
+          <div className="space-y-1">
+          <Label>Hat Projesi</Label>
           <Select value={selectedLineProjectId} onValueChange={onLineProjectChange}>
           <SelectTrigger>
           <SelectValue placeholder={isProjectsLoading ? 'Projeler yükleniyor...' : 'Hat projesi seçin'} />
           </SelectTrigger>
           <SelectContent>
+          <SelectItem value="none">Hat projesi yok</SelectItem>
           {lineProjects
           .slice()
           .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
@@ -160,9 +172,9 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
           ))}
           </SelectContent>
           </Select>
-          </label>
-          <label>
-          Makine Projesi
+          </div>
+          <div className="space-y-1">
+          <Label>Makine Projesi</Label>
           <Select value={selectedMachineProjectId} onValueChange={onMachineProjectChange}>
           <SelectTrigger>
           <SelectValue placeholder="Makine projesi seçin" />
@@ -170,7 +182,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
           <SelectContent>
           {machineProjects
           .filter((project) => {
-          if (selectedLineProjectId) {
+          if (selectedLineProjectId && selectedLineProjectId !== 'none') {
           return String(project.parentProjectId ?? '') === selectedLineProjectId;
           }
           return project.parentProjectId == null;
@@ -183,14 +195,14 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
           ))}
           </SelectContent>
           </Select>
-          </label>
+          </div>
           </div>
           {projectsError && (
           <div className="full-width text-xs text-red-600">{projectsError}</div>
           )}
           <div className="full-width grid gap-4 md:grid-cols-[2fr_1fr]">
-          <label>
-          Ölçüler (LxWxH mm)
+          <div className="space-y-1">
+          <Label>Ölçüler (LxWxH mm)</Label>
           <div className="flex gap-2">
           <Input
           type="number"
@@ -220,22 +232,22 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
           })}
           />
           </div>
-          </label>
-          <label>
-          Ağırlık (kg)
+          </div>
+          <div className="space-y-1">
+          <Label>Ağırlık (kg)</Label>
           <Input
           type="number"
           value={newProduct.weight || ''}
           onChange={e => onNewProductChange({ ...newProduct, weight: Number(e.target.value) })}
           />
-          </label>
+          </div>
           </div>
           </div>
         </CardContent>
       </Card>
     </div>
 
-      <div className="row-start-2 row-end-3 min-h-0 space-y-4">
+      <div className="row-start-2 row-end-3 min-h-0 flex flex-col gap-4">
         <Card className="mb-2">
           <CardContent className="space-y-4 !pt-6">
             <div className="grid gap-4 md:grid-cols-4">
@@ -303,13 +315,12 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
           </CardContent>
         </Card>
 
-        <div className="min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="pl-6 w-[25%] min-w-[300px] text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Ürün Adı</TableHead>
                 <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Proje</TableHead>
-                <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">SKU</TableHead>
                 <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Ölçüler (mm)</TableHead>
                 <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Ağırlık</TableHead>
                 <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">Durum</TableHead>
@@ -319,7 +330,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
             <TableBody>
               {filteredProducts.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-slate-600">
+                  <TableCell colSpan={6} className="text-center text-slate-600">
                     Henüz Ürün yok.
                   </TableCell>
                 </TableRow>
@@ -327,10 +338,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
               {filteredProducts.map(p => (
                 <TableRow key={p.id}>
                   <TableCell className="pl-6 w-[25%] min-w-[300px] text-sm text-slate-700">
-                    <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color }} />
-                      <span className="font-semibold text-slate-900">{p.name}</span>
-                    </div>
+                    <div className="font-semibold text-slate-900">{p.name}</div>
                   </TableCell>
                   <TableCell className="text-sm text-slate-700">
                     <div className="text-sm text-slate-700">
@@ -340,15 +348,20 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
                       Hat: {p.lineProjectId ? projectsById.get(p.lineProjectId) ?? '-' : '-'}
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm font-semibold text-slate-600">{p.sku}</TableCell>
                   <TableCell className="text-sm text-slate-700">
                     {p.dimensions.length}x{p.dimensions.width}x{p.dimensions.height} mm
                   </TableCell>
                   <TableCell className="text-sm text-slate-700">{p.weight} kg</TableCell>
                   <TableCell className="text-sm text-slate-700">
-                    <Badge variant="secondary" className="bg-amber-100 text-amber-700 border-transparent font-semibold">
-                      Paketlenmedi
-                    </Badge>
+                    {crateNameByProductId.has(p.id) ? (
+                      <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 border-transparent font-semibold">
+                        Paketlendi / {crateNameByProductId.get(p.id)}
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="bg-amber-100 text-amber-700 border-transparent font-semibold">
+                        Paketlenmedi
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell className="text-right pr-6 text-sm text-slate-700">
                     <div className="flex justify-end gap-2">
