@@ -25,6 +25,7 @@ public class BridgeService
     private readonly SupplierService _supplierService;
     private readonly ProjectService _projectService;
     private readonly ShipmentService _shipmentService;
+    private readonly LogisticsService _logisticsService;
     private readonly FlowService _flowService;
     private readonly MediaService _mediaService;
     private readonly CapacityService _capacityService;
@@ -44,6 +45,7 @@ public class BridgeService
         SupplierService? supplierService = null,
         ProjectService? projectService = null,
         ShipmentService? shipmentService = null,
+        LogisticsService? logisticsService = null,
         FlowService? flowService = null,
         MediaService? mediaService = null,
         CapacityService? capacityService = null,
@@ -62,6 +64,7 @@ public class BridgeService
         _supplierService = supplierService ?? new SupplierService();
         _projectService = projectService ?? new ProjectService();
         _shipmentService = shipmentService ?? new ShipmentService();
+        _logisticsService = logisticsService ?? new LogisticsService();
         _flowService = flowService ?? new FlowService();
         _mediaService = mediaService ?? new MediaService();
         _capacityService = capacityService ?? new CapacityService();
@@ -411,6 +414,83 @@ public class BridgeService
     }
 
     [ComVisible(true)]
+    public async Task<string> GetLogisticsStateAsync()
+    {
+        var data = await _logisticsService.GetLogisticsStateAsync();
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> CreateLogisticsProductAsync(string requestJson)
+    {
+        var request = Deserialize<LogisticsProductCreateRequest>(requestJson) ?? new LogisticsProductCreateRequest();
+        var data = await _logisticsService.CreateLogisticsProductAsync(request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> CreateLogisticsProductsAsync(string requestJson)
+    {
+        var request = Deserialize<List<LogisticsProductCreateRequest>>(requestJson)
+            ?? new List<LogisticsProductCreateRequest>();
+        var data = await _logisticsService.CreateLogisticsProductsAsync(request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> UpdateLogisticsProductAsync(string id, string requestJson)
+    {
+        var request = Deserialize<LogisticsProductUpdateRequest>(requestJson) ?? new LogisticsProductUpdateRequest();
+        var data = await _logisticsService.UpdateLogisticsProductAsync(id, request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> DeleteLogisticsProductAsync(string id)
+    {
+        await _logisticsService.DeleteLogisticsProductAsync(id);
+        return Serialize(new { success = true });
+    }
+
+    [ComVisible(true)]
+    public async Task<string> CreateLogisticsCrateAsync(string requestJson)
+    {
+        var request = Deserialize<LogisticsCrateCreateRequest>(requestJson) ?? new LogisticsCrateCreateRequest();
+        var data = await _logisticsService.CreateCrateAsync(request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> UpdateLogisticsCrateAsync(string id, string requestJson)
+    {
+        var request = Deserialize<LogisticsCrateUpdateRequest>(requestJson) ?? new LogisticsCrateUpdateRequest();
+        var data = await _logisticsService.UpdateCrateAsync(id, request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> DeleteLogisticsCrateAsync(string id)
+    {
+        await _logisticsService.DeleteCrateAsync(id);
+        return Serialize(new { success = true });
+    }
+
+    [ComVisible(true)]
+    public async Task<string> CreateLogisticsContainerAsync(string requestJson)
+    {
+        var request = Deserialize<LogisticsContainerCreateRequest>(requestJson) ?? new LogisticsContainerCreateRequest();
+        var data = await _logisticsService.CreateContainerAsync(request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> DeleteLogisticsContainerAsync(string id)
+    {
+        await _logisticsService.DeleteContainerAsync(id);
+        return Serialize(new { success = true });
+    }
+
+    [ComVisible(true)]
     public async Task<string> DeleteProjectAsync(int id)
     {
         await _projectService.DeleteProjectAsync(id);
@@ -438,6 +518,30 @@ public class BridgeService
         var request = Deserialize<NodeImageUploadRequest>(requestJson) ?? new NodeImageUploadRequest();
         var data = await _mediaService.UploadNodeImageAsync(request);
         return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public async Task<string> UploadShipmentCratePhotosAsync(string requestJson)
+    {
+        var request = Deserialize<ShipmentCratePhotoUploadRequest>(requestJson) ?? new ShipmentCratePhotoUploadRequest();
+        var data = await _mediaService.UploadShipmentCratePhotosAsync(request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
+    public Task<string> DeleteShipmentCratePhotosAsync(string requestJson)
+    {
+        var request = Deserialize<ShipmentCratePhotoDeleteRequest>(requestJson) ?? new ShipmentCratePhotoDeleteRequest();
+        var data = _mediaService.DeleteShipmentCratePhotos(request);
+        return Task.FromResult(Serialize(data));
+    }
+
+    [ComVisible(true)]
+    public Task<string> GetShipmentCratePhotoAsync(string requestJson)
+    {
+        var request = Deserialize<ShipmentCratePhotoFetchRequest>(requestJson) ?? new ShipmentCratePhotoFetchRequest();
+        var data = _mediaService.GetShipmentCratePhoto(request);
+        return Task.FromResult(Serialize(data));
     }
 
     [ComVisible(true)]

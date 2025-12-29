@@ -54,9 +54,22 @@ type BackendBridge = {
   DeleteProjectAsync: (id: number) => Promise<string>;
   GetShipmentsAsync: () => Promise<string>;
   CreateShipmentAsync: (requestJson: string) => Promise<string>;
+  GetLogisticsStateAsync: () => Promise<string>;
+  CreateLogisticsProductAsync: (requestJson: string) => Promise<string>;
+  CreateLogisticsProductsAsync: (requestJson: string) => Promise<string>;
+  UpdateLogisticsProductAsync: (id: string, requestJson: string) => Promise<string>;
+  DeleteLogisticsProductAsync: (id: string) => Promise<string>;
+  CreateLogisticsCrateAsync: (requestJson: string) => Promise<string>;
+  UpdateLogisticsCrateAsync: (id: string, requestJson: string) => Promise<string>;
+  DeleteLogisticsCrateAsync: (id: string) => Promise<string>;
+  CreateLogisticsContainerAsync: (requestJson: string) => Promise<string>;
+  DeleteLogisticsContainerAsync: (id: string) => Promise<string>;
   GetFlowAsync: (projectId: number, parentNodeId?: string | null) => Promise<string>;
   SaveFlowAsync: (projectId: number, flowDataJson: string, actor?: string | null) => Promise<string>;
   UploadNodeImageAsync: (requestJson: string) => Promise<string>;
+  UploadShipmentCratePhotosAsync: (requestJson: string) => Promise<string>;
+  DeleteShipmentCratePhotosAsync: (requestJson: string) => Promise<string>;
+  GetShipmentCratePhotoAsync: (requestJson: string) => Promise<string>;
   GetPeopleCapacityAsync: (startDateIso?: string | null, endDateIso?: string | null) => Promise<string>;
   GetMachineReservationsAsync: (machineName?: string | null) => Promise<string>;
   CalculateScenarioAsync: (requestJson: string) => Promise<string>;
@@ -114,6 +127,22 @@ const callBackend = async <T>(
   }
 
   throw new Error('Native bridge is unavailable. Run inside the desktop app.');
+};
+
+type ShipmentCratePhoto = {
+  fileName: string;
+  base64Data: string;
+  contentType: string;
+};
+
+type LogisticsProductPayload = {
+  id: string;
+  name: string;
+  dimensions: { length: number; width: number; height: number };
+  weight: number;
+  color?: string;
+  projectId: number;
+  lineProjectId?: number | null;
 };
 
 export const bridge = {
@@ -506,6 +535,39 @@ export const bridge = {
       return response.data;
     }),
 
+  getLogisticsState: () =>
+    callBackend('GetLogisticsStateAsync', [], async () => {
+      const response = await apiClient.get('/api/logistics/state');
+      return response.data;
+    }),
+
+  createLogisticsProduct: (payload: LogisticsProductPayload) =>
+    callBackend('CreateLogisticsProductAsync', [JSON.stringify(payload ?? {})]),
+
+  createLogisticsProducts: (payload: LogisticsProductPayload[]) =>
+    callBackend('CreateLogisticsProductsAsync', [JSON.stringify(payload ?? [])]),
+
+  updateLogisticsProduct: (id: string, payload: LogisticsProductPayload) =>
+    callBackend('UpdateLogisticsProductAsync', [id, JSON.stringify(payload ?? {})]),
+
+  deleteLogisticsProduct: (id: string) =>
+    callBackend('DeleteLogisticsProductAsync', [id]),
+
+  createLogisticsCrate: (payload: Record<string, unknown>) =>
+    callBackend('CreateLogisticsCrateAsync', [JSON.stringify(payload ?? {})]),
+
+  updateLogisticsCrate: (id: string, payload: Record<string, unknown>) =>
+    callBackend('UpdateLogisticsCrateAsync', [id, JSON.stringify(payload ?? {})]),
+
+  deleteLogisticsCrate: (id: string) =>
+    callBackend('DeleteLogisticsCrateAsync', [id]),
+
+  createLogisticsContainer: (payload: Record<string, unknown>) =>
+    callBackend('CreateLogisticsContainerAsync', [JSON.stringify(payload ?? {})]),
+
+  deleteLogisticsContainer: (id: string) =>
+    callBackend('DeleteLogisticsContainerAsync', [id]),
+
   getFlow: (projectId: number, parentNodeId?: string | null) =>
     callBackend(
       'GetFlowAsync',
@@ -538,6 +600,22 @@ export const bridge = {
       });
       return response.data;
     }),
+
+  uploadShipmentCratePhotos: (payload: {
+    projectName: string;
+    crateName: string;
+    files: Array<{ fileName: string; base64Data: string }>;
+  }) =>
+    callBackend('UploadShipmentCratePhotosAsync', [JSON.stringify(payload ?? {})]),
+
+  deleteShipmentCratePhotos: (payload: { projectName: string; crateName: string }) =>
+    callBackend('DeleteShipmentCratePhotosAsync', [JSON.stringify(payload ?? {})]),
+
+  getShipmentCratePhoto: (payload: { projectName: string; crateName: string }) =>
+    callBackend<ShipmentCratePhoto>(
+      'GetShipmentCratePhotoAsync',
+      [JSON.stringify(payload ?? {})],
+    ),
 
   fetchPeopleCapacity: (startDate?: string, endDate?: string) =>
     callBackend(

@@ -388,6 +388,193 @@ namespace MontajUI.Desktop.Migrations
                     b.ToTable("InventorySnapshots", (string)null);
                 });
 
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsContainer", b =>
+                {
+                    b.Property<string>("ContainerId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Height")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Length")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MaxWeight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ShipmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Width")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ContainerId");
+
+                    b.HasIndex("ShipmentId");
+
+                    b.ToTable("LogisticsContainers");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsCrate", b =>
+                {
+                    b.Property<string>("CrateId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContainerId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Height")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("LineProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Length")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PositionX")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PositionY")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Rotation")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ShipmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("WeightCapacity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Width")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("CrateId");
+
+                    b.HasIndex("ContainerId");
+
+                    b.HasIndex("LineProjectId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ShipmentId");
+
+                    b.ToTable("LogisticsCrates");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsCrateItem", b =>
+                {
+                    b.Property<int>("LogisticsCrateItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CrateId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("LogisticsCrateItemId");
+
+                    b.HasIndex("CrateId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("LogisticsCrateItems");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsProduct", b =>
+                {
+                    b.Property<string>("ProductId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Height")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("LineProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Length")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Width")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProductId");
+
+                    b.HasIndex("LineProjectId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("LogisticsProducts");
+                });
+
             modelBuilder.Entity("MontajUI.Desktop.Models.ItemLocationStock", b =>
                 {
                     b.Property<int>("ItemLocationStockId")
@@ -773,6 +960,85 @@ namespace MontajUI.Desktop.Migrations
                     b.Navigation("Location");
                 });
 
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsContainer", b =>
+                {
+                    b.HasOne("MontajUI.Desktop.Models.Shipment", "Shipment")
+                        .WithMany()
+                        .HasForeignKey("ShipmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Shipment");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsCrate", b =>
+                {
+                    b.HasOne("MontajUI.Desktop.Models.LogisticsContainer", "Container")
+                        .WithMany("Crates")
+                        .HasForeignKey("ContainerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MontajUI.Desktop.Models.Project", "LineProject")
+                        .WithMany()
+                        .HasForeignKey("LineProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MontajUI.Desktop.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Desktop.Models.Shipment", "Shipment")
+                        .WithMany()
+                        .HasForeignKey("ShipmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Container");
+
+                    b.Navigation("LineProject");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Shipment");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsCrateItem", b =>
+                {
+                    b.HasOne("MontajUI.Desktop.Models.LogisticsCrate", "Crate")
+                        .WithMany("Items")
+                        .HasForeignKey("CrateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MontajUI.Desktop.Models.LogisticsProduct", "Product")
+                        .WithMany("CrateItems")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Crate");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsProduct", b =>
+                {
+                    b.HasOne("MontajUI.Desktop.Models.Project", "LineProject")
+                        .WithMany()
+                        .HasForeignKey("LineProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MontajUI.Desktop.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LineProject");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("MontajUI.Desktop.Models.InventoryMovement", b =>
                 {
                     b.HasOne("MontajUI.Desktop.Models.EquipmentItem", "EquipmentItem")
@@ -856,6 +1122,21 @@ namespace MontajUI.Desktop.Migrations
             modelBuilder.Entity("MontajUI.Desktop.Models.Location", b =>
                 {
                     b.Navigation("ItemLocationStocks");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsContainer", b =>
+                {
+                    b.Navigation("Crates");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsCrate", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("MontajUI.Desktop.Models.LogisticsProduct", b =>
+                {
+                    b.Navigation("CrateItems");
                 });
 
             modelBuilder.Entity("MontajUI.Desktop.Models.Node", b =>

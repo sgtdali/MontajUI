@@ -27,6 +27,10 @@ public class AppDbContext : DbContext
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<InventorySnapshot> InventorySnapshots => Set<InventorySnapshot>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<LogisticsProduct> LogisticsProducts => Set<LogisticsProduct>();
+    public DbSet<LogisticsCrate> LogisticsCrates => Set<LogisticsCrate>();
+    public DbSet<LogisticsCrateItem> LogisticsCrateItems => Set<LogisticsCrateItem>();
+    public DbSet<LogisticsContainer> LogisticsContainers => Set<LogisticsContainer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -174,6 +178,89 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(s => s.ProjectId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<LogisticsProduct>(entity =>
+        {
+            entity.HasKey(p => p.ProductId);
+            entity.Property(p => p.ProductId).HasMaxLength(50);
+            entity.Property(p => p.Name).HasMaxLength(200);
+            entity.Property(p => p.Color).HasMaxLength(50);
+            entity.Property(p => p.Length).HasPrecision(18, 2);
+            entity.Property(p => p.Width).HasPrecision(18, 2);
+            entity.Property(p => p.Height).HasPrecision(18, 2);
+            entity.Property(p => p.Weight).HasPrecision(18, 2);
+            entity.HasOne(p => p.Project)
+                .WithMany()
+                .HasForeignKey(p => p.ProjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.LineProject)
+                .WithMany()
+                .HasForeignKey(p => p.LineProjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<LogisticsCrate>(entity =>
+        {
+            entity.HasKey(c => c.CrateId);
+            entity.Property(c => c.CrateId).HasMaxLength(50);
+            entity.Property(c => c.Name).HasMaxLength(100);
+            entity.Property(c => c.Status).HasMaxLength(30);
+            entity.Property(c => c.ContainerId).HasMaxLength(50);
+            entity.Property(c => c.Length).HasPrecision(18, 2);
+            entity.Property(c => c.Width).HasPrecision(18, 2);
+            entity.Property(c => c.Height).HasPrecision(18, 2);
+            entity.Property(c => c.WeightCapacity).HasPrecision(18, 2);
+            entity.Property(c => c.PositionX).HasPrecision(18, 2);
+            entity.Property(c => c.PositionY).HasPrecision(18, 2);
+            entity.Property(c => c.Rotation).HasPrecision(18, 2);
+            entity.HasOne(c => c.Shipment)
+                .WithMany()
+                .HasForeignKey(c => c.ShipmentId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(c => c.Container)
+                .WithMany(c => c.Crates)
+                .HasForeignKey(c => c.ContainerId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(c => c.Project)
+                .WithMany()
+                .HasForeignKey(c => c.ProjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.LineProject)
+                .WithMany()
+                .HasForeignKey(c => c.LineProjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<LogisticsCrateItem>(entity =>
+        {
+            entity.HasKey(i => i.LogisticsCrateItemId);
+            entity.Property(i => i.CrateId).HasMaxLength(50);
+            entity.Property(i => i.ProductId).HasMaxLength(50);
+            entity.HasOne(i => i.Crate)
+                .WithMany(c => c.Items)
+                .HasForeignKey(i => i.CrateId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(i => i.Product)
+                .WithMany(p => p.CrateItems)
+                .HasForeignKey(i => i.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LogisticsContainer>(entity =>
+        {
+            entity.HasKey(c => c.ContainerId);
+            entity.Property(c => c.ContainerId).HasMaxLength(50);
+            entity.Property(c => c.Name).HasMaxLength(100);
+            entity.Property(c => c.Type).HasMaxLength(20);
+            entity.Property(c => c.Length).HasPrecision(18, 2);
+            entity.Property(c => c.Width).HasPrecision(18, 2);
+            entity.Property(c => c.Height).HasPrecision(18, 2);
+            entity.Property(c => c.MaxWeight).HasPrecision(18, 2);
+            entity.HasOne(c => c.Shipment)
+                .WithMany()
+                .HasForeignKey(c => c.ShipmentId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

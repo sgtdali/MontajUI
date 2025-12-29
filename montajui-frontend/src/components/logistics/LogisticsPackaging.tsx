@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Box, Trash2 } from 'lucide-react';
+import { Box, Printer, Trash2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -24,6 +24,7 @@ import {
 } from '../ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import type { Crate, CrateStatus, Product } from './types';
+import { bridge } from '../../api/bridge';
 
 type LogisticsPackagingProps = {
   products: Product[];
@@ -39,6 +40,11 @@ type LogisticsPackagingProps = {
   selectedProductIds: string[];
   onToggleProductSelection: (id: string) => void;
   onCreateCrate: (name: string) => void;
+  onUploadCratePhotos: (payload: {
+    projectName: string;
+    crateName: string;
+    files: Array<{ fileName: string; base64Data: string }>;
+  }) => Promise<void>;
   onDeleteCrate: (id: string, e?: React.MouseEvent) => void;
 };
 
@@ -68,6 +74,7 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
   selectedProductIds,
   onToggleProductSelection,
   onCreateCrate,
+  onUploadCratePhotos,
   onDeleteCrate,
 }) => {
   const [crateSearch, setCrateSearch] = useState('');
@@ -75,6 +82,9 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
   const [crateMachineFilter, setCrateMachineFilter] = useState('all');
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [crateName, setCrateName] = useState('');
+  const [cratePhotos, setCratePhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const selectedMachineId = Number(selectedMachineProjectId);
   const selectedLineId = Number(selectedLineProjectId);
@@ -122,12 +132,232 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
     });
   }, [crates, crateLineFilter, crateMachineFilter, crateSearch]);
 
-  const handleCreateCrate = () => {
+  const resolveProjectNameForCrate = (crate: Crate) => {
+    if (crate.lineProjectId != null) {
+      return lineProjects.find((project) => project.id === crate.lineProjectId)?.name ?? '';
+    }
+    return machineProjects.find((project) => project.id === crate.projectId)?.name ?? '';
+  };
+
+  const buildProjectCode = (projectName: string) => {
+    const trimmed = projectName.trim();
+    if (!trimmed) return 'PRJ';
+    return trimmed.toUpperCase();
+  };
+
+  const openCrateReport = async (crate: Crate) => {
+    const projectName = resolveProjectNameForCrate(crate) || '-';
+    const projectCode = buildProjectCode(projectName);
+    const totalWeight = crate.contents.reduce((acc, item) => acc + (item.weight || 0), 0);
+    const reportDate = new Date().toLocaleString('tr-TR');
+    let photoMarkup = '<div class="photo-placeholder">FOTOGRAF</div>';
+
+    try {
+      if (projectName !== '-') {
+        const photo = await bridge.getShipmentCratePhoto({
+          projectName,
+          crateName: crate.name,
+        });
+        if (photo?.base64Data && photo?.contentType) {
+          const dataUrl = `data:${photo.contentType};base64,${photo.base64Data}`;
+          photoMarkup = `<img src="${dataUrl}" alt="Kasa Fotograf" />`;
+        }
+      }
+    } catch (error) {
+      console.error('Kasa fotografi getirilemedi', error);
+    }
+    const rows = crate.contents.map((item, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>-</td>
+        <td>${item.name}</td>
+        <td class="right">${item.weight?.toFixed(2) ?? '0'} kg</td>
+      </tr>
+    `).join('');
+
+    const html = `
+      <!doctype html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>Kasa Detay Raporu</title>
+          <style>
+            @page { size: A4; margin: 24mm 20mm; }
+            * { box-sizing: border-box; }
+            body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; }
+            .page { border: 1px solid #e2e8f0; border-radius: 20px; padding: 28px; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+            .title { font-size: 24px; font-weight: 800; }
+            .subtitle { margin-top: 6px; font-weight: 700; color: #0f172a; }
+            .subtitle .project { margin-left: 6px; font-weight: 700; color: #475569; }
+            .date { margin-top: 16px; font-weight: 700; }
+            .badge { background: #0f172a; color: #fff; border-radius: 12px; padding: 10px 16px; text-align: center; min-width: 120px; }
+            .badge small { display: block; font-size: 11px; letter-spacing: 1px; color: #94a3b8; }
+            .divider { margin: 18px 0 20px; border-top: 2px solid #0f172a; }
+            .summary { display: grid; grid-template-columns: 0.9fr 1.5fr 0.8fr; gap: 16px; margin-bottom: 14px; align-items: stretch; }
+            .stack { display: grid; gap: 12px; }
+            .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+            .card.blue { background: #f0f7ff; border-color: #cfe5ff; }
+            .card h4 { margin: 0 0 6px; font-size: 11px; color: #64748b; letter-spacing: .5px; }
+            .card .value { font-size: 18px; font-weight: 800; }
+            .dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+            .photo { border: 1px solid #e2e8f0; border-radius: 16px; background: #fff7ed; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+            .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+            .photo-placeholder { color: #94a3b8; font-size: 14px; letter-spacing: 1px; }
+            .logo { border: 1px solid #e2e8f0; border-radius: 16px; background: #fbbf24; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 32px; color: #111827; }
+            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+            thead th { background: #0f172a; color: #fff; font-size: 12px; padding: 10px; text-align: left; }
+            tbody td { border-bottom: 1px solid #e2e8f0; padding: 10px; font-size: 12px; }
+            .right { text-align: right; }
+            .signatures { display: flex; justify-content: space-between; margin-top: 40px; }
+            .sig { width: 40%; color: #64748b; font-size: 11px; }
+            .sig .line { margin-top: 30px; border-top: 1px solid #e2e8f0; }
+            .sig .name { margin-top: 6px; color: #0f172a; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="page">
+            <div class="header">
+              <div>
+                <div class="title">KASA DETAY RAPORU</div>
+                <div class="subtitle">LOGIPLAN PRO <span class="project">${projectName}</span></div>
+                <div class="date">${reportDate}</div>
+              </div>
+              <div class="badge">
+                <small>PROJE KODU</small>
+                ${projectCode}
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="summary">
+              <div class="stack">
+                <div class="card">
+                  <h4>KASA ADI</h4>
+                  <div class="value">${crate.name}</div>
+                </div>
+                <div class="card blue">
+                  <h4>TOPLAM AGIRLIK</h4>
+                  <div class="value">${totalWeight.toFixed(2)} KG</div>
+                </div>
+              </div>
+              <div class="photo">
+                ${photoMarkup}
+              </div>
+              <div class="logo">RM</div>
+            </div>
+            <div class="dims">
+              <div class="card">
+                <h4>BOY (MM)</h4>
+                <div class="value">${Math.round(crate.dimensions.length)}</div>
+              </div>
+              <div class="card">
+                <h4>EN (MM)</h4>
+                <div class="value">${Math.round(crate.dimensions.width)}</div>
+              </div>
+              <div class="card">
+                <h4>YUKSEKLIK (MM)</h4>
+                <div class="value">${Math.round(crate.dimensions.height)}</div>
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px;">SIRA</th>
+                  <th style="width:140px;">SKU / KOD</th>
+                  <th>URUN ACIKLAMASI</th>
+                  <th class="right" style="width:120px;">AGIRLIK</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows || '<tr><td colspan="4">Urun bulunamadi.</td></tr>'}
+              </tbody>
+            </table>
+            <div class="signatures">
+              <div class="sig">
+                HAZIRLAYAN
+                <div class="line"></div>
+                <div class="name">Lojistik Sorumlusu</div>
+              </div>
+              <div class="sig" style="text-align:right;">
+                KONTROL / ONAY
+                <div class="line"></div>
+                <div class="name">Operasyon Muduru</div>
+              </div>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank', 'width=900,height=1200');
+    if (!printWindow) return;
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.onload = () => {
+      printWindow.print();
+    };
+  };
+
+  const readFileAsDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(new Error('Failed to read file.'));
+      reader.readAsDataURL(file);
+    });
+
+  const resolveProjectName = () => {
+    const lineId = Number(selectedLineProjectId);
+    if (Number.isFinite(lineId) && lineId > 0) {
+      return lineProjects.find((project) => project.id === lineId)?.name ?? '';
+    }
+
+    const machineId = Number(selectedMachineProjectId);
+    if (Number.isFinite(machineId) && machineId > 0) {
+      return machineProjects.find((project) => project.id === machineId)?.name ?? '';
+    }
+
+    return '';
+  };
+
+  const handleCreateCrate = async () => {
     const trimmedName = crateName.trim();
     if (!trimmedName) return;
-    onCreateCrate(trimmedName);
-    setCrateName('');
-    setCreateDialogOpen(false);
+    setPhotoError(null);
+    setIsSubmitting(true);
+
+    try {
+      if (cratePhotos.length > 0) {
+        const projectName = resolveProjectName();
+        if (!projectName) {
+          setPhotoError('Fotograf eklemek icin proje secimi gerekli.');
+          return;
+        }
+
+        const files = await Promise.all(cratePhotos.map(async (file) => ({
+          fileName: file.name,
+          base64Data: await readFileAsDataUrl(file),
+        })));
+
+        await onUploadCratePhotos({
+          projectName,
+          crateName: trimmedName,
+          files,
+        });
+      }
+
+      onCreateCrate(trimmedName);
+      setCrateName('');
+      setCratePhotos([]);
+      setCreateDialogOpen(false);
+    } catch (error) {
+      console.error('Kasa fotografi yuklenemedi', error);
+      setPhotoError('Fotograflar kaydedilemedi.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -280,11 +510,28 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                 placeholder="Örn: HF908 - Kasa 01"
               />
             </div>
+            <div className="space-y-1">
+              <Label>Kasa fotograflari</Label>
+              <Input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(event) => setCratePhotos(Array.from(event.target.files ?? []))}
+              />
+              {cratePhotos.length > 0 && (
+                <div className="text-xs text-slate-500">
+                  {cratePhotos.length} fotograf secildi.
+                </div>
+              )}
+            </div>
+            {photoError && (
+              <p className="text-xs text-red-600">{photoError}</p>
+            )}
             <AlertDialogFooter>
               <AlertDialogCancel>Vazgeç</AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleCreateCrate}
-                disabled={!crateName.trim()}
+                disabled={!crateName.trim() || isSubmitting}
               >
                 Oluştur
               </AlertDialogAction>
@@ -373,6 +620,15 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                       <span className="font-semibold text-inventory-text-main">{crate.name}</span>
                     </div>
                     <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={() => openCrateReport(crate)}
+                      >
+                        <Printer size={14} />
+                        PDF
+                      </Button>
                       <Badge variant="secondary" className={crateStatusStyles[crate.status]}>
                         {crateStatusLabels[crate.status]}
                       </Badge>

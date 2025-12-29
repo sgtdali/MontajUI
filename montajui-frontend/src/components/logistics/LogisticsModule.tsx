@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { bridge } from '../../api/bridge';
 import LayoutEditor from './LayoutEditor';
@@ -81,7 +82,7 @@ const LogisticsModule: React.FC = () => {
     return 'machine';
   };
 
-  const addProduct = () => {
+  const addProduct = async () => {
     if (!newProduct.name || !newProduct.dimensions) return;
     const selectedMachineId = Number(productMachineProjectId);
     if (!Number.isFinite(selectedMachineId) || selectedMachineId <= 0) return;
@@ -104,7 +105,13 @@ const LogisticsModule: React.FC = () => {
       projectId: selectedMachineId,
       lineProjectId: resolvedLineId,
     };
-    setProducts([...products, product]);
+    try {
+      const created = await bridge.createLogisticsProduct(product);
+      setProducts((prev) => [...prev, created as Product]);
+    } catch (error) {
+      console.error('Urun kaydedilemedi', error);
+      toast.error('Urun kaydedilemedi.');
+    }
     setNewProduct({ dimensions: { length: 0, width: 0, height: 0 } });
     setProductLineProjectId('');
     setProductMachineProjectId('');
@@ -155,6 +162,7 @@ const LogisticsModule: React.FC = () => {
         setProjects(mapped);
       } catch (error) {
         console.error('Projeler yuklenemedi', error);
+        toast.error('Projeler yuklenemedi.');
         setProjectsError('Proje listesi yuklenemedi.');
       } finally {
         setIsProjectsLoading(false);
@@ -182,11 +190,28 @@ const LogisticsModule: React.FC = () => {
         setShipments(mapped);
       } catch (error) {
         console.error('Sevkiyatlar yuklenemedi', error);
+        toast.error('Sevkiyatlar yuklenemedi.');
         setShipmentsError('Sevkiyat listesi yuklenemedi.');
       }
     };
 
     void loadShipments();
+  }, []);
+
+  useEffect(() => {
+    const loadLogisticsState = async () => {
+      try {
+        const response = await bridge.getLogisticsState();
+        setProducts((response as { products?: Product[] }).products ?? []);
+        setCrates((response as { crates?: Crate[] }).crates ?? []);
+        setContainers((response as { containers?: Container[] }).containers ?? []);
+      } catch (error) {
+        console.error('Lojistik veriler yuklenemedi', error);
+        toast.error('Lojistik veriler yuklenemedi.');
+      }
+    };
+
+    void loadLogisticsState();
   }, []);
 
   const addShipment = async () => {
@@ -221,36 +246,80 @@ const LogisticsModule: React.FC = () => {
       setShipmentDialogOpen(false);
     } catch (error) {
       console.error('Sevkiyat kaydedilemedi', error);
+      toast.error('Sevkiyat kaydedilemedi.');
       setShipmentsError('Sevkiyat kaydedilemedi.');
     }
   };
 
-  const deleteProduct = (id: string, e?: React.MouseEvent) => {
+  const deleteProduct = async (id: string, e?: React.MouseEvent) => {
     if (e) {
       e.stopPropagation();
       e.preventDefault();
+    }
+
+    try {
+      await bridge.deleteLogisticsProduct(id);
+    } catch (error) {
+      console.error('Urun silinemedi', error);
+      toast.error('Urun silinemedi.');
     }
 
     setProducts(prev => prev.filter(p => p.id !== id));
     setSelectedProductsForCrate(prev => prev.filter(pid => pid !== id));
   };
 
-  const deleteCrate = (id: string, e?: React.MouseEvent) => {
+  const deleteCrate = async (id: string, e?: React.MouseEvent) => {
     if (e) {
       e.stopPropagation();
       e.preventDefault();
     }
 
+    const crate = crates.find((item) => item.id === id);
+    if (crate) {
+      const projectId = crate.lineProjectId ?? crate.projectId;
+      const projectName = projectsById.get(projectId ?? -1);
+      if (projectName) {
+        void bridge.deleteShipmentCratePhotos({
+          projectName,
+          crateName: crate.name,
+        });
+      }
+    }
+
+    try {
+      await bridge.deleteLogisticsCrate(id);
+    } catch (error) {
+      console.error('Kasa silinemedi', error);
+      toast.error('Kasa silinemedi.');
+    }
+
     setCrates(prev => prev.filter(c => c.id !== id));
   };
 
-  const deleteContainer = (id: string) => {
+  const deleteContainer = async (id: string) => {
     setCrates(prev => prev.map(c => {
       if (c.containerId !== id) return c;
       const nextStatus = c.shipmentId ? 'allocated' : 'staged';
       return { ...c, containerId: null, status: nextStatus };
     }));
     setContainers(prev => prev.filter(c => c.id !== id));
+
+    try {
+      await bridge.deleteLogisticsContainer(id);
+      const cratesToUpdate = crates.filter((crate) => crate.containerId === id);
+      await Promise.all(
+        cratesToUpdate.map((crate) =>
+          bridge.updateLogisticsCrate(crate.id, {
+            containerId: null,
+            setContainerId: true,
+            status: crate.shipmentId ? 'allocated' : 'staged',
+          }),
+        ),
+      );
+    } catch (error) {
+      console.error('Konteyner silinemedi', error);
+      toast.error('Konteyner silinemedi.');
+    }
   };
 
   const cloneProduct = (product: Product, e?: React.MouseEvent) => {
@@ -274,7 +343,7 @@ const LogisticsModule: React.FC = () => {
     setEditingProduct({ ...product });
   };
 
-  const saveEditedProduct = () => {
+  const saveEditedProduct = async () => {
     if (!editingProduct) return;
 
     setProducts(prev => {
@@ -286,10 +355,22 @@ const LogisticsModule: React.FC = () => {
       return [...prev, editingProduct];
     });
 
+    try {
+      const exists = products.some(p => p.id === editingProduct.id);
+      if (exists) {
+        await bridge.updateLogisticsProduct(editingProduct.id, editingProduct);
+      } else {
+        await bridge.createLogisticsProduct(editingProduct);
+      }
+    } catch (error) {
+      console.error('Urun kaydedilemedi', error);
+      toast.error('Urun kaydedilemedi.');
+    }
+
     setEditingProduct(null);
   };
 
-  const createCrate = (name: string) => {
+  const createCrate = async (name: string) => {
     if (selectedProductsForCrate.length === 0) return;
     const lineId = Number(selectedLineProjectId);
     const machineId = Number(selectedMachineProjectId);
@@ -324,11 +405,37 @@ const LogisticsModule: React.FC = () => {
       position: { x: 0, y: 0, rotation: 0 },
     };
 
-    setCrates([...crates, crate]);
+    try {
+      const created = await bridge.createLogisticsCrate({
+        id: crate.id,
+        name: crate.name,
+        dimensions: crate.dimensions,
+        weightCapacity: crate.weightCapacity,
+        status: crate.status,
+        projectId: crate.projectId,
+        lineProjectId: crate.lineProjectId,
+        shipmentId: crate.shipmentId,
+        containerId: crate.containerId,
+        position: crate.position,
+        productIds: selectedProds.map((item) => item.id),
+      });
+      setCrates((prev) => [...prev, created as Crate]);
+    } catch (error) {
+      console.error('Kasa kaydedilemedi', error);
+      toast.error('Kasa kaydedilemedi.');
+    }
     setSelectedProductsForCrate([]);
   };
 
-  const addContainer = (type: '20ft' | '40ft' | 'Truck', shipmentId: number) => {
+  const uploadCratePhotos = async (payload: {
+    projectName: string;
+    crateName: string;
+    files: Array<{ fileName: string; base64Data: string }>;
+  }) => {
+    await bridge.uploadShipmentCratePhotos(payload);
+  };
+
+  const addContainer = async (type: '20ft' | '40ft' | 'Truck', shipmentId: number) => {
     const template = CONTAINER_TYPES[type];
     const container: Container = {
       id: generateId(),
@@ -336,11 +443,25 @@ const LogisticsModule: React.FC = () => {
       ...template,
       shipmentId,
     };
-    setContainers([...containers, container]);
+    try {
+      const created = await bridge.createLogisticsContainer({
+        id: container.id,
+        name: container.name,
+        type: container.type,
+        dimensions: container.dimensions,
+        maxWeight: container.maxWeight,
+        shipmentId: container.shipmentId,
+      });
+      setContainers((prev) => [...prev, created as Container]);
+    } catch (error) {
+      console.error('Konteyner kaydedilemedi', error);
+      toast.error('Konteyner kaydedilemedi.');
+    }
   };
 
   const assignCrateToContainer = (crateId: string, containerId: string | null) => {
     const container = containerId ? containers.find((item) => item.id === containerId) : null;
+    const crate = crates.find((item) => item.id === crateId);
     setCrates(prev => prev.map(c => {
       if (c.id !== crateId) return c;
       const nextContainerId = containerId ?? null;
@@ -349,10 +470,28 @@ const LogisticsModule: React.FC = () => {
       const nextShipmentId = container?.shipmentId ?? c.shipmentId ?? null;
       return { ...c, containerId: nextContainerId, status: nextStatus, shipmentId: nextShipmentId };
     }));
+
+    const nextStatus = containerId ? 'loaded' : crate?.shipmentId ? 'allocated' : 'staged';
+    void bridge.updateLogisticsCrate(crateId, {
+      containerId,
+      setContainerId: true,
+      shipmentId: container?.shipmentId ?? null,
+      setShipmentId: Boolean(container?.shipmentId),
+      status: nextStatus,
+    }).catch((error) => {
+      console.error('Kasa guncellenemedi', error);
+      toast.error('Kasa guncellenemedi.');
+    });
   };
 
   const updateCratePosition = (id: string, x: number, y: number, rotation: number) => {
     setCrates(prev => prev.map(c => c.id === id ? { ...c, position: { x, y, rotation } } : c));
+    void bridge.updateLogisticsCrate(id, {
+      position: { x, y, rotation },
+    }).catch((error) => {
+      console.error('Kasa pozisyonu guncellenemedi', error);
+      toast.error('Kasa pozisyonu guncellenemedi.');
+    });
   };
 
   const escapeHtml = (value: string) =>
@@ -447,6 +586,21 @@ const LogisticsModule: React.FC = () => {
         status: 'allocated',
       };
     }));
+
+    void Promise.all(
+      crateIds.map((crateId) =>
+        bridge.updateLogisticsCrate(crateId, {
+          shipmentId,
+          setShipmentId: true,
+          containerId: null,
+          setContainerId: true,
+          status: 'allocated',
+        }),
+      ),
+    ).catch((error) => {
+      console.error('Kasalar sevkiyata atanamadi', error);
+      toast.error('Kasalar sevkiyata atanamadi.');
+    });
   };
 
   // --- EXCEL HANDLING ---
@@ -535,7 +689,14 @@ const LogisticsModule: React.FC = () => {
         }
       });
 
-      setProducts(prev => [...prev, ...importedProducts]);
+      void bridge.createLogisticsProducts(importedProducts)
+        .then((created) => {
+          setProducts(prev => [...prev, ...(created as Product[])]);
+        })
+        .catch((error) => {
+          console.error('Urunler kaydedilemedi', error);
+          toast.error('Urunler kaydedilemedi.');
+        });
     };
     reader.readAsArrayBuffer(file);
 
@@ -672,6 +833,7 @@ const LogisticsModule: React.FC = () => {
             selectedProductIds={selectedProductsForCrate}
             onToggleProductSelection={handleToggleProductSelection}
             onCreateCrate={(name) => createCrate(name)}
+            onUploadCratePhotos={uploadCratePhotos}
             onDeleteCrate={deleteCrate}
           />
         );
