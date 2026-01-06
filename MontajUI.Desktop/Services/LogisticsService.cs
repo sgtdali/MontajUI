@@ -48,7 +48,8 @@ public class LogisticsService
                 group => group
                     .Select(item => productLookup.TryGetValue(item.ProductId, out var product) ? product : null)
                     .Where(product => product != null)
-                    .ToList()!
+                    .Select(product => product!)
+                    .ToList()
             );
 
         var crateDtos = crates.Select(crate =>

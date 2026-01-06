@@ -49,6 +49,15 @@ module.exports = {
           DEFAULT: '#f1f5f9',
           foreground: '#64748b',
         },
+        brand: {
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          200: '#e2e8f0',
+          400: '#94a3b8',
+          500: '#64748b',
+          600: '#334155',
+          700: '#1e293b',
+        },
 
         // 🔹 senin mevcut "inventory" ad alanın (aynen korunuyor)
         inventory: {

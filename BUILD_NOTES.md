@@ -14,6 +14,12 @@ Bu dosya, dev ortamindan build/production ortamina gecis icin degistirilmesi vey
   - `\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\Shipment_Photos`
 - Production'da gerekiyorsa bu yolu config/ENV ile ayri hale getirin.
 
+## Takimhane Urun Gorselleri
+
+- **UNC yol:** `MontajUI.Desktop/Services/EquipmentImageService.cs` icinde `DefaultImageRoot` su an:
+  - `\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\Takımhane_Resimler`
+- **Override:** `MONTAJUI_EQUIPMENT_IMAGE_ROOT` ile production yolu ayarlanabilir.
+
 ## Bridge ve HTTP Fallback
 
 - `montajui-frontend/src/api/bridge.ts` sadece **dev** ortamda HTTP fallback kullanir.

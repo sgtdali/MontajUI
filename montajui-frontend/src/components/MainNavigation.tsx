@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ArrowRight, Truck } from 'lucide-react';
+import { ArrowRight, MapPin, Truck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 type NavItem = {
@@ -56,6 +56,14 @@ const MainNavigation: React.FC = () => {
         accentColor: 'teal-600',
         action: () => navigate('/logistics'),
         icon: Truck,
+      },
+      {
+        id: 'field-ops',
+        title: 'Saha Operasyon',
+        description: 'Saha kurulumlari, gorev kartlari ve makine kutuphanesi.',
+        accentColor: 'amber-500',
+        action: () => navigate('/saha-operasyon'),
+        icon: MapPin,
       },
       {
         id: 'overview',
@@ -178,4 +186,5 @@ const MainNavigation: React.FC = () => {
 };
 
 export default MainNavigation;
+
 

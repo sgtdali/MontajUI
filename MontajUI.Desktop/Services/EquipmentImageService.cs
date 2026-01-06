@@ -4,7 +4,7 @@ namespace MontajUI.Desktop.Services;
 
 public class EquipmentImageService
 {
-    private const string DefaultImageRoot = @"\\sunucu\Data\REPKON_ORTAK\Ortak\Takimhane\Prod\Takimhane Resimler";
+    private const string DefaultImageRoot = @"\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\Takımhane_Resimler";
     private static readonly string[] AllowedExtensions = { ".png", ".jpg", ".jpeg" };
 
     public async Task<EquipmentImageResult?> GetEquipmentImageAsync(string sku)
