@@ -55,7 +55,6 @@ const MainNavigation: React.FC = () => {
         description: 'Paketleme, konteyner yükleme ve sevkiyat planlaması.',
         accentColor: 'teal-600',
         action: () => navigate('/logistics'),
-        icon: Truck,
       },
       {
         id: 'field-ops',
@@ -63,7 +62,6 @@ const MainNavigation: React.FC = () => {
         description: 'Saha kurulumlari, gorev kartlari ve makine kutuphanesi.',
         accentColor: 'amber-500',
         action: () => navigate('/saha-operasyon'),
-        icon: MapPin,
       },
       {
         id: 'overview',
@@ -123,7 +121,7 @@ const MainNavigation: React.FC = () => {
                 className="rounded-full text-slate-600 hover:bg-slate-100"
                 onClick={logout}
               >
-                Çýkýþ Yap
+                Çıkış Yap
               </Button>
             </div>
           </div>
@@ -143,9 +141,6 @@ const MainNavigation: React.FC = () => {
               <CardHeader className="pb-2">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      #{item.id}
-                    </span>
                     {item.icon && (
                       <span
                         className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-${item.accentColor}/10 text-${item.accentColor}`}
