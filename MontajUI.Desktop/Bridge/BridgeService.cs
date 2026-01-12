@@ -414,6 +414,14 @@ public class BridgeService
     }
 
     [ComVisible(true)]
+    public async Task<string> UpdateShipmentAsync(int id, string requestJson)
+    {
+        var request = Deserialize<ShipmentUpdateRequest>(requestJson) ?? new ShipmentUpdateRequest();
+        var data = await _shipmentService.UpdateShipmentAsync(id, request);
+        return Serialize(data);
+    }
+
+    [ComVisible(true)]
     public async Task<string> GetLogisticsStateAsync()
     {
         var data = await _logisticsService.GetLogisticsStateAsync();

@@ -519,8 +519,8 @@ const LogisticsModule: React.FC = () => {
     const containerTable =
       rows.length > 0
         ? `<table><thead><tr><th>Container</th><th>Type</th><th>Crates</th></tr></thead><tbody>${rows.join(
-            '',
-          )}</tbody></table>`
+          '',
+        )}</tbody></table>`
         : '<p>No containers loaded yet.</p>';
 
     return `
@@ -601,6 +601,19 @@ const LogisticsModule: React.FC = () => {
       console.error('Kasalar sevkiyata atanamadi', error);
       toast.error('Kasalar sevkiyata atanamadi.');
     });
+  };
+
+  const updateShipmentStatus = async (shipmentId: number, status: Shipment['status']) => {
+    try {
+      await bridge.updateShipment(shipmentId, { status });
+      setShipments((prev) =>
+        prev.map((s) => (s.id === shipmentId ? { ...s, status } : s)),
+      );
+      toast.success(`Sevkiyat durumu guncellendi: ${status}`);
+    } catch (error) {
+      console.error('Sevkiyat durumu guncellenemedi', error);
+      toast.error('Sevkiyat durumu guncellenemedi.');
+    }
   };
 
   // --- EXCEL HANDLING ---
@@ -779,6 +792,7 @@ const LogisticsModule: React.FC = () => {
             onDragOver={handleDragOver}
             onDropOnContainer={handleDropOnContainer}
             onDropOnUnassigned={handleDropOnUnassigned}
+            onUpdateShipmentStatus={updateShipmentStatus}
           />
         );
       case 'products':

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Box, Container as ContainerIcon, Download, GripVertical, Plus, Search, Trash2, X } from 'lucide-react';
+import { Box, Container as ContainerIcon, Download, GripVertical, Plus, Search, Trash2, Truck, X } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
@@ -38,6 +38,7 @@ type LogisticsShipmentsLoadingProps = {
   onDragOver: (e: React.DragEvent) => void;
   onDropOnContainer: (e: React.DragEvent, containerId: string) => void;
   onDropOnUnassigned: (e: React.DragEvent) => void;
+  onUpdateShipmentStatus: (shipmentId: number, status: ShipmentStatus) => void;
 };
 
 const statusLabels: Record<ShipmentStatus, string> = {
@@ -73,6 +74,7 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
   onDragOver,
   onDropOnContainer,
   onDropOnUnassigned,
+  onUpdateShipmentStatus,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<ShipmentStatus | 'all'>('all');
@@ -106,28 +108,36 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
 
   return (
     <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr_1fr] gap-6">
-      <div className="row-start-1 row-end-2">
+      <div className="row-start-1 row-end-2 flex items-center justify-between">
         <h2 className="text-slate-900 text-2xl font-bold">Sevkiyat ve Yükleme</h2>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            className="inventory-btn-outline"
+            onClick={onExportExcel}
+          >
+            <Download size={16} /> Excel Çıkart
+          </Button>
+          <Button className="inventory-btn-primary" onClick={onOpenNewShipment}>
+            <Plus size={16} /> Yeni Sevkiyat
+          </Button>
+
+          {hasShipment && selectedShipment && selectedShipment.status !== 'delivered' && (
+            <Button
+              className={selectedShipment.status === 'planned' ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}
+              onClick={() => {
+                const nextStatus: ShipmentStatus = selectedShipment.status === 'planned' ? 'in-transit' : 'delivered';
+                onUpdateShipmentStatus(selectedShipment.id, nextStatus);
+              }}
+            >
+              <Truck className="size-4" />
+              {selectedShipment.status === 'planned' ? 'Sevkiyatı Başlat (Yola Çıkar)' : 'Teslim Edildi Olarak İşaretle'}
+            </Button>
+          )}
+        </div>
       </div>
 
       <section className="row-start-2 row-end-3 min-h-0 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900">Sevkiyatlar</h3>
-            <p className="text-sm text-slate-600">Sevkiyat oluşturun ve kasaları atayın.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              className="inventory-btn-outline bg-white text-inventory-text-main border-inventory-border-subtle"
-              onClick={onExportExcel}
-            >
-              <Download size={16} /> Excel Çıkart
-            </Button>
-            <Button className="inventory-btn-primary" onClick={onOpenNewShipment}>
-              <Plus size={16} /> Yeni Sevkiyat
-            </Button>
-          </div>
-        </div>
 
         {errorMessage && (
           <div className="inventory-banner error" role="alert">
@@ -230,34 +240,34 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
                 filteredShipments.map((shipment) => {
                   const isSelected = shipment.id === selectedShipmentId;
                   return (
-                  <TableRow
-                    key={shipment.id}
-                    onClick={() => onShipmentChange(String(shipment.id))}
-                    className={`cursor-pointer ${isSelected ? 'bg-inventory-panel' : 'hover:bg-slate-50'}`}
-                  >
-                    <TableCell className="pl-6 w-[25%] min-w-[300px] text-sm text-slate-700">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-900">{shipment.name}</span>
-                        {isSelected && (
-                          <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-transparent">
-                            Aktif
-                          </Badge>
-                        )}
-                      </div>
-                      <span className="text-sm text-slate-600">{shipment.code}</span>
-                    </TableCell>
-                    <TableCell className="text-sm text-slate-700">{shipment.projectName || '-'}</TableCell>
-                    <TableCell className="text-sm text-slate-700">{shipment.code}</TableCell>
-                    <TableCell className="text-sm text-slate-700">{shipment.destination}</TableCell>
-                    <TableCell className="text-sm text-slate-700">{shipmentTypeLabels[shipment.shipmentType]}</TableCell>
-                    <TableCell className="text-sm text-slate-700">
-                      <Badge variant="secondary" className={`${statusStyles[shipment.status]} font-semibold`}>
-                        {statusLabels[shipment.status]}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+                    <TableRow
+                      key={shipment.id}
+                      onClick={() => onShipmentChange(String(shipment.id))}
+                      className={`cursor-pointer ${isSelected ? 'bg-inventory-panel' : 'hover:bg-slate-50'}`}
+                    >
+                      <TableCell className="pl-6 w-[25%] min-w-[300px] text-sm text-slate-700">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900">{shipment.name}</span>
+                          {isSelected && (
+                            <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-transparent">
+                              Aktif
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-sm text-slate-600">{shipment.code}</span>
+                      </TableCell>
+                      <TableCell className="text-sm text-slate-700">{shipment.projectName || '-'}</TableCell>
+                      <TableCell className="text-sm text-slate-700">{shipment.code}</TableCell>
+                      <TableCell className="text-sm text-slate-700">{shipment.destination}</TableCell>
+                      <TableCell className="text-sm text-slate-700">{shipmentTypeLabels[shipment.shipmentType]}</TableCell>
+                      <TableCell className="text-sm text-slate-700">
+                        <Badge variant="secondary" className={`${statusStyles[shipment.status]} font-semibold`}>
+                          {statusLabels[shipment.status]}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -274,6 +284,7 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
             {Object.keys(CONTAINER_TYPES).map((type) => (
               <Button
                 key={type}
+                variant="outline"
                 onClick={() => onAddContainer(type as '20ft' | '40ft' | 'Truck', selectedShipmentId)}
                 disabled={!hasShipment}
                 className="inventory-btn-outline whitespace-nowrap"

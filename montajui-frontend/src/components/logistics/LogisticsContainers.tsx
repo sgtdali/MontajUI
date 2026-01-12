@@ -126,6 +126,7 @@ const LogisticsContainers: React.FC<LogisticsContainersProps> = ({
             {Object.keys(CONTAINER_TYPES).map(type => (
               <Button
                 key={type}
+                variant="outline"
                 onClick={() => onAddContainer(type as '20ft' | '40ft' | 'Truck', selectedShipmentId)}
                 disabled={!hasShipment}
                 className="inventory-btn-outline whitespace-nowrap"

@@ -137,6 +137,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = ({ crates, onUpdateCratePositi
           <div className="flex items-center gap-2">
             <Button
               type="button"
+              variant="outline"
               className="inventory-btn-outline"
               onClick={() => setZoom((current) => Math.max(0.5, current - 0.2))}
             >
@@ -147,6 +148,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = ({ crates, onUpdateCratePositi
             </span>
             <Button
               type="button"
+              variant="outline"
               className="inventory-btn-outline"
               onClick={() => setZoom((current) => Math.min(3, current + 0.2))}
             >

@@ -102,150 +102,151 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
 
   return (
     <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr]">
-    <div className="row-start-1 row-end-2 space-y-6 mb-8">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-slate-900 text-2xl font-bold">Tüm Ürünler</h2>
-        <div className="inventory-products-actions">
-          <Input
-            type="file"
-            accept=".xlsx, .xls"
-            ref={fileInputRef}
-            className="inventory-file-input"
-            onChange={onImportExcel}
-          />
-          <Button
-            onClick={onTriggerFileUpload}
-            className="inventory-btn-outline"
-            disabled={!selectedMachineProjectId}
-          >
-            <Upload size={16} /> Excel Yükle
-          </Button>
-          <Button className="inventory-btn-outline" onClick={onExportExcel}>
-            <Download size={16} /> Excel Çıkart
-          </Button>
+      <div className="row-start-1 row-end-2 space-y-6 mb-8">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-slate-900 text-2xl font-bold">Tüm Ürünler</h2>
+          <div className="inventory-products-actions">
+            <Input
+              type="file"
+              accept=".xlsx, .xls"
+              ref={fileInputRef}
+              className="inventory-file-input"
+              onChange={onImportExcel}
+            />
+            <Button
+              onClick={onTriggerFileUpload}
+              variant="outline"
+              className="inventory-btn-outline"
+              disabled={!selectedMachineProjectId}
+            >
+              <Upload size={16} /> Excel Yükle
+            </Button>
+            <Button variant="outline" className="inventory-btn-outline" onClick={onExportExcel}>
+              <Download size={16} /> Excel Çıkart
+            </Button>
+          </div>
         </div>
+
+        <Card className="mb-2">
+          <CardContent className="space-y-4 !pt-6">
+            <div className="inventory-view-header">
+              <div>
+                <h1>Yeni Ürün</h1>
+              </div>
+              <div className="inventory-products-actions">
+                <Button
+                  onClick={onAddProduct}
+                  className="inventory-btn-primary"
+                  disabled={!selectedMachineProjectId}
+                >
+                  <Plus size={18} /> Ürün Ekle
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="full-width grid gap-4 md:grid-cols-3">
+                <div className="space-y-1">
+                  <Label>Ürün Adı</Label>
+                  <Input
+                    type="text"
+                    placeholder="Örn: Motor Parçası A"
+                    value={newProduct.name || ''}
+                    onChange={e => onNewProductChange({ ...newProduct, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Hat Projesi</Label>
+                  <Select value={selectedLineProjectId} onValueChange={onLineProjectChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={isProjectsLoading ? 'Projeler yükleniyor...' : 'Hat projesi seçin'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Hat projesi yok</SelectItem>
+                      {lineProjects
+                        .slice()
+                        .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
+                        .map((project) => (
+                          <SelectItem key={project.id} value={String(project.id)}>
+                            {project.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>Makine Projesi</Label>
+                  <Select value={selectedMachineProjectId} onValueChange={onMachineProjectChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Makine projesi seçin" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {machineProjects
+                        .filter((project) => {
+                          if (selectedLineProjectId && selectedLineProjectId !== 'none') {
+                            return String(project.parentProjectId ?? '') === selectedLineProjectId;
+                          }
+                          return project.parentProjectId == null;
+                        })
+                        .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
+                        .map((project) => (
+                          <SelectItem key={project.id} value={String(project.id)}>
+                            {project.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {projectsError && (
+                <div className="full-width text-xs text-red-600">{projectsError}</div>
+              )}
+              <div className="full-width grid gap-4 md:grid-cols-[2fr_1fr]">
+                <div className="space-y-1">
+                  <Label>Ölçüler (LxWxH mm)</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      placeholder="L"
+                      value={newProduct.dimensions?.length || ''}
+                      onChange={e => onNewProductChange({
+                        ...newProduct,
+                        dimensions: { ...newProduct.dimensions!, length: Number(e.target.value) },
+                      })}
+                    />
+                    <Input
+                      type="number"
+                      placeholder="W"
+                      value={newProduct.dimensions?.width || ''}
+                      onChange={e => onNewProductChange({
+                        ...newProduct,
+                        dimensions: { ...newProduct.dimensions!, width: Number(e.target.value) },
+                      })}
+                    />
+                    <Input
+                      type="number"
+                      placeholder="H"
+                      value={newProduct.dimensions?.height || ''}
+                      onChange={e => onNewProductChange({
+                        ...newProduct,
+                        dimensions: { ...newProduct.dimensions!, height: Number(e.target.value) },
+                      })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label>Ağırlık (kg)</Label>
+                  <Input
+                    type="number"
+                    value={newProduct.weight || ''}
+                    onChange={e => onNewProductChange({ ...newProduct, weight: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-
-      <Card className="mb-2">
-        <CardContent className="space-y-4 !pt-6">
-          <div className="inventory-view-header">
-            <div>
-              <h1>Yeni Ürün</h1>
-            </div>
-            <div className="inventory-products-actions">
-              <Button
-                onClick={onAddProduct}
-                className="inventory-btn-primary"
-                disabled={!selectedMachineProjectId}
-              >
-                <Plus size={18} /> Ürün Ekle
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="full-width grid gap-4 md:grid-cols-3">
-          <div className="space-y-1">
-          <Label>Ürün Adı</Label>
-          <Input
-          type="text"
-          placeholder="Örn: Motor Parçası A"
-          value={newProduct.name || ''}
-          onChange={e => onNewProductChange({ ...newProduct, name: e.target.value })}
-          />
-          </div>
-          <div className="space-y-1">
-          <Label>Hat Projesi</Label>
-          <Select value={selectedLineProjectId} onValueChange={onLineProjectChange}>
-          <SelectTrigger>
-          <SelectValue placeholder={isProjectsLoading ? 'Projeler yükleniyor...' : 'Hat projesi seçin'} />
-          </SelectTrigger>
-          <SelectContent>
-          <SelectItem value="none">Hat projesi yok</SelectItem>
-          {lineProjects
-          .slice()
-          .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
-          .map((project) => (
-          <SelectItem key={project.id} value={String(project.id)}>
-          {project.name}
-          </SelectItem>
-          ))}
-          </SelectContent>
-          </Select>
-          </div>
-          <div className="space-y-1">
-          <Label>Makine Projesi</Label>
-          <Select value={selectedMachineProjectId} onValueChange={onMachineProjectChange}>
-          <SelectTrigger>
-          <SelectValue placeholder="Makine projesi seçin" />
-          </SelectTrigger>
-          <SelectContent>
-          {machineProjects
-          .filter((project) => {
-          if (selectedLineProjectId && selectedLineProjectId !== 'none') {
-          return String(project.parentProjectId ?? '') === selectedLineProjectId;
-          }
-          return project.parentProjectId == null;
-          })
-          .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
-          .map((project) => (
-          <SelectItem key={project.id} value={String(project.id)}>
-          {project.name}
-          </SelectItem>
-          ))}
-          </SelectContent>
-          </Select>
-          </div>
-          </div>
-          {projectsError && (
-          <div className="full-width text-xs text-red-600">{projectsError}</div>
-          )}
-          <div className="full-width grid gap-4 md:grid-cols-[2fr_1fr]">
-          <div className="space-y-1">
-          <Label>Ölçüler (LxWxH mm)</Label>
-          <div className="flex gap-2">
-          <Input
-          type="number"
-          placeholder="L"
-          value={newProduct.dimensions?.length || ''}
-          onChange={e => onNewProductChange({
-          ...newProduct,
-          dimensions: { ...newProduct.dimensions!, length: Number(e.target.value) },
-          })}
-          />
-          <Input
-          type="number"
-          placeholder="W"
-          value={newProduct.dimensions?.width || ''}
-          onChange={e => onNewProductChange({
-          ...newProduct,
-          dimensions: { ...newProduct.dimensions!, width: Number(e.target.value) },
-          })}
-          />
-          <Input
-          type="number"
-          placeholder="H"
-          value={newProduct.dimensions?.height || ''}
-          onChange={e => onNewProductChange({
-          ...newProduct,
-          dimensions: { ...newProduct.dimensions!, height: Number(e.target.value) },
-          })}
-          />
-          </div>
-          </div>
-          <div className="space-y-1">
-          <Label>Ağırlık (kg)</Label>
-          <Input
-          type="number"
-          value={newProduct.weight || ''}
-          onChange={e => onNewProductChange({ ...newProduct, weight: Number(e.target.value) })}
-          />
-          </div>
-          </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
 
       <div className="row-start-2 row-end-3 min-h-0 flex flex-col gap-4">
         <Card className="mb-2">
@@ -398,7 +399,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
         </div>
       </div>
     </div>
-   
+
   );
 };
 

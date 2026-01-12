@@ -83,6 +83,38 @@ public class ShipmentService
         return Map(shipment);
     }
 
+    public async Task<ShipmentDto> UpdateShipmentAsync(int id, ShipmentUpdateRequest request)
+    {
+        await using var context = new AppDbContext(_dbOptions);
+
+        var shipment = await context.Shipments
+            .Include(s => s.Project)
+            .FirstOrDefaultAsync(s => s.ShipmentId == id);
+
+        if (shipment == null)
+        {
+            throw new InvalidOperationException("Shipment not found.");
+        }
+
+        if (request.Name != null) shipment.Name = request.Name.Trim();
+        if (request.Code != null) shipment.Code = request.Code.Trim();
+        if (request.Destination != null) shipment.Destination = request.Destination.Trim();
+        if (request.Status != null) shipment.Status = NormalizeStatus(request.Status);
+        if (request.ShipmentType != null) shipment.ShipmentType = NormalizeType(request.ShipmentType);
+        if (request.ProjectId.HasValue && request.ProjectId.Value > 0)
+        {
+            var project = await context.Projects.FindAsync(request.ProjectId.Value);
+            if (project != null)
+            {
+                shipment.ProjectId = project.ProjeID;
+                shipment.Project = project;
+            }
+        }
+
+        await context.SaveChangesAsync();
+        return Map(shipment);
+    }
+
     private static ShipmentDto Map(Shipment shipment)
     {
         return new ShipmentDto
@@ -153,6 +185,16 @@ public class ShipmentCreateRequest
 
     [Range(1, int.MaxValue)]
     public int ProjectId { get; set; }
+}
+
+public class ShipmentUpdateRequest
+{
+    public string? Name { get; set; }
+    public string? Code { get; set; }
+    public string? Destination { get; set; }
+    public string? Status { get; set; }
+    public string? ShipmentType { get; set; }
+    public int? ProjectId { get; set; }
 }
 
 public class ShipmentDto

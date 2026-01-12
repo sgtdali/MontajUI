@@ -82,7 +82,8 @@ const LogisticsShipments: React.FC<LogisticsShipmentsProps> = ({
           <h2 className="text-slate-900 text-2xl font-bold">Tüm Sevkiyatlar</h2>
           <div className="flex items-center gap-3">
             <Button
-              className="inventory-btn-outline bg-white text-inventory-text-main border-inventory-border-subtle"
+              variant="outline"
+              className="inventory-btn-outline"
               onClick={onExportExcel}
             >
               <Download size={16} /> Excel Çıkart
