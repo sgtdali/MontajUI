@@ -69,7 +69,7 @@ export const TaskCardView: React.FC<TaskCardViewProps> = ({ task, projectMachine
       </div>
 
       {/* PAGES WRAPPER */}
-      <div className="flex-1 py-4 px-2 print:p-0 flex flex-col items-center gap-8 print:gap-0">
+      <div id="print-root" className="taskcard-print flex-1 py-4 px-2 print:p-0 flex flex-col items-center gap-8 print:gap-0">
         {pages.map((pageRows, pageIdx) => {
           const isFirstPage = pageIdx === 0;
           const isLastPage = pageIdx === pages.length - 1;
@@ -77,7 +77,7 @@ export const TaskCardView: React.FC<TaskCardViewProps> = ({ task, projectMachine
           return (
             <div 
               key={pageIdx}
-              className="w-full max-w-[210mm] bg-white shadow-2xl print:shadow-none border border-slate-200 print:border-none p-[12mm] min-h-[297mm] flex flex-col font-sans text-slate-900 page-break mb-8 print:mb-0"
+              className="print-a4 w-full max-w-[210mm] bg-white shadow-2xl print:shadow-none border border-slate-200 print:border-none p-[12mm] min-h-[297mm] flex flex-col font-sans text-slate-900 page-break mb-8 print:mb-0"
             >
               {/* PAGE INDICATOR (Screen Only) */}
               <div className="flex justify-between items-center mb-2 print:hidden">
@@ -317,37 +317,6 @@ export const TaskCardView: React.FC<TaskCardViewProps> = ({ task, projectMachine
                 </>
               )}
 
-              <style>{`
-                @media print {
-                  @page {
-                    size: portrait;
-                    margin: 12mm;
-                  }
-                  body {
-                    -webkit-print-color-adjust: exact;
-                    background-color: white !important;
-                    color: #0f172a !important;
-                  }
-                  .print-none {
-                    display: none !important;
-                  }
-                  .page-break {
-                    page-break-after: always;
-                  }
-                  div[class*="bg-slate-100"] {
-                    background-color: #f1f5f9 !important;
-                  }
-                  div[class*="bg-slate-900"] {
-                    background-color: #0f172a !important;
-                  }
-                  div[class*="bg-rose-50"] {
-                    background-color: #fff1f2 !important;
-                  }
-                  .text-slate-50 {
-                    color: #f8fafc !important;
-                  }
-                }
-              `}</style>
             </div>
           );
         })}

@@ -1,14 +1,15 @@
 import React from 'react';
 import { MachinePackage, InstallationStatus, OperationalStatus } from './types';
 import { formatDateRange } from './utils';
-import { Layers, CheckCircle2, ArrowRight, Play, Pause } from 'lucide-react';
+import { Layers, CheckCircle2, ArrowRight, Play, Pause, Plus } from 'lucide-react';
 
 interface ProjectOverviewProps {
   machines: MachinePackage[];
   onSelectMachine: (machineId: string) => void;
+  onOpenLibrary: () => void;
 }
 
-export const ProjectOverview: React.FC<ProjectOverviewProps> = ({ machines, onSelectMachine }) => {
+export const ProjectOverview: React.FC<ProjectOverviewProps> = ({ machines, onSelectMachine, onOpenLibrary }) => {
   const groupedMachines = machines.reduce((groups, machine) => {
     const area = machine.master.cellArea;
     if (!groups[area]) {
@@ -55,7 +56,13 @@ export const ProjectOverview: React.FC<ProjectOverviewProps> = ({ machines, onSe
             <h1 className="text-2xl font-bold text-slate-900">Kurulum Takvimi</h1>
             <p className="mt-1 text-sm text-slate-600">Proje P-2024-055 ana kurulum gorunumu.</p>
           </div>
-          <div className="flex gap-8">
+          <div className="flex items-center gap-6">
+            <button
+              onClick={onOpenLibrary}
+              className="bg-slate-900 hover:bg-slate-800 text-slate-50 px-4 py-2 rounded-lg font-bold text-xs uppercase shadow-sm flex items-center gap-2 transition-all"
+            >
+              <Plus size={14} /> Makine Ekle
+            </button>
             <div className="text-right">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Toplam</span>
               <span className="text-xl font-bold text-slate-900">{machines.length}</span>

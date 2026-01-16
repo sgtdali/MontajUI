@@ -211,6 +211,7 @@ export interface MachineTemplate {
 
 export interface MachinePackage {
   id: string;
+  projectId: string;
   // Template Linking
   templateId?: string;
   templateVersion?: number;
@@ -225,6 +226,17 @@ export interface MachinePackage {
   flowPhases: FlowPhase[]; 
   blockerLog: BlockerEntry[];
   nextWeekFocus: string;
+}
+
+export type ProjectStatus = 'Devam' | 'Durduruldu' | 'Blocked';
+
+export interface Project {
+  id: string;
+  code: string;
+  name?: string;
+  targetStart: string;
+  targetEnd: string;
+  status: ProjectStatus;
 }
 
 export interface LayoutReference {
@@ -330,12 +342,19 @@ export interface TimeEntry {
 
 export interface TaskCard {
   id: string;
+  projectId: string;
   taskId: string;
   taskName: string;
+  title?: string;
   projectCode: string;
   status: OperationalStatus;
   cellArea: string;
+  layoutRef?: string;
+  machineCode?: string;
   machineIds: string[];
+  plannedStart?: string;
+  plannedEnd?: string;
+  durationDays?: number;
   otherAssets: any;
   plannedStartDate: string;
   plannedEndDate: string;
@@ -348,4 +367,6 @@ export interface TaskCard {
   technicalNotes: string;
   safetyNotes: string;
   workWindow: string;
+  attachments?: string[];
+  updatedAt?: string;
 }

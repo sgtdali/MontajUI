@@ -10,10 +10,54 @@ import {
   StopReason,
   TaskCard,
   UtilityStatus,
-  MachineTemplate
+  MachineTemplate,
+  Project
 } from './types';
 
 export const MOCK_MACHINE_ID = 'SAW116';
+
+export const MOCK_PROJECTS: Project[] = [
+  {
+    id: 'HF905BC',
+    code: 'HF905BC',
+    name: 'Hat A Revizyon',
+    targetStart: '2024-02-01',
+    targetEnd: '2024-04-15',
+    status: 'Devam'
+  },
+  {
+    id: 'HF906BC',
+    code: 'HF906BC',
+    name: 'Kesim Hatti Genisleme',
+    targetStart: '2024-03-05',
+    targetEnd: '2024-05-20',
+    status: 'Devam'
+  },
+  {
+    id: 'HF906',
+    code: 'HF906',
+    name: 'Kalip Yenileme',
+    targetStart: '2024-01-10',
+    targetEnd: '2024-03-01',
+    status: 'Durduruldu'
+  },
+  {
+    id: 'HF903',
+    code: 'HF903',
+    name: 'Yeni Kurulum',
+    targetStart: '2024-04-01',
+    targetEnd: '2024-06-10',
+    status: 'Blocked'
+  },
+  {
+    id: 'HF908',
+    code: 'HF908',
+    name: 'Paketleme Hatti',
+    targetStart: '2024-02-20',
+    targetEnd: '2024-05-05',
+    status: 'Devam'
+  }
+];
 
 export const MOCK_TEMPLATES: MachineTemplate[] = [
   {
@@ -76,10 +120,11 @@ export const MOCK_TEMPLATES: MachineTemplate[] = [
 
 const BASE_PACKAGE: MachinePackage = {
   id: MOCK_MACHINE_ID,
+  projectId: 'HF906BC',
   templateId: 'T-SAW-HSP',
   templateVersion: 1,
   master: {
-    projectCode: 'P-2024-055',
+    projectCode: 'HF906BC',
     cellArea: 'Line A - Cutting',
     machineCode: 'SAW116',
     machineName: 'High-Speed Precision Saw',
@@ -195,17 +240,98 @@ const BASE_PACKAGE: MachinePackage = {
   ]
 };
 
-export const MOCK_MACHINES: MachinePackage[] = [ BASE_PACKAGE ];
+const HF905BC_MACHINE: MachinePackage = {
+  ...BASE_PACKAGE,
+  id: 'SAW117',
+  projectId: 'HF905BC',
+  master: {
+    ...BASE_PACKAGE.master,
+    projectCode: 'HF905BC',
+    machineCode: 'SAW117',
+    machineName: 'Precision Saw',
+    cellArea: 'Line A - Cutting',
+    layoutCode: 'LAY-SAW-005',
+    operationalStatus: OperationalStatus.Running,
+    progressPercent: 62,
+    status: InstallationStatus.InProgress,
+  }
+};
+
+const HF908_MACHINE: MachinePackage = {
+  ...BASE_PACKAGE,
+  id: 'SAW118',
+  projectId: 'HF908',
+  master: {
+    ...BASE_PACKAGE.master,
+    projectCode: 'HF908',
+    machineCode: 'SAW118',
+    machineName: 'Packaging Saw',
+    cellArea: 'Line B - Packaging',
+    layoutCode: 'LAY-SAW-006',
+    operationalStatus: OperationalStatus.Paused,
+    progressPercent: 38,
+    status: InstallationStatus.Blocked,
+  }
+};
+
+const HF906_MACHINE: MachinePackage = {
+  ...BASE_PACKAGE,
+  id: 'SAW119',
+  projectId: 'HF906',
+  master: {
+    ...BASE_PACKAGE.master,
+    projectCode: 'HF906',
+    machineCode: 'SAW119',
+    machineName: 'High-Speed Saw',
+    cellArea: 'Line C - Finishing',
+    layoutCode: 'LAY-SAW-007',
+    operationalStatus: OperationalStatus.Completed,
+    progressPercent: 100,
+    status: InstallationStatus.Completed,
+  }
+};
+
+const HF903_MACHINE: MachinePackage = {
+  ...BASE_PACKAGE,
+  id: 'SAW120',
+  projectId: 'HF903',
+  master: {
+    ...BASE_PACKAGE.master,
+    projectCode: 'HF903',
+    machineCode: 'SAW120',
+    machineName: 'Assembly Saw',
+    cellArea: 'Line D - Assembly',
+    layoutCode: 'LAY-SAW-008',
+    operationalStatus: OperationalStatus.NotStarted,
+    progressPercent: 0,
+    status: InstallationStatus.NotStarted,
+  }
+};
+
+export const MOCK_MACHINES: MachinePackage[] = [
+  BASE_PACKAGE,
+  HF905BC_MACHINE,
+  HF908_MACHINE,
+  HF906_MACHINE,
+  HF903_MACHINE
+];
 
 export const MOCK_TASK_CARDS: TaskCard[] = [
   {
     id: 'TC-001',
+    projectId: 'HF906BC',
     taskId: 'WP-SAW-01',
     taskName: 'Mechanical Installation & Alignment',
-    projectCode: 'P-2024-055',
+    title: 'Mechanical Installation & Alignment',
+    projectCode: 'HF906BC',
     status: OperationalStatus.Running,
     cellArea: 'Line A - Cutting',
+    layoutRef: 'LAY-SAW-004',
+    machineCode: 'SAW116',
     machineIds: [MOCK_MACHINE_ID],
+    plannedStart: '2023-11-05',
+    plannedEnd: '2023-11-15',
+    durationDays: 10,
     otherAssets: { fence: true, platform: false },
     plannedStartDate: '2023-11-05',
     plannedEndDate: '2023-11-15',
@@ -225,6 +351,128 @@ export const MOCK_TASK_CARDS: TaskCard[] = [
     ],
     technicalNotes: 'Ensure floor curing time is respected.',
     safetyNotes: 'Standard PPE required.',
-    workWindow: '08:00 - 18:00'
+    workWindow: '08:00 - 18:00',
+    attachments: [],
+    updatedAt: '2023-11-10'
+  },
+  {
+    id: 'TC-002',
+    projectId: 'HF905BC',
+    taskId: 'WP-SAW-02',
+    taskName: 'Electrical Hookup & Safety Circuits',
+    title: 'Electrical Hookup & Safety Circuits',
+    projectCode: 'HF905BC',
+    status: OperationalStatus.Paused,
+    cellArea: 'Line A - Cutting',
+    layoutRef: 'LAY-SAW-005',
+    machineCode: 'SAW117',
+    machineIds: ['SAW117'],
+    plannedStart: '2024-02-02',
+    plannedEnd: '2024-02-08',
+    durationDays: 6,
+    otherAssets: { fence: false, platform: true },
+    plannedStartDate: '2024-02-02',
+    plannedEndDate: '2024-02-08',
+    plannedDurationDays: 6,
+    vendorScopes: BASE_PACKAGE.master.vendorScopes,
+    resources: [],
+    tools: [],
+    consumables: [],
+    steps: [],
+    technicalNotes: 'Switchgear integration required.',
+    safetyNotes: 'Lockout/tagout mandatory.',
+    workWindow: '08:00 - 17:00',
+    attachments: [],
+    updatedAt: '2024-02-04'
+  },
+  {
+    id: 'TC-003',
+    projectId: 'HF908',
+    taskId: 'WP-SAW-03',
+    taskName: 'Utility Connections',
+    title: 'Utility Connections',
+    projectCode: 'HF908',
+    status: OperationalStatus.Running,
+    cellArea: 'Line B - Packaging',
+    layoutRef: 'LAY-SAW-006',
+    machineCode: 'SAW118',
+    machineIds: ['SAW118'],
+    plannedStart: '2024-03-01',
+    plannedEnd: '2024-03-06',
+    durationDays: 5,
+    otherAssets: {},
+    plannedStartDate: '2024-03-01',
+    plannedEndDate: '2024-03-06',
+    plannedDurationDays: 5,
+    vendorScopes: BASE_PACKAGE.master.vendorScopes,
+    resources: [],
+    tools: [],
+    consumables: [],
+    steps: [],
+    technicalNotes: 'Compressed air line routing.',
+    safetyNotes: 'PPE required.',
+    workWindow: '09:00 - 18:00',
+    attachments: [],
+    updatedAt: '2024-03-02'
+  },
+  {
+    id: 'TC-004',
+    projectId: 'HF903',
+    taskId: 'WP-SAW-04',
+    taskName: 'Foundation & Anchoring',
+    title: 'Foundation & Anchoring',
+    projectCode: 'HF903',
+    status: OperationalStatus.NotStarted,
+    cellArea: 'Line D - Assembly',
+    layoutRef: 'LAY-SAW-008',
+    machineCode: 'SAW120',
+    machineIds: ['SAW120'],
+    plannedStart: '2024-04-05',
+    plannedEnd: '2024-04-12',
+    durationDays: 7,
+    otherAssets: {},
+    plannedStartDate: '2024-04-05',
+    plannedEndDate: '2024-04-12',
+    plannedDurationDays: 7,
+    vendorScopes: BASE_PACKAGE.master.vendorScopes,
+    resources: [],
+    tools: [],
+    consumables: [],
+    steps: [],
+    technicalNotes: 'Concrete curing before alignment.',
+    safetyNotes: 'Area isolation required.',
+    workWindow: '08:00 - 18:00',
+    attachments: [],
+    updatedAt: '2024-04-01'
+  },
+  {
+    id: 'TC-005',
+    projectId: 'HF906',
+    taskId: 'WP-SAW-05',
+    taskName: 'Final Commissioning',
+    title: 'Final Commissioning',
+    projectCode: 'HF906',
+    status: OperationalStatus.Completed,
+    cellArea: 'Line C - Finishing',
+    layoutRef: 'LAY-SAW-007',
+    machineCode: 'SAW119',
+    machineIds: ['SAW119'],
+    plannedStart: '2024-01-15',
+    plannedEnd: '2024-01-18',
+    durationDays: 3,
+    otherAssets: {},
+    plannedStartDate: '2024-01-15',
+    plannedEndDate: '2024-01-18',
+    plannedDurationDays: 3,
+    vendorScopes: BASE_PACKAGE.master.vendorScopes,
+    resources: [],
+    tools: [],
+    consumables: [],
+    steps: [],
+    technicalNotes: 'Final checks completed.',
+    safetyNotes: 'Standard PPE.',
+    workWindow: '08:00 - 16:00',
+    attachments: [],
+    updatedAt: '2024-01-19'
   }
 ];
