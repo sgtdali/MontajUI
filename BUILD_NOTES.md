@@ -4,7 +4,7 @@ Bu dosya, dev ortamindan build/production ortamina gecis icin degistirilmesi vey
 
 ## Veritabani
 
-- **DB yolu (varsayilan):** `MontajUI.Desktop/App.xaml.cs` icindeki `DefaultDatabasePath` su an `C:\Users\tvural.REPKON\Desktop\MontajUI\app.db`.
+- **DB yolu (varsayilan):** `MontajUI.Desktop/App.xaml.cs` icindeki `DefaultDatabasePath` su an `\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\app.db`.
 - **Ortam degiskeni:** `MONTAJUI_DB_PATH` ile production DB yolunu ayarlayin.
 - **Z: surucu kontrolu:** `App.xaml.cs` Z: yoksa fallback veriyor; production icin Z: map/UNC yol dogrulayin.
 

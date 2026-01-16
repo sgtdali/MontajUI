@@ -6,7 +6,7 @@ namespace MontajUI.Desktop.Data;
 
 public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
-    private const string DefaultDatabasePath = @"C:\Users\tvural.REPKON\Desktop\MontajUI\app.db";
+    private const string DefaultDatabasePath = @"\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\app.db";
 
     public AppDbContext CreateDbContext(string[] args)
     {
