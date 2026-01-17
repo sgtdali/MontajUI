@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ArrowRight, MapPin, Truck } from 'lucide-react';
+import { ArrowRight, MapPin, Truck, BarChart3 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 type NavItem = {
@@ -55,6 +55,14 @@ const MainNavigation: React.FC = () => {
         description: 'Paketleme, konteyner yükleme ve sevkiyat planlaması.',
         accentColor: 'teal-600',
         action: () => navigate('/logistics'),
+      },
+      {
+        id: 'planning',
+        title: 'Planlama',
+        description: 'Proje zaman çizelgeleri, Gantt şeması ve kaynak yönetimi.',
+        accentColor: 'indigo-500',
+        icon: BarChart3,
+        action: () => navigate('/planning'),
       },
       {
         id: 'field-ops',

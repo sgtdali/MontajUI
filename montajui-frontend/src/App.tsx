@@ -18,6 +18,7 @@ import PersonnelProfileView from './components/personnel/PersonnelProfileView';
 import PersonnelReportsView from './components/personnel/PersonnelReportsView';
 import OverviewDashboardPage from './components/OverviewDashboardPage';
 import SahaOperasyonModule from './components/saha-operasyon/SahaOperasyonModule';
+import PlanningModule from './components/planning/PlanningModule';
 import { Toaster } from './components/ui/sonner';
 
 import './components/ProjectList.css';
@@ -44,6 +45,7 @@ function App() {
           <Route path="/reports/overview" element={<OverviewDashboardPage />} />
           <Route path="/logistics" element={<LogisticsModule />} />
           <Route path="/saha-operasyon" element={<SahaOperasyonModule />} />
+          <Route path="/planning" element={<PlanningModule />} />
           <Route path="/personnel" element={<PersonnelModule />}>
             <Route index element={<Navigate to="list" replace />} />
             <Route path="list" element={<PersonnelListView />} />

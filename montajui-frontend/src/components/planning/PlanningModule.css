@@ -1,0 +1,58 @@
+/* Custom Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    /* slate-100 */
+}
+
+.dark ::-webkit-scrollbar-track {
+    background: #0f172a;
+    /* slate-950 */
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    /* slate-300 */
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+    /* slate-400 */
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background: #334155;
+    /* slate-700 */
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+    /* slate-600 */
+}
+
+.gantt-grid {
+    background-image:
+        linear-gradient(to right, rgb(241 245 249 / 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(241 245 249 / 0.1) 1px, transparent 1px);
+    background-size: 80px 32px;
+}
+
+.dark .gantt-grid {
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
