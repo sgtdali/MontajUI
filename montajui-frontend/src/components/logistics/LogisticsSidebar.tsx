@@ -4,7 +4,6 @@ import {
   Box,
   FileText,
   Map,
-  LayoutDashboard,
   Truck,
   ClipboardList,
   LogOut,
@@ -46,11 +45,10 @@ type LogisticsSidebarProps = {
 };
 
 const navItems: NavItem[] = [
-  { id: 'dashboard', label: 'Gösterge Paneli', icon: LayoutDashboard },
+  { id: 'packing-list', label: 'Çeki Listesi Özeti', icon: ClipboardList },
   { id: 'products', label: 'Envanter Yönetimi', icon: Package },
   { id: 'crates', label: 'Paketleme İstasyonu', icon: Box },
   { id: 'shipments', label: 'Sevkiyat Planlama', icon: Truck },
-  { id: 'packing-list', label: 'Çeki Listesi Özeti', icon: ClipboardList },
   { id: 'reports', label: 'Resmi Raporlar', icon: FileText },
   { id: 'field-layout', label: 'Saha Yerleşimi', icon: Map },
 ];

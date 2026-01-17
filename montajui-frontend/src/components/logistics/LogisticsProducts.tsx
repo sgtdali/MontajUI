@@ -5,7 +5,10 @@ import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Checkbox } from '../ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Weight as WeightIcon } from 'lucide-react';
 import type { Crate, Product } from './types';
 
 type LogisticsProductsProps = {
@@ -30,6 +33,8 @@ type LogisticsProductsProps = {
   onStartEditing: (product: Product, e?: React.MouseEvent) => void;
   onCloneProduct: (product: Product, e?: React.MouseEvent) => void;
   onDeleteProduct: (id: string, e?: React.MouseEvent) => void;
+  onDeleteMultipleProducts: (ids: string[]) => void;
+  onCloneMultipleProducts: (ids: string[]) => void;
 };
 
 const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
@@ -48,8 +53,11 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
   onStartEditing,
   onCloneProduct,
   onDeleteProduct,
+  onDeleteMultipleProducts,
+  onCloneMultipleProducts,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const crateNameByProductId = useMemo(() => {
     const map = new Map<string, string>();
@@ -78,6 +86,27 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
 
   const activeMachineName = projectsById.get(Number(selectedMachineProjectId)) || projectsById.get(Number(selectedLineProjectId)) || "Seçilmedi";
 
+  const { totalWeight, totalCount } = useMemo(() => {
+    return {
+      totalWeight: filteredProducts.reduce((sum, p) => sum + p.weight, 0),
+      totalCount: filteredProducts.length
+    };
+  }, [filteredProducts]);
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredProducts.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredProducts.map(p => p.id));
+    }
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
   return (
     <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr] gap-6">
       <div className="row-start-1 row-end-2 space-y-6">
@@ -88,25 +117,40 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
               Aktif Proje: <span className="font-bold text-inventory-primary">{activeMachineName}</span>
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Input
-              type="file"
-              accept=".xlsx, .xls"
-              ref={fileInputRef}
-              className="hidden"
-              onChange={onImportExcel}
-            />
-            <Button
-              onClick={onTriggerFileUpload}
-              variant="outline"
-              className="inventory-btn-outline"
-              disabled={!selectedMachineProjectId || selectedMachineProjectId === 'none'}
-            >
-              <Upload size={16} className="mr-2" /> Excel Yükle
-            </Button>
-            <Button variant="outline" className="inventory-btn-outline" onClick={onExportExcel}>
-              <Download size={16} className="mr-2" /> Excel Çıkart
-            </Button>
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-3">
+              <Input
+                type="file"
+                accept=".xlsx, .xls"
+                ref={fileInputRef}
+                className="hidden"
+                onChange={onImportExcel}
+              />
+              <Button
+                onClick={onTriggerFileUpload}
+                variant="outline"
+                className="inventory-btn-outline"
+                disabled={!selectedMachineProjectId || selectedMachineProjectId === 'none'}
+              >
+                <Upload size={16} className="mr-2" /> Excel Yükle
+              </Button>
+              <Button variant="outline" className="inventory-btn-outline" onClick={onExportExcel}>
+                <Download size={16} className="mr-2" /> Excel Çıkart
+              </Button>
+            </div>
+            {filteredProducts.length > 0 && (
+              <div className="flex items-center gap-4 px-3 py-1 bg-slate-900/5 rounded-lg border border-slate-200/50">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Toplam Kalem:</span>
+                  <span className="text-xs font-bold text-slate-900">{totalCount}</span>
+                </div>
+                <div className="w-px h-3 bg-slate-200" />
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Toplam Ağırlık:</span>
+                  <span className="text-xs font-bold text-inventory-primary">{totalWeight.toLocaleString()} kg</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -123,17 +167,17 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="md:col-span-2 space-y-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-3 space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">Ürün Adı / Parça No</Label>
                 <Input
                   placeholder="Örn: 200kw Ana Motor"
                   value={newProduct.name || ''}
                   onChange={e => onNewProductChange({ ...newProduct, name: e.target.value })}
-                  className="bg-white"
+                  className="bg-white h-9 text-xs"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="md:col-span-3 space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">Ölçüler (LxWxH mm)</Label>
                 <div className="flex gap-2">
                   <Input
@@ -144,7 +188,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
                       ...newProduct,
                       dimensions: { ...newProduct.dimensions!, length: Number(e.target.value) },
                     })}
-                    className="bg-white px-2 text-center"
+                    className="bg-white px-2 text-center h-9 text-xs"
                   />
                   <Input
                     type="number"
@@ -154,7 +198,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
                       ...newProduct,
                       dimensions: { ...newProduct.dimensions!, width: Number(e.target.value) },
                     })}
-                    className="bg-white px-2 text-center"
+                    className="bg-white px-2 text-center h-9 text-xs"
                   />
                   <Input
                     type="number"
@@ -164,17 +208,26 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
                       ...newProduct,
                       dimensions: { ...newProduct.dimensions!, height: Number(e.target.value) },
                     })}
-                    className="bg-white px-2 text-center"
+                    className="bg-white px-2 text-center h-9 text-xs"
                   />
                 </div>
               </div>
-              <div className="space-y-1.5">
+              <div className="md:col-span-2 space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">Ağırlık (kg)</Label>
                 <Input
                   type="number"
                   value={newProduct.weight || ''}
                   onChange={e => onNewProductChange({ ...newProduct, weight: Number(e.target.value) })}
-                  className="bg-white"
+                  className="bg-white h-9 text-xs"
+                />
+              </div>
+              <div className="md:col-span-4 space-y-1.5">
+                <Label className="text-xs font-bold text-slate-600">Açıklama / Notlar</Label>
+                <Textarea
+                  placeholder="Ek teknik detaylar veya notlar..."
+                  value={newProduct.description || ''}
+                  onChange={e => onNewProductChange({ ...newProduct, description: e.target.value })}
+                  className="bg-white min-h-[36px] h-[36px] py-1 text-xs leading-normal"
                 />
               </div>
             </div>
@@ -202,7 +255,33 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
               </button>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            {selectedIds.length > 0 && (
+              <div className="flex gap-2 mr-4 border-r border-slate-200 pr-4 animate-in fade-in slide-in-from-left-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-[10px] font-bold text-red-600 hover:bg-red-50"
+                  onClick={() => {
+                    onDeleteMultipleProducts(selectedIds);
+                    setSelectedIds([]);
+                  }}
+                >
+                  <Trash2 size={12} className="mr-1.5" /> {selectedIds.length} Ürünü Sil
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-[10px] font-bold text-indigo-600 hover:bg-indigo-50"
+                  onClick={() => {
+                    onCloneMultipleProducts(selectedIds);
+                    setSelectedIds([]);
+                  }}
+                >
+                  <Copy size={12} className="mr-1.5" /> {selectedIds.length} Ürünü Kopyala
+                </Button>
+              </div>
+            )}
             <Badge variant="outline" className="bg-slate-50 border-slate-200">
               Toplam: {filteredProducts.length} Kalem
             </Badge>
@@ -214,9 +293,16 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
             <Table>
               <TableHeader className="bg-slate-50/50 sticky top-0 z-10">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-6 w-[35%] font-bold text-slate-900">Ürün Tanımı</TableHead>
+                  <TableHead className="w-[50px] pl-6">
+                    <Checkbox
+                      checked={filteredProducts.length > 0 && selectedIds.length === filteredProducts.length}
+                      onCheckedChange={toggleSelectAll}
+                    />
+                  </TableHead>
+                  <TableHead className="w-[30%] font-bold text-slate-900">Ürün Tanımı</TableHead>
                   <TableHead className="font-bold text-slate-900">Ölçüler (mm)</TableHead>
                   <TableHead className="font-bold text-slate-900">Ağırlık</TableHead>
+                  <TableHead className="font-bold text-slate-900">Notlar</TableHead>
                   <TableHead className="font-bold text-slate-900">Lojistik Durum</TableHead>
                   <TableHead className="text-right pr-6 font-bold text-slate-900">İşlemler</TableHead>
                 </TableRow>
@@ -224,7 +310,7 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
               <TableBody>
                 {filteredProducts.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-64 text-center">
+                    <TableCell colSpan={7} className="h-64 text-center">
                       <div className="flex flex-col items-center gap-2 text-slate-400">
                         <Search size={40} strokeWidth={1.5} />
                         <p>{selectedMachineProjectId || selectedLineProjectId ? "Eşleşen ürün bulunamadı." : "Önce yukarıdan bir proje seçmelisiniz."}</p>
@@ -232,62 +318,73 @@ const LogisticsProducts: React.FC<LogisticsProductsProps> = ({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredProducts.map(p => (
-                    <TableRow key={p.id} className="hover:bg-slate-50/50 transition-colors border-slate-100">
-                      <TableCell className="pl-6">
-                        <div className="font-bold text-slate-900 leading-tight">{p.name}</div>
-                        <div className="text-[10px] text-slate-500 uppercase tracking-tighter mt-1">
-                          {activeMachineName}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs font-mono text-slate-600">
-                        {p.dimensions.length}x{p.dimensions.width}x{p.dimensions.height}
-                      </TableCell>
-                      <TableCell className="font-medium text-slate-700">{p.weight} kg</TableCell>
-                      <TableCell>
-                        {crateNameByProductId.has(p.id) ? (
-                          <div className="flex items-center gap-2">
-                            <Badge className="bg-green-100 text-green-700 border-transparent font-bold text-[10px]">
-                              PAKETLENDİ
-                            </Badge>
-                            <span className="text-[10px] text-slate-400 font-bold uppercase">{crateNameByProductId.get(p.id)}</span>
+                  filteredProducts.map(p => {
+                    const isSelected = selectedIds.includes(p.id);
+                    return (
+                      <TableRow key={p.id} className={`hover:bg-slate-50/50 transition-colors border-slate-100 ${isSelected ? 'bg-inventory-panel/30 text-inventory-primary' : ''}`}>
+                        <TableCell className="pl-6">
+                          <Checkbox checked={isSelected} onCheckedChange={() => toggleSelectOne(p.id)} />
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <div className="font-bold text-slate-900 leading-tight">{p.name}</div>
+                          <div className="text-[10px] text-slate-500 uppercase tracking-tighter mt-0.5">
+                            {activeMachineName}
                           </div>
-                        ) : (
-                          <Badge variant="outline" className="text-amber-600 border-amber-200 text-[10px] font-bold">
-                            BEKLİYOR
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right pr-6">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-slate-400 hover:text-inventory-primary"
-                            onClick={(e) => onStartEditing(p, e)}
-                          >
-                            <Pencil size={14} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-slate-400 hover:text-indigo-600"
-                            onClick={(e) => onCloneProduct(p, e)}
-                          >
-                            <Copy size={14} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-slate-400 hover:text-red-600"
-                            onClick={(e) => onDeleteProduct(p.id, e)}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                        <TableCell className="text-xs font-mono text-slate-600 py-2">
+                          {p.dimensions.length}x{p.dimensions.width}x{p.dimensions.height}
+                        </TableCell>
+                        <TableCell className="font-medium text-slate-700 py-2">{p.weight} kg</TableCell>
+                        <TableCell className="text-[10px] text-slate-500 max-w-[150px] truncate py-2 italic">
+                          {p.description || '-'}
+                        </TableCell>
+                        <TableCell className="py-2">
+                          {crateNameByProductId.has(p.id) ? (
+                            <div className="flex items-center gap-2">
+                              <Badge className="bg-green-100 text-green-700 border-transparent font-bold text-[10px] px-1.5 h-4">
+                                PAKETLENDİ
+                              </Badge>
+                              <span className="text-[9px] text-slate-400 font-bold uppercase truncate max-w-[80px]">
+                                {crateNameByProductId.get(p.id)}
+                              </span>
+                            </div>
+                          ) : (
+                            <Badge variant="outline" className="text-amber-600 border-amber-200 text-[10px] font-bold px-1.5 h-4">
+                              BEKLİYOR
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right pr-6 py-2">
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-slate-400 hover:text-inventory-primary"
+                              onClick={(e) => onStartEditing(p, e)}
+                            >
+                              <Pencil size={12} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-slate-400 hover:text-indigo-600"
+                              onClick={(e) => onCloneProduct(p, e)}
+                            >
+                              <Copy size={12} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-slate-400 hover:text-red-600"
+                              onClick={(e) => onDeleteProduct(p.id, e)}
+                            >
+                              <Trash2 size={12} />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

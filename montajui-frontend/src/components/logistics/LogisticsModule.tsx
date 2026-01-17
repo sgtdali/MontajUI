@@ -8,7 +8,6 @@ import LayoutEditor from './LayoutEditor';
 import { CONTAINER_TYPES, generateId, PRODUCT_COLORS } from './constants';
 import type { Container, Crate, Product, Shipment, ViewState } from './types';
 import LogisticsSidebar from './LogisticsSidebar';
-import LogisticsDashboard from './LogisticsDashboard';
 import LogisticsShipmentsLoading from './LogisticsShipmentsLoading';
 import LogisticsProducts from './LogisticsProducts';
 import LogisticsPackaging from './LogisticsPackaging';
@@ -20,7 +19,7 @@ import LogisticsAssignCratesDialog from './LogisticsAssignCratesDialog';
 
 const LogisticsModule: React.FC = () => {
   // --- STATE ---
-  const [view, setView] = useState<ViewState>('dashboard');
+  const [view, setView] = useState<ViewState>('packing-list');
   const { logout, hasRole } = useAuth();
   const navigate = useNavigate();
   const isToolUser = hasRole('ToolUser');
@@ -267,6 +266,21 @@ const LogisticsModule: React.FC = () => {
     setSelectedProductsForCrate(prev => prev.filter(pid => pid !== id));
   };
 
+  const deleteMultipleProducts = async (ids: string[]) => {
+    try {
+      // In a real scenario, we'd want a bulk delete API. For now, we loop or let the server handle it if bridge supports it.
+      // Assuming singular delete for safety since I don't see a bulk one in bridge.
+      await Promise.all(ids.map(id => bridge.deleteLogisticsProduct(id)));
+      toast.success(`${ids.length} adet ürün silindi.`);
+    } catch (error) {
+      console.error('Bazı urunler silinemedi', error);
+      toast.error('Bazı urunler silinemedi.');
+    }
+
+    setProducts(prev => prev.filter(p => !ids.includes(p.id)));
+    setSelectedProductsForCrate(prev => prev.filter(pid => !ids.includes(pid)));
+  };
+
   const deleteCrate = async (id: string, e?: React.MouseEvent) => {
     if (e) {
       e.stopPropagation();
@@ -332,6 +346,25 @@ const LogisticsModule: React.FC = () => {
       name: `${product.name} (Copy)`,
     };
     setEditingProduct(clonedProduct);
+  };
+
+  const cloneMultipleProducts = async (ids: string[]) => {
+    const prodsToClone = products.filter(p => ids.includes(p.id));
+    const clones = prodsToClone.map(p => ({
+      ...p,
+      id: generateId(),
+      name: `${p.name} (Copy)`,
+    }));
+
+    setProducts(prev => [...prev, ...clones]);
+
+    try {
+      await Promise.all(clones.map(c => bridge.createLogisticsProduct(c)));
+      toast.success(`${ids.length} adet ürün kopyalandı.`);
+    } catch (error) {
+      console.error('Kopyalama sırasında hata oluştu', error);
+      toast.error('Bazı ürünler kopyalanamadı.');
+    }
   };
 
   const startEditing = (product: Product, e?: React.MouseEvent) => {
@@ -947,7 +980,13 @@ const LogisticsModule: React.FC = () => {
       const container = containers.find((item) => item.id === containerId);
       const crate = crates.find((item) => item.id === crateId);
       if (!container || !crate) return;
-      if (crate.shipmentId && crate.shipmentId !== container.shipmentId) return;
+
+      // Eğer kasa başka bir sevkiyata aitse ve zaten bir konteynerdeyse engelle
+      if (crate.containerId && crate.shipmentId && crate.shipmentId !== container.shipmentId) {
+        toast.error('Bu kasa zaten başka bir sevkiyatın konteynerine atanmış.');
+        return;
+      }
+
       assignCrateToContainer(crateId, containerId);
     }
   };
@@ -1006,11 +1045,12 @@ const LogisticsModule: React.FC = () => {
 
   const handleExportExcel = () => {
     const ws = XLSX.utils.json_to_sheet(products.map(p => ({
-      '�orǬn AdZ�': p.name,
+      'Ürün Adı': p.name,
       'En (mm)': p.dimensions.width,
       'Boy (mm)': p.dimensions.length,
-      'YǬkseklik (mm)': p.dimensions.height,
-      'AZYZ�rlZ�k (kg)': p.weight,
+      'Yükseklik (mm)': p.dimensions.height,
+      'Ağırlık (kg)': p.weight,
+      'Açıklama': p.description || '',
       'Adet': 1,
     })));
     const wb = XLSX.utils.book_new();
@@ -1063,26 +1103,24 @@ const LogisticsModule: React.FC = () => {
 
       data.forEach((row: any) => {
         const quantity = Number(row['Adet']) || 1;
-        const name = row['�orǬn AdZ�'];
-        const width = Number(row['En (mm)']);
-        const length = Number(row['Boy (mm)']);
-        const height = Number(row['YǬkseklik (mm)']);
-        const weight = Number(row['AZYZ�rlZ�k (kg)']);
+        const name = row['Ürün Adı'] || row['Ürün'] || row['Name'] || row['orǬn AdZ'];
+        const width = Number(row['En (mm)']) || Number(row['Width']);
+        const length = Number(row['Boy (mm)']) || Number(row['Length']);
+        const height = Number(row['Yükseklik (mm)']) || Number(row['Height']);
+        const weight = Number(row['Ağırlık (kg)']) || Number(row['Weight']) || Number(row['AZYZrlZk (kg)']);
+        const description = row['Açıklama'] || row['Not'] || row['Notlar'] || row['Description'] || '';
 
-        if (name) {
+        if (name && (width || length || height)) {
           for (let i = 0; i < quantity; i++) {
             importedProducts.push({
               id: generateId(),
-              name: name,
-              dimensions: {
-                width: width || 100,
-                length: length || 100,
-                height: height || 100,
-              },
-              weight: weight || 1,
-              color: PRODUCT_COLORS[Math.floor(Math.random() * PRODUCT_COLORS.length)],
+              name: String(name),
+              dimensions: { width, length, height },
+              weight: weight || 0,
+              color: PRODUCT_COLORS[importedProducts.length % PRODUCT_COLORS.length],
               projectId: selectedMachineId,
               lineProjectId: resolvedLineId,
+              description: String(description),
             });
           }
         }
@@ -1193,15 +1231,6 @@ const LogisticsModule: React.FC = () => {
 
   const renderView = () => {
     switch (view) {
-      case 'dashboard':
-        return (
-          <LogisticsDashboard
-            products={products}
-            crates={crates}
-            containers={containers}
-            totalWeight={stats.totalWeight}
-          />
-        );
       case 'shipments':
         return (
           <LogisticsShipmentsLoading
@@ -1248,6 +1277,8 @@ const LogisticsModule: React.FC = () => {
             onStartEditing={startEditing}
             onCloneProduct={cloneProduct}
             onDeleteProduct={deleteProduct}
+            onDeleteMultipleProducts={deleteMultipleProducts}
+            onCloneMultipleProducts={cloneMultipleProducts}
           />
         );
       case 'crates':

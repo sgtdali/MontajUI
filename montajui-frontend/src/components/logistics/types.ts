@@ -12,6 +12,7 @@ export interface Product {
   color: string;
   projectId: number;
   lineProjectId?: number | null;
+  description?: string;
 }
 
 export interface Crate {
@@ -66,7 +67,6 @@ export interface Shipment {
 }
 
 export type ViewState =
-  | 'dashboard'
   | 'shipments'
   | 'products'
   | 'crates'

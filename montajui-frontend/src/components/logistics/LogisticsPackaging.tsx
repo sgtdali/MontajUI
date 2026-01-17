@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Box, Printer, Trash2, Truck, Search, Inbox, Scale, Weight, CheckCircle2, ClipboardList, Info } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -7,11 +8,8 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/alert-dialog';
@@ -57,12 +55,6 @@ const crateStatusLabels: Record<CrateStatus, string> = {
   loaded: 'Yüklendi',
 };
 
-const crateStatusStyles: Record<CrateStatus, string> = {
-  staged: 'bg-slate-100 text-slate-700 border-transparent',
-  allocated: 'bg-amber-100 text-amber-700 border-transparent',
-  loaded: 'bg-green-100 text-green-700 border-transparent',
-};
-
 const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
   products,
   crates,
@@ -71,7 +63,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
   selectedProductIds,
   onToggleProductSelection,
   onCreateCrate,
-  onUploadCratePhotos,
   onDeleteCrate,
   containers,
   shipments,
@@ -100,20 +91,16 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
     return ids;
   }, [crates]);
 
-  // Filters
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     return products.filter((product) => {
       if (packedProductIds.has(product.id)) return false;
-
       const matchesProject = hasMachineSelection
         ? product.projectId === selectedMachineId
         : hasLineSelection
           ? product.lineProjectId === selectedLineId
           : false;
-
       if (!matchesProject) return false;
-
       return !q || product.name.toLowerCase().includes(q);
     });
   }, [products, packedProductIds, hasMachineSelection, hasLineSelection, selectedMachineId, selectedLineId, productSearch]);
@@ -131,7 +118,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
     });
   }, [crates, selectedLineProjectId, selectedMachineProjectId, crateSearch, hasLineSelection, hasMachineSelection]);
 
-  // Stats
   const stats = useMemo(() => {
     const totalRemaining = filteredProducts.length;
     const completedCrates = filteredCrates.length;
@@ -143,13 +129,11 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
     const trimmedName = crateName.trim();
     if (!trimmedName) return;
     setIsSubmitting(true);
-
     const options = {
       grossWeight: crateGrossWeight ? Number(crateGrossWeight) : undefined,
       packagingType: cratePackagingType,
       description: crateDescription.trim() || undefined,
     };
-
     try {
       onCreateCrate(trimmedName, options);
       setCrateName('');
@@ -164,54 +148,130 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
     }
   };
 
-  const printCrateLabel = (crate: Crate) => {
-    const shipment = crate.shipmentId ? shipments.find(s => s.id === crate.shipmentId) : null;
+  const generateLabelHtml = (crate: Crate) => {
+    const container = crate.containerId ? containers.find(c => c.id === crate.containerId) : null;
+    const shipmentId = crate.shipmentId || container?.shipmentId;
+    const shipment = shipmentId ? shipments.find(s => s.id === shipmentId) : null;
     const projectName = projectsById.get(crate.lineProjectId ?? crate.projectId ?? -1) || 'BİLİNMEYEN PROJE';
     const destination = shipment?.destination || 'SEVKİYAT BEKLİYOR';
+    const netWeight = crate.contents.reduce((sum, p) => sum + p.weight, 0);
+    const grossWeight = crate.grossWeight || netWeight || 0;
 
+    return `
+      <div class="label-page">
+        <div class="label-container">
+          <div class="top-row">
+            <div class="brand">REPKON</div>
+            <div class="label-title">KASA ETİKETİ</div>
+          </div>
+          <div class="project-banner">
+            <div class="metric-label">PROJE ADI</div>
+            <div class="project-name">${projectName}</div>
+          </div>
+          <div class="main-content">
+            <div class="main-stats">
+              <div class="metric-label">KASA NUMARASI</div>
+              <div class="crate-number">${crate.name}</div>
+              ${crate.description ? `<div class="crate-memo">"${crate.description}"</div>` : ''}
+            </div>
+            <div class="contents-section">
+              <div class="metric-label">KASA İÇERİĞİ (${crate.contents.length} KALEM)</div>
+              <div class="contents-grid">
+                ${crate.contents.slice(0, 15).map(item => `
+                  <div class="content-item">
+                    <span class="item-name">${item.name}</span>
+                    <span class="item-dim">${item.dimensions.length}x${item.dimensions.width}x${item.dimensions.height}</span>
+                    <span class="item-weight">${item.weight} kg</span>
+                  </div>
+                `).join('')}
+                ${crate.contents.length > 15 ? `<div class="more-items">...ve ${crate.contents.length - 15} kalem daha</div>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="info-grid">
+            <div class="info-box">
+              <div class="metric-label">AĞIRLIK (NET/BRÜT)</div>
+              <div class="metric-value">${netWeight} / ${grossWeight} KG</div>
+            </div>
+            <div class="info-box border-sides">
+              <div class="metric-label">ÖLÇÜLER (mm)</div>
+              <div class="metric-value">${crate.dimensions.length}x${crate.dimensions.width}x${crate.dimensions.height}</div>
+            </div>
+            <div class="info-box">
+              <div class="metric-label">PAKET TÜRÜ</div>
+              <div class="metric-value">${crate.packagingType || 'KASA'}</div>
+            </div>
+          </div>
+          <div class="footer">
+            <div class="metric-label">VARIŞ NOKTASI / SEVKİYAT BİLGİSİ</div>
+            <div class="destination-value">${destination}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const labelStyles = `
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+    @page { size: A4 landscape; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: #fff; font-family: 'Inter', sans-serif; -webkit-print-color-adjust: exact; }
+    .label-page { height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; page-break-after: always; padding: 40px; }
+    .label-container { 
+      width: 100%; height: 100%; border: 12px solid #000; display: flex; flex-direction: column; padding: 0; position: relative;
+    }
+    .metric-label { font-size: 14px; font-weight: 900; color: #666; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; border-bottom: 2px solid #000; }
+    .brand { font-size: 32px; font-weight: 900; letter-spacing: -1px; }
+    .label-title { font-size: 24px; font-weight: 700; color: #000; }
+    .project-banner { padding: 20px 40px; background: #f8fafc; border-bottom: 2px solid #000; }
+    .project-name { font-size: 36px; font-weight: 900; color: #000; }
+    .main-content { flex: 1; display: flex; padding: 20px 40px; gap: 40px; align-items: stretch; overflow: hidden; }
+    .main-stats { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-right: 1px dashed #ccc; padding-right: 40px; }
+    .crate-number { font-size: 140px; font-weight: 900; line-height: 1; margin: 10px 0; letter-spacing: -5px; }
+    .crate-memo { font-size: 16px; font-weight: 500; color: #444; line-height: 1.4; border-top: 1px dashed #ccc; padding-top: 15px; width: 100%; }
+    
+    .contents-section { flex: 1.2; display: flex; flex-direction: column; overflow: hidden; padding-left: 10px; }
+    .contents-grid { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+    .content-item { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #333; border-bottom: 1px solid #f0f0f0; padding: 2px 0; }
+    .item-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px; }
+    .item-dim { color: #888; width: 100px; text-align: right; font-family: monospace; }
+    .item-weight { color: #000; width: 50px; text-align: right; }
+    .more-items { font-size: 10px; color: #999; font-style: italic; margin-top: 5px; text-align: right; }
+
+    .info-grid { display: grid; grid-template-cols: 1fr 1fr 1fr; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+    .info-box { padding: 15px 40px; text-align: center; }
+    .border-sides { border-left: 2px solid #000; border-right: 2px solid #000; }
+    .metric-value { font-size: 24px; font-weight: 900; color: #000; }
+    
+    .footer { padding: 15px 40px; background: #000; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .footer .metric-label { color: #888; margin-bottom: 0; }
+    .destination-value { font-size: 24px; font-weight: 900; text-transform: uppercase; }
+  `;
+
+  const printCrateLabel = (crate: Crate) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
+    const html = `<html><head><title>Kasa Etiketi - ${crate.name}</title><style>${labelStyles}</style></head><body onload="window.print(); window.close();">${generateLabelHtml(crate)}</body></html>`;
+    printWindow.document.write(html);
+    printWindow.document.close();
+  };
 
-    const html = `
-      <html>
-        <head>
-          <title>Kasa Etiketi - ${crate.name}</title>
-          <style>
-            @page { size: A4 landscape; margin: 10mm; }
-            body { font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 90vh; margin: 0; }
-            .label-container { width: 90vw; max-width: 1000px; border: 4px solid #000; padding: 40px; text-align: center; }
-            .project-header { font-size: 28px; font-weight: 800; text-transform: uppercase; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 40px; }
-            .crate-number { font-size: 140px; font-weight: 900; margin: 20px 0; }
-            .metrics { display: grid; grid-template-cols: 1fr 1fr 1fr; gap: 20px; border-top: 1px solid #eee; border-bottom: 1px solid #eee; padding: 30px 0; margin: 40px 0; }
-            .metric-label { font-size: 14px; font-weight: 700; color: #888; text-transform: uppercase; }
-            .metric-value { font-size: 24px; font-weight: 800; }
-            .destination { font-size: 42px; font-weight: 900; text-transform: uppercase; }
-          </style>
-        </head>
-        <body onload="window.print(); window.close();">
-          <div class="label-container">
-            <div class="project-header">${projectName}</div>
-            <div class="metric-label">KASA NO</div>
-            <div class="crate-number">${crate.name}</div>
-            <div class="metrics">
-              <div><div class="metric-label">AĞIRLIK</div><div class="metric-value">${crate.grossWeight || '?'} KG</div></div>
-              <div><div class="metric-label">ÖLÇÜLER</div><div class="metric-value">${crate.dimensions.length}x${crate.dimensions.width}x${crate.dimensions.height}</div></div>
-              <div><div class="metric-label">TÜR</div><div class="metric-value">${crate.packagingType || 'KASA'}</div></div>
-            </div>
-            <div class="metric-label">VARIŞ</div>
-            <div class="destination">${destination}</div>
-          </div>
-        </body>
-      </html>
-    `;
-
+  const printAllLabels = () => {
+    if (filteredCrates.length === 0) {
+      toast.error('Yazdırılacak kasa bulunamadı.');
+      return;
+    }
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    const contentHtml = filteredCrates.map(crate => generateLabelHtml(crate)).join('');
+    const html = `<html><head><title>Toplu Kasa Etiketleri</title><style>${labelStyles}</style></head><body onload="window.print(); window.close();">${contentHtml}</body></html>`;
     printWindow.document.write(html);
     printWindow.document.close();
   };
 
   return (
     <div className="flex flex-col h-full bg-slate-50 overflow-hidden">
-      {/* 1. HEADER SECTION */}
       <header className="p-8 bg-white border-b border-slate-200 shadow-sm shrink-0">
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -226,6 +286,15 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                 {selectedProductIds.length} Ürün Seçildi
               </Badge>
               <Button
+                variant="outline"
+                className="inventory-btn-outline rounded-2xl h-12 px-6"
+                onClick={printAllLabels}
+                disabled={filteredCrates.length === 0}
+              >
+                <Printer className="mr-2 size-5" />
+                Tüm Etiketleri Yazdır
+              </Button>
+              <Button
                 className="inventory-btn-primary rounded-2xl h-12 px-6 shadow-xl shadow-inventory-primary/20"
                 disabled={selectedProductIds.length === 0}
                 onClick={() => setCreateDialogOpen(true)}
@@ -237,7 +306,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
           )}
         </div>
 
-        {/* STATS ROW */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex items-center gap-4">
             <div className="p-3 bg-white rounded-xl shadow-sm text-slate-400">
@@ -253,114 +321,114 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
               <Box size={20} />
             </div>
             <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tamamlanan Kasa</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Hazır Kasa</p>
               <p className="text-xl font-black text-slate-900">{stats.completedCrates}</p>
             </div>
           </div>
           <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex items-center gap-4">
-            <div className="p-3 bg-white rounded-xl shadow-sm text-emerald-500">
-              <Weight size={20} />
+            <div className="p-3 bg-white rounded-xl shadow-sm text-inventory-primary">
+              <Scale size={20} />
             </div>
             <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Toplam Brüt (kg)</p>
-              <p className="text-xl font-black text-slate-900">{stats.totalGross.toLocaleString()}</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Toplam Brüt (Kasa)</p>
+              <p className="text-xl font-black text-slate-900">{stats.totalGross.toLocaleString()} kg</p>
             </div>
           </div>
         </div>
       </header>
 
-      {/* 2. MAIN CONTENT ZONE */}
-      <div className="flex-1 flex min-h-0">
-        {/* SOL PANEL: ÜRÜN ENVANTERİ */}
-        <section className="flex-1 flex flex-col p-8 min-h-0">
-          <div className="bg-white rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-200/60 overflow-hidden flex flex-col flex-1">
-            <div className="p-6 border-b border-slate-50 flex items-center justify-between gap-4">
-              <h3 className="font-bold text-lg text-slate-900">Envanter Detayı</h3>
-              <div className="relative w-72">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-300" />
+      <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-3 min-h-0">
+        <section className="lg:col-span-2 flex flex-col min-h-0 bg-white border-r border-slate-100">
+          <div className="p-6 border-b border-slate-50 flex items-center justify-between bg-slate-50/30">
+            <div className="flex items-center gap-4 flex-1">
+              <div className="relative w-full max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 size-4" />
                 <Input
                   placeholder="Ürünlerde ara..."
+                  className="pl-10 h-10 bg-white border-slate-200 rounded-xl"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  className="pl-9 h-10 bg-slate-50 border-transparent rounded-xl focus:bg-white transition-all shadow-none"
                 />
               </div>
             </div>
+          </div>
 
-            <div className="flex-1 overflow-auto inventory-scroll">
-              <Table>
-                <TableHeader className="bg-slate-50/50 sticky top-0 z-10">
-                  <TableRow className="hover:bg-transparent border-none">
-                    <TableHead className="w-[60px] pl-6"></TableHead>
-                    <TableHead className="text-[11px] font-black uppercase text-slate-400">Ürün Adı</TableHead>
-                    <TableHead className="text-[11px] font-black uppercase text-slate-400">Boyutlar (mm)</TableHead>
-                    <TableHead className="text-right text-[11px] font-black uppercase text-slate-400 pr-6">Ağırlık</TableHead>
+          <div className="flex-1 overflow-auto inventory-scroll">
+            <Table>
+              <TableHeader className="bg-slate-50/50 sticky top-0 z-10">
+                <TableRow className="hover:bg-transparent border-slate-100">
+                  <TableHead className="w-[50px] pl-6"></TableHead>
+                  <TableHead className="font-bold text-slate-900 py-4">Ürün Tanımı</TableHead>
+                  <TableHead className="font-bold text-slate-900">Boyutlar</TableHead>
+                  <TableHead className="font-bold text-slate-900">Ağırlık</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredProducts.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="h-64 text-center">
+                      <div className="flex flex-col items-center gap-2 text-slate-300">
+                        <Inbox size={48} strokeWidth={1} />
+                        <p className="font-medium">Paketlenecek ürün bulunamadı.</p>
+                      </div>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProducts.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="h-64 text-center">
-                        <div className="flex flex-col items-center justify-center text-slate-300">
-                          <Inbox size={48} className="mb-4 opacity-10" />
-                          <p className="text-sm font-bold uppercase tracking-widest">
-                            {hasSelection ? "Ürün Bulanamadı" : "Önce Proje Seçin"}
-                          </p>
+                ) : (
+                  filteredProducts.map((product) => (
+                    <TableRow
+                      key={product.id}
+                      className={`hover:bg-slate-50/50 transition-colors cursor-pointer border-slate-50 ${selectedProductIds.includes(product.id) ? 'bg-inventory-panel/40' : ''}`}
+                      onClick={() => onToggleProductSelection(product.id)}
+                    >
+                      <TableCell className="pl-6" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={selectedProductIds.includes(product.id)}
+                          onCheckedChange={() => onToggleProductSelection(product.id)}
+                        />
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="font-bold text-slate-900 leading-tight">{product.name}</div>
+                        <div className="text-[10px] text-slate-400 font-black uppercase mt-1 tracking-tighter">
+                          {projectsById.get(product.projectId) || 'Bilinmeyen Ünite'}
                         </div>
                       </TableCell>
+                      <TableCell className="text-xs font-mono text-slate-500">
+                        {product.dimensions.length}x{product.dimensions.width}x{product.dimensions.height}
+                      </TableCell>
+                      <TableCell className="text-sm font-black text-slate-700">
+                        {product.weight} kg
+                      </TableCell>
                     </TableRow>
-                  ) : (
-                    filteredProducts.map((product) => {
-                      const isSelected = selectedProductIds.includes(product.id);
-                      return (
-                        <TableRow
-                          key={product.id}
-                          className={`group cursor-pointer transition-colors border-slate-50 ${isSelected ? 'bg-inventory-panel/40' : 'hover:bg-slate-50/80'}`}
-                          onClick={() => onToggleProductSelection(product.id)}
-                        >
-                          <TableCell className="pl-6" onClick={(e) => e.stopPropagation()}>
-                            <Checkbox
-                              checked={isSelected}
-                              onCheckedChange={() => onToggleProductSelection(product.id)}
-                              className={`transition-all ${isSelected ? 'border-inventory-primary bg-inventory-primary' : 'border-slate-300 group-hover:border-slate-400'}`}
-                            />
-                          </TableCell>
-                          <TableCell className="font-bold text-slate-800 text-sm">{product.name}</TableCell>
-                          <TableCell className="font-mono text-[11px] text-slate-500">
-                            {product.dimensions.length} <span className="text-slate-300">×</span> {product.dimensions.width} <span className="text-slate-300">×</span> {product.dimensions.height}
-                          </TableCell>
-                          <TableCell className="text-right font-black text-slate-900 pr-6">{product.weight} kg</TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+                  ))
+                )}
+              </TableBody>
+            </Table>
           </div>
         </section>
 
-        {/* SAĞ PANEL: MEVCUT KASALAR */}
-        <section className="w-[450px] flex flex-col p-8 pl-0 min-h-0">
-          <div className="flex flex-col flex-1 min-h-0 gap-6">
-            <div className="flex items-center justify-between px-2">
-              <h3 className="font-black text-xl text-slate-900 uppercase tracking-tighter">Mevcut Kasalar</h3>
-              <div className="relative w-48">
-                <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
-                <Input
-                  placeholder="Kasa ara..."
-                  value={crateSearch}
-                  onChange={(e) => setCrateSearch(e.target.value)}
-                  className="pl-8 h-8 text-xs bg-white border-slate-200 rounded-lg shadow-none"
-                />
-              </div>
+        <section className="flex flex-col min-h-0 bg-slate-50/50">
+          <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-black text-slate-900 flex items-center gap-2">
+              <Box size={18} className="text-amber-500" />
+              Hazır Kasalar
+            </h3>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 size-3.5" />
+              <Input
+                placeholder="Kasalar..."
+                className="pl-8 h-8 text-xs bg-white border-slate-200 rounded-lg w-32"
+                value={crateSearch}
+                onChange={(e) => setCrateSearch(e.target.value)}
+              />
             </div>
+          </div>
 
-            <div className="flex-1 overflow-y-auto pr-2 space-y-4 inventory-scroll">
+          <div className="flex-1 overflow-auto p-6 inventory-scroll">
+            <div className="grid grid-cols-1 gap-4">
               {filteredCrates.length === 0 ? (
-                <div className="h-48 border-2 border-dashed border-slate-200 rounded-[2rem] flex flex-col items-center justify-center text-slate-300">
-                  <Box size={32} className="mb-2 opacity-20" />
-                  <p className="text-[10px] font-black uppercase tracking-widest">Kasa Bulunmamaktadır</p>
+                <div className="aspect-square flex flex-col items-center justify-center text-slate-300 border-2 border-dashed border-slate-200 rounded-[2.5rem]">
+                  <Box size={48} strokeWidth={1} />
+                  <p className="text-xs font-bold mt-2 uppercase tracking-widest text-slate-400">Kasa oluşturulmadı</p>
                 </div>
               ) : (
                 filteredCrates.map((crate) => {
@@ -368,24 +436,29 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                   return (
                     <div
                       key={crate.id}
-                      className="group bg-white rounded-3xl border border-slate-200/60 p-5 shadow-sm hover:shadow-xl hover:border-inventory-primary/20 transition-all relative overflow-hidden"
+                      className="group bg-white rounded-[2rem] border border-slate-100 p-5 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 transform hover:-translate-y-1"
                     >
-                      <div className="flex justify-between items-start mb-4 relative z-10">
-                        <div className="flex items-center gap-3">
-                          <div className={`p-3 rounded-2xl ${crate.status === 'loaded' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
-                            {crate.status === 'loaded' ? <Truck size={20} /> : <Box size={20} />}
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-start gap-4">
+                          <div className="p-3 bg-slate-50 rounded-2xl text-slate-900 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                            <Box size={20} />
                           </div>
                           <div>
-                            <h4 className="font-bold text-slate-900 text-lg leading-tight flex items-center gap-2">
+                            <h4 className="font-black text-slate-900 flex items-center gap-2">
                               {crate.name}
                               <Badge variant="outline" className="h-5 text-[10px] font-black tracking-widest uppercase bg-slate-50 border-slate-100 text-slate-400">
                                 {crate.packagingType || 'Kasa'}
                               </Badge>
                             </h4>
+                            {crate.description && (
+                              <p className="text-[10px] text-slate-500 mt-2 line-clamp-2 italic leading-relaxed">
+                                "{crate.description.split(' ').slice(0, 15).join(' ')}{crate.description.split(' ').length > 15 ? '...' : ''}"
+                              </p>
+                            )}
                             <div className="flex gap-3 mt-1.5">
                               <div className="flex items-center gap-1">
                                 <Scale size={12} className="text-slate-300" />
-                                <span className="text-[11px] font-black text-slate-600">{crate.grossWeight || '?'} kg</span>
+                                <span className="text-[11px] font-black text-slate-600">{crate.grossWeight || crate.contents.reduce((s, p) => s + p.weight, 0)} kg</span>
                               </div>
                               <div className="flex items-center gap-1">
                                 <Info size={12} className="text-slate-300" />
@@ -394,7 +467,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                             </div>
                           </div>
                         </div>
-
                         <div className="flex gap-1">
                           <Button
                             variant="ghost"
@@ -415,7 +487,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                           </Button>
                         </div>
                       </div>
-
                       <div className="bg-slate-50/70 rounded-2xl p-4 flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className="flex -space-x-2 overflow-hidden">
@@ -429,7 +500,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
                             {crate.contents.length} Kalem Ürün
                           </span>
                         </div>
-
                         {container && (
                           <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-100/50 rounded-xl">
                             <Truck size={12} className="text-emerald-600" />
@@ -446,7 +516,6 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
         </section>
       </div>
 
-      {/* CREATE DIALOG */}
       <AlertDialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
         <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-8 max-w-md">
           <AlertDialogHeader>

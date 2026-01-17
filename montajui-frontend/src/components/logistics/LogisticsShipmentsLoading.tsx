@@ -90,6 +90,7 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
   const [pendingContainerType, setPendingContainerType] = useState<'20ft' | '40ft' | 'Truck' | null>(null);
   const [containerNumber, setContainerNumber] = useState('');
   const [plannedLoadingDate, setPlannedLoadingDate] = useState('');
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
 
   const selectedShipmentId = Number(activeShipmentId);
@@ -296,9 +297,16 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
             <div className="flex-1 flex flex-col p-8 overflow-hidden">
               {/* ATANMAMIŞ KASALAR PANEL (DOCK) */}
               <section
-                className="mb-8 p-6 bg-slate-900 rounded-[2rem] shadow-2xl shadow-slate-900/20 text-white transition-all overflow-hidden"
-                onDragOver={onDragOver}
-                onDrop={onDropOnUnassigned}
+                className={`mb-8 p-6 rounded-[2rem] shadow-2xl transition-all overflow-hidden ${dragOverId === 'unassigned' ? 'bg-slate-800 ring-2 ring-amber-500' : 'bg-slate-900 shadow-slate-900/20'}`}
+                onDragOver={(e) => {
+                  onDragOver(e);
+                  setDragOverId('unassigned');
+                }}
+                onDragLeave={() => setDragOverId(null)}
+                onDrop={(e) => {
+                  onDropOnUnassigned(e);
+                  setDragOverId(null);
+                }}
               >
                 <div className="flex items-center justify-between mb-4 px-2">
                   <div className="flex items-center gap-3">
@@ -345,9 +353,16 @@ const LogisticsShipmentsLoading: React.FC<LogisticsShipmentsLoadingProps> = ({
                     return (
                       <div
                         key={container.id}
-                        className="w-96 flex flex-col bg-white rounded-[2.5rem] border border-slate-200/60 shadow-xl shadow-slate-200/40 relative overflow-hidden"
-                        onDragOver={onDragOver}
-                        onDrop={(e) => onDropOnContainer(e, container.id)}
+                        className={`w-96 flex flex-col bg-white rounded-[2.5rem] border transition-all duration-200 shadow-xl relative overflow-hidden ${dragOverId === container.id ? 'border-inventory-primary ring-2 ring-inventory-primary/20 bg-slate-50' : 'border-slate-200/60 shadow-slate-200/40'}`}
+                        onDragOver={(e) => {
+                          onDragOver(e);
+                          setDragOverId(container.id);
+                        }}
+                        onDragLeave={() => setDragOverId(null)}
+                        onDrop={(e) => {
+                          onDropOnContainer(e, container.id);
+                          setDragOverId(null);
+                        }}
                       >
                         <div className="p-6 border-b border-slate-50">
                           <div className="flex justify-between items-start mb-4">
