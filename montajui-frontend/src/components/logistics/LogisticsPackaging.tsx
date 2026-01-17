@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Box, Printer, Trash2 } from 'lucide-react';
+import { Box, Printer, Trash2, Truck, Search, Inbox, Scale, Weight, CheckCircle2, ClipboardList, Info } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -23,8 +23,8 @@ import {
   SelectValue,
 } from '../ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import type { Crate, CrateStatus, Product } from './types';
-import { bridge } from '../../api/bridge';
+import { Textarea } from '../ui/textarea';
+import type { Crate, CrateStatus, Product, Container, Shipment } from './types';
 
 type LogisticsPackagingProps = {
   products: Product[];
@@ -39,13 +39,16 @@ type LogisticsPackagingProps = {
   onMachineProjectChange: (projectId: string) => void;
   selectedProductIds: string[];
   onToggleProductSelection: (id: string) => void;
-  onCreateCrate: (name: string) => void;
+  onCreateCrate: (name: string, options?: { grossWeight?: number; packagingType?: string; description?: string }) => void;
   onUploadCratePhotos: (payload: {
     projectName: string;
     crateName: string;
     files: Array<{ fileName: string; base64Data: string }>;
   }) => Promise<void>;
   onDeleteCrate: (id: string, e?: React.MouseEvent) => void;
+  containers: Container[];
+  shipments: Shipment[];
+  projectsById: Map<number, string>;
 };
 
 const crateStatusLabels: Record<CrateStatus, string> = {
@@ -63,31 +66,29 @@ const crateStatusStyles: Record<CrateStatus, string> = {
 const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
   products,
   crates,
-  lineProjects,
-  machineProjects,
-  isProjectsLoading,
-  projectsError,
   selectedLineProjectId,
   selectedMachineProjectId,
-  onLineProjectChange,
-  onMachineProjectChange,
   selectedProductIds,
   onToggleProductSelection,
   onCreateCrate,
   onUploadCratePhotos,
   onDeleteCrate,
+  containers,
+  shipments,
+  projectsById,
 }) => {
   const [crateSearch, setCrateSearch] = useState('');
-  const [crateLineFilter, setCrateLineFilter] = useState('all');
-  const [crateMachineFilter, setCrateMachineFilter] = useState('all');
+  const [productSearch, setProductSearch] = useState('');
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [crateName, setCrateName] = useState('');
-  const [cratePhotos, setCratePhotos] = useState<File[]>([]);
-  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [cratePackagingType, setCratePackagingType] = useState('Kasa');
+  const [crateGrossWeight, setCrateGrossWeight] = useState('');
+  const [crateDescription, setCrateDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const selectedMachineId = Number(selectedMachineProjectId);
   const selectedLineId = Number(selectedLineProjectId);
+  const hasSelection = (Number.isFinite(selectedMachineId) && selectedMachineId > 0) || (Number.isFinite(selectedLineId) && selectedLineId > 0);
   const hasMachineSelection = Number.isFinite(selectedMachineId) && selectedMachineId > 0;
   const hasLineSelection = Number.isFinite(selectedLineId) && selectedLineId > 0;
 
@@ -99,577 +100,421 @@ const LogisticsPackaging: React.FC<LogisticsPackagingProps> = ({
     return ids;
   }, [crates]);
 
-  const filteredProducts = products.filter((product) => {
-    if (packedProductIds.has(product.id)) {
-      return false;
-    }
-    if (hasMachineSelection) {
-      return product.projectId === selectedMachineId;
-    }
-    if (hasLineSelection) {
-      return product.lineProjectId === selectedLineId;
-    }
-    return false;
-  });
+  // Filters
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return products.filter((product) => {
+      if (packedProductIds.has(product.id)) return false;
 
-  const filteredMachineProjects = machineProjects.filter((project) => {
-    if (crateLineFilter !== 'all') {
-      return String(project.parentProjectId ?? '') === crateLineFilter;
-    }
-    return true;
-  });
+      const matchesProject = hasMachineSelection
+        ? product.projectId === selectedMachineId
+        : hasLineSelection
+          ? product.lineProjectId === selectedLineId
+          : false;
+
+      if (!matchesProject) return false;
+
+      return !q || product.name.toLowerCase().includes(q);
+    });
+  }, [products, packedProductIds, hasMachineSelection, hasLineSelection, selectedMachineId, selectedLineId, productSearch]);
 
   const filteredCrates = useMemo(() => {
     const q = crateSearch.trim().toLowerCase();
     return crates.filter((crate) => {
       const lineId = crate.lineProjectId ?? crate.projectId;
-      const matchesLine = crateLineFilter === 'all' || String(lineId ?? '') === crateLineFilter;
-      const matchesMachine = crateMachineFilter === 'all' || String(crate.projectId) === crateMachineFilter;
+      const matchesProject = (!hasLineSelection || String(lineId ?? '') === selectedLineProjectId) &&
+        (!hasMachineSelection || String(crate.projectId) === selectedMachineProjectId);
       const matchesSearch = !q
         || crate.name.toLowerCase().includes(q)
         || crate.contents.some((item) => item.name.toLowerCase().includes(q));
-      return matchesLine && matchesMachine && matchesSearch;
+      return matchesProject && matchesSearch;
     });
-  }, [crates, crateLineFilter, crateMachineFilter, crateSearch]);
+  }, [crates, selectedLineProjectId, selectedMachineProjectId, crateSearch, hasLineSelection, hasMachineSelection]);
 
-  const resolveProjectNameForCrate = (crate: Crate) => {
-    if (crate.lineProjectId != null) {
-      return lineProjects.find((project) => project.id === crate.lineProjectId)?.name ?? '';
-    }
-    return machineProjects.find((project) => project.id === crate.projectId)?.name ?? '';
-  };
-
-  const buildProjectCode = (projectName: string) => {
-    const trimmed = projectName.trim();
-    if (!trimmed) return 'PRJ';
-    return trimmed.toUpperCase();
-  };
-
-  const openCrateReport = async (crate: Crate) => {
-    const projectName = resolveProjectNameForCrate(crate) || '-';
-    const projectCode = buildProjectCode(projectName);
-    const totalWeight = crate.contents.reduce((acc, item) => acc + (item.weight || 0), 0);
-    const reportDate = new Date().toLocaleString('tr-TR');
-    let photoMarkup = '<div class="photo-placeholder">FOTOGRAF</div>';
-
-    try {
-      if (projectName !== '-') {
-        const photo = await bridge.getShipmentCratePhoto({
-          projectName,
-          crateName: crate.name,
-        });
-        if (photo?.base64Data && photo?.contentType) {
-          const dataUrl = `data:${photo.contentType};base64,${photo.base64Data}`;
-          photoMarkup = `<img src="${dataUrl}" alt="Kasa Fotograf" />`;
-        }
-      }
-    } catch (error) {
-      console.error('Kasa fotografi getirilemedi', error);
-    }
-    const rows = crate.contents.map((item, index) => `
-      <tr>
-        <td>${index + 1}</td>
-        <td>-</td>
-        <td>${item.name}</td>
-        <td class="right">${item.weight?.toFixed(2) ?? '0'} kg</td>
-      </tr>
-    `).join('');
-
-    const html = `
-      <!doctype html>
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <title>Kasa Detay Raporu</title>
-          <style>
-            @page { size: A4; margin: 24mm 20mm; }
-            * { box-sizing: border-box; }
-            body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; }
-            .page { border: 1px solid #e2e8f0; border-radius: 20px; padding: 28px; }
-            .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-            .title { font-size: 24px; font-weight: 800; }
-            .subtitle { margin-top: 6px; font-weight: 700; color: #0f172a; }
-            .subtitle .project { margin-left: 6px; font-weight: 700; color: #475569; }
-            .date { margin-top: 16px; font-weight: 700; }
-            .badge { background: #0f172a; color: #fff; border-radius: 12px; padding: 10px 16px; text-align: center; min-width: 120px; }
-            .badge small { display: block; font-size: 11px; letter-spacing: 1px; color: #94a3b8; }
-            .divider { margin: 18px 0 20px; border-top: 2px solid #0f172a; }
-            .summary { display: grid; grid-template-columns: 0.9fr 1.5fr 0.8fr; gap: 16px; margin-bottom: 14px; align-items: stretch; }
-            .stack { display: grid; gap: 12px; }
-            .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
-            .card.blue { background: #f0f7ff; border-color: #cfe5ff; }
-            .card h4 { margin: 0 0 6px; font-size: 11px; color: #64748b; letter-spacing: .5px; }
-            .card .value { font-size: 18px; font-weight: 800; }
-            .dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
-            .photo { border: 1px solid #e2e8f0; border-radius: 16px; background: #fff7ed; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-            .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-            .photo-placeholder { color: #94a3b8; font-size: 14px; letter-spacing: 1px; }
-            .logo { border: 1px solid #e2e8f0; border-radius: 16px; background: #fbbf24; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 32px; color: #111827; }
-            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-            thead th { background: #0f172a; color: #fff; font-size: 12px; padding: 10px; text-align: left; }
-            tbody td { border-bottom: 1px solid #e2e8f0; padding: 10px; font-size: 12px; }
-            .right { text-align: right; }
-            .signatures { display: flex; justify-content: space-between; margin-top: 40px; }
-            .sig { width: 40%; color: #64748b; font-size: 11px; }
-            .sig .line { margin-top: 30px; border-top: 1px solid #e2e8f0; }
-            .sig .name { margin-top: 6px; color: #0f172a; font-weight: 600; }
-          </style>
-        </head>
-        <body>
-          <div class="page">
-            <div class="header">
-              <div>
-                <div class="title">KASA DETAY RAPORU</div>
-                <div class="subtitle">LOGIPLAN PRO <span class="project">${projectName}</span></div>
-                <div class="date">${reportDate}</div>
-              </div>
-              <div class="badge">
-                <small>PROJE KODU</small>
-                ${projectCode}
-              </div>
-            </div>
-            <div class="divider"></div>
-            <div class="summary">
-              <div class="stack">
-                <div class="card">
-                  <h4>KASA ADI</h4>
-                  <div class="value">${crate.name}</div>
-                </div>
-                <div class="card blue">
-                  <h4>TOPLAM AGIRLIK</h4>
-                  <div class="value">${totalWeight.toFixed(2)} KG</div>
-                </div>
-              </div>
-              <div class="photo">
-                ${photoMarkup}
-              </div>
-              <div class="logo">RM</div>
-            </div>
-            <div class="dims">
-              <div class="card">
-                <h4>BOY (MM)</h4>
-                <div class="value">${Math.round(crate.dimensions.length)}</div>
-              </div>
-              <div class="card">
-                <h4>EN (MM)</h4>
-                <div class="value">${Math.round(crate.dimensions.width)}</div>
-              </div>
-              <div class="card">
-                <h4>YUKSEKLIK (MM)</h4>
-                <div class="value">${Math.round(crate.dimensions.height)}</div>
-              </div>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:60px;">SIRA</th>
-                  <th style="width:140px;">SKU / KOD</th>
-                  <th>URUN ACIKLAMASI</th>
-                  <th class="right" style="width:120px;">AGIRLIK</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rows || '<tr><td colspan="4">Urun bulunamadi.</td></tr>'}
-              </tbody>
-            </table>
-            <div class="signatures">
-              <div class="sig">
-                HAZIRLAYAN
-                <div class="line"></div>
-                <div class="name">Lojistik Sorumlusu</div>
-              </div>
-              <div class="sig" style="text-align:right;">
-                KONTROL / ONAY
-                <div class="line"></div>
-                <div class="name">Operasyon Muduru</div>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    const printWindow = window.open('', '_blank', 'width=900,height=1200');
-    if (!printWindow) return;
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.onload = () => {
-      printWindow.print();
-    };
-  };
-
-  const readFileAsDataUrl = (file: File) =>
-    new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result ?? ''));
-      reader.onerror = () => reject(new Error('Failed to read file.'));
-      reader.readAsDataURL(file);
-    });
-
-  const resolveProjectName = () => {
-    const lineId = Number(selectedLineProjectId);
-    if (Number.isFinite(lineId) && lineId > 0) {
-      return lineProjects.find((project) => project.id === lineId)?.name ?? '';
-    }
-
-    const machineId = Number(selectedMachineProjectId);
-    if (Number.isFinite(machineId) && machineId > 0) {
-      return machineProjects.find((project) => project.id === machineId)?.name ?? '';
-    }
-
-    return '';
-  };
+  // Stats
+  const stats = useMemo(() => {
+    const totalRemaining = filteredProducts.length;
+    const completedCrates = filteredCrates.length;
+    const totalGross = filteredCrates.reduce((acc, c) => acc + (c.grossWeight || 0), 0);
+    return { totalRemaining, completedCrates, totalGross };
+  }, [filteredProducts, filteredCrates]);
 
   const handleCreateCrate = async () => {
     const trimmedName = crateName.trim();
     if (!trimmedName) return;
-    setPhotoError(null);
     setIsSubmitting(true);
 
+    const options = {
+      grossWeight: crateGrossWeight ? Number(crateGrossWeight) : undefined,
+      packagingType: cratePackagingType,
+      description: crateDescription.trim() || undefined,
+    };
+
     try {
-      if (cratePhotos.length > 0) {
-        const projectName = resolveProjectName();
-        if (!projectName) {
-          setPhotoError('Fotograf eklemek icin proje secimi gerekli.');
-          return;
-        }
-
-        const files = await Promise.all(cratePhotos.map(async (file) => ({
-          fileName: file.name,
-          base64Data: await readFileAsDataUrl(file),
-        })));
-
-        await onUploadCratePhotos({
-          projectName,
-          crateName: trimmedName,
-          files,
-        });
-      }
-
-      onCreateCrate(trimmedName);
+      onCreateCrate(trimmedName, options);
       setCrateName('');
-      setCratePhotos([]);
+      setCrateGrossWeight('');
+      setCrateDescription('');
+      setCratePackagingType('Kasa');
       setCreateDialogOpen(false);
     } catch (error) {
-      console.error('Kasa fotografi yuklenemedi', error);
-      setPhotoError('Fotograflar kaydedilemedi.');
+      console.error('Kasa kaydedilemedi', error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return (
-  <div className="p-8 grid h-full min-h-0 grid-rows-[auto_1fr] gap-6">
-    <div className="row-start-1 row-end-2">
-      <h2 className="text-slate-900 text-2xl font-bold">Paketleme</h2>
-    </div>
+  const printCrateLabel = (crate: Crate) => {
+    const shipment = crate.shipmentId ? shipments.find(s => s.id === crate.shipmentId) : null;
+    const projectName = projectsById.get(crate.lineProjectId ?? crate.projectId ?? -1) || 'BİLİNMEYEN PROJE';
+    const destination = shipment?.destination || 'SEVKİYAT BEKLİYOR';
 
-    <div className="row-start-2 row-end-3 grid grid-cols-1 lg:grid-cols-3 gap-6 min-h-0">
-      <div className="inventory-view flex flex-col min-h-0 h-full">
-        <div className="inventory-view-header">
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const html = `
+      <html>
+        <head>
+          <title>Kasa Etiketi - ${crate.name}</title>
+          <style>
+            @page { size: A4 landscape; margin: 10mm; }
+            body { font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 90vh; margin: 0; }
+            .label-container { width: 90vw; max-width: 1000px; border: 4px solid #000; padding: 40px; text-align: center; }
+            .project-header { font-size: 28px; font-weight: 800; text-transform: uppercase; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 40px; }
+            .crate-number { font-size: 140px; font-weight: 900; margin: 20px 0; }
+            .metrics { display: grid; grid-template-cols: 1fr 1fr 1fr; gap: 20px; border-top: 1px solid #eee; border-bottom: 1px solid #eee; padding: 30px 0; margin: 40px 0; }
+            .metric-label { font-size: 14px; font-weight: 700; color: #888; text-transform: uppercase; }
+            .metric-value { font-size: 24px; font-weight: 800; }
+            .destination { font-size: 42px; font-weight: 900; text-transform: uppercase; }
+          </style>
+        </head>
+        <body onload="window.print(); window.close();">
+          <div class="label-container">
+            <div class="project-header">${projectName}</div>
+            <div class="metric-label">KASA NO</div>
+            <div class="crate-number">${crate.name}</div>
+            <div class="metrics">
+              <div><div class="metric-label">AĞIRLIK</div><div class="metric-value">${crate.grossWeight || '?'} KG</div></div>
+              <div><div class="metric-label">ÖLÇÜLER</div><div class="metric-value">${crate.dimensions.length}x${crate.dimensions.width}x${crate.dimensions.height}</div></div>
+              <div><div class="metric-label">TÜR</div><div class="metric-value">${crate.packagingType || 'KASA'}</div></div>
+            </div>
+            <div class="metric-label">VARIŞ</div>
+            <div class="destination">${destination}</div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(html);
+    printWindow.document.close();
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-slate-50 overflow-hidden">
+      {/* 1. HEADER SECTION */}
+      <header className="p-8 bg-white border-b border-slate-200 shadow-sm shrink-0">
+        <div className="flex items-center justify-between mb-8">
           <div>
-            <h1>Kullanılabilir Ürünler</h1>
-            <p>Kasaya eklemek için ürünleri seçin.</p>
+            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Paketleme İstasyonu</h2>
+            <p className="text-slate-500 font-medium mt-1">
+              {hasSelection ? "Proje ürünlerini seçin ve kasalama işlemini başlatın." : "Lütfen bir proje seçerek başlayın."}
+            </p>
           </div>
-          <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-transparent">
-            {hasMachineSelection ? filteredProducts.length : 0}
-          </Badge>
-        </div>
-        <div className="space-y-4 mb-4">
-          <div className="space-y-2">
-            <Label>Hat Projesi</Label>
-            <Select value={selectedLineProjectId} onValueChange={onLineProjectChange}>
-              <SelectTrigger>
-                <SelectValue placeholder={isProjectsLoading ? 'Projeler yükleniyor...' : 'Hat projesi seçin'} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Hat projesi yok</SelectItem>
-                {lineProjects
-                  .slice()
-                  .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
-                  .map((project) => (
-                  <SelectItem key={project.id} value={String(project.id)}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>Makine Projesi</Label>
-            <Select value={selectedMachineProjectId} onValueChange={onMachineProjectChange}>
-              <SelectTrigger>
-                <SelectValue placeholder="Makine projesi seçin (opsiyonel)" />
-              </SelectTrigger>
-              <SelectContent>
-                {machineProjects
-                  .filter((project) => {
-                    if (selectedLineProjectId && selectedLineProjectId !== 'none') {
-                      return String(project.parentProjectId ?? '') === selectedLineProjectId;
-                    }
-                    return project.parentProjectId == null;
-                  })
-                  .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
-                  .map((project) => (
-                    <SelectItem key={project.id} value={String(project.id)}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {projectsError && (
-            <p className="text-xs text-red-600">{projectsError}</p>
+          {hasSelection && (
+            <div className="flex items-center gap-4">
+              <Badge variant="secondary" className="bg-inventory-panel text-slate-700 px-4 py-1.5 rounded-xl font-bold border-transparent">
+                {selectedProductIds.length} Ürün Seçildi
+              </Badge>
+              <Button
+                className="inventory-btn-primary rounded-2xl h-12 px-6 shadow-xl shadow-inventory-primary/20"
+                disabled={selectedProductIds.length === 0}
+                onClick={() => setCreateDialogOpen(true)}
+              >
+                <Box className="mr-2 size-5" />
+                Kasa Oluştur
+              </Button>
+            </div>
           )}
         </div>
-        <div className="flex-1 min-h-0 flex flex-col">
-          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white inventory-scroll">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-6 text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">
-                    Ürün
-                  </TableHead>
-                  <TableHead className="text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">
-                    Ölçüler (mm)
-                  </TableHead>
-                  <TableHead className="text-center text-sm font-medium text-muted-foreground sticky top-0 z-10 bg-white">
-                    Seç
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!hasMachineSelection && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-slate-600">
-                      Makine projesi seçin.
-                    </TableCell>
+
+        {/* STATS ROW */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex items-center gap-4">
+            <div className="p-3 bg-white rounded-xl shadow-sm text-slate-400">
+              <ClipboardList size={20} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Kalan Ürün</p>
+              <p className="text-xl font-black text-slate-900">{stats.totalRemaining}</p>
+            </div>
+          </div>
+          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex items-center gap-4">
+            <div className="p-3 bg-white rounded-xl shadow-sm text-amber-500">
+              <Box size={20} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tamamlanan Kasa</p>
+              <p className="text-xl font-black text-slate-900">{stats.completedCrates}</p>
+            </div>
+          </div>
+          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex items-center gap-4">
+            <div className="p-3 bg-white rounded-xl shadow-sm text-emerald-500">
+              <Weight size={20} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Toplam Brüt (kg)</p>
+              <p className="text-xl font-black text-slate-900">{stats.totalGross.toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. MAIN CONTENT ZONE */}
+      <div className="flex-1 flex min-h-0">
+        {/* SOL PANEL: ÜRÜN ENVANTERİ */}
+        <section className="flex-1 flex flex-col p-8 min-h-0">
+          <div className="bg-white rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-200/60 overflow-hidden flex flex-col flex-1">
+            <div className="p-6 border-b border-slate-50 flex items-center justify-between gap-4">
+              <h3 className="font-bold text-lg text-slate-900">Envanter Detayı</h3>
+              <div className="relative w-72">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-300" />
+                <Input
+                  placeholder="Ürünlerde ara..."
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  className="pl-9 h-10 bg-slate-50 border-transparent rounded-xl focus:bg-white transition-all shadow-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto inventory-scroll">
+              <Table>
+                <TableHeader className="bg-slate-50/50 sticky top-0 z-10">
+                  <TableRow className="hover:bg-transparent border-none">
+                    <TableHead className="w-[60px] pl-6"></TableHead>
+                    <TableHead className="text-[11px] font-black uppercase text-slate-400">Ürün Adı</TableHead>
+                    <TableHead className="text-[11px] font-black uppercase text-slate-400">Boyutlar (mm)</TableHead>
+                    <TableHead className="text-right text-[11px] font-black uppercase text-slate-400 pr-6">Ağırlık</TableHead>
                   </TableRow>
-                )}
-                {hasMachineSelection && filteredProducts.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-slate-600">
-                      Bu projeye ait ürün bulunamadı.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {hasMachineSelection && filteredProducts.map((p) => {
-                  const isSelected = selectedProductIds.includes(p.id);
-                  return (
-                    <TableRow
-                      key={p.id}
-                      onClick={() => onToggleProductSelection(p.id)}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-inventory-panel' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <TableCell className="pl-6 text-sm text-slate-700">
-                        <div className="font-semibold text-slate-900">{p.name}</div>
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-700">
-                        {p.dimensions.length}x{p.dimensions.width}x{p.dimensions.height}
-                      </TableCell>
-                      <TableCell className="text-center text-sm text-slate-700">
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={() => onToggleProductSelection(p.id)}
-                          onClick={(event) => event.stopPropagation()}
-                        />
+                </TableHeader>
+                <TableBody>
+                  {filteredProducts.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="h-64 text-center">
+                        <div className="flex flex-col items-center justify-center text-slate-300">
+                          <Inbox size={48} className="mb-4 opacity-10" />
+                          <p className="text-sm font-bold uppercase tracking-widest">
+                            {hasSelection ? "Ürün Bulanamadı" : "Önce Proje Seçin"}
+                          </p>
+                        </div>
                       </TableCell>
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                  ) : (
+                    filteredProducts.map((product) => {
+                      const isSelected = selectedProductIds.includes(product.id);
+                      return (
+                        <TableRow
+                          key={product.id}
+                          className={`group cursor-pointer transition-colors border-slate-50 ${isSelected ? 'bg-inventory-panel/40' : 'hover:bg-slate-50/80'}`}
+                          onClick={() => onToggleProductSelection(product.id)}
+                        >
+                          <TableCell className="pl-6" onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => onToggleProductSelection(product.id)}
+                              className={`transition-all ${isSelected ? 'border-inventory-primary bg-inventory-primary' : 'border-slate-300 group-hover:border-slate-400'}`}
+                            />
+                          </TableCell>
+                          <TableCell className="font-bold text-slate-800 text-sm">{product.name}</TableCell>
+                          <TableCell className="font-mono text-[11px] text-slate-500">
+                            {product.dimensions.length} <span className="text-slate-300">×</span> {product.dimensions.width} <span className="text-slate-300">×</span> {product.dimensions.height}
+                          </TableCell>
+                          <TableCell className="text-right font-black text-slate-900 pr-6">{product.weight} kg</TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </div>
-        </div>
-        <div className="mt-4 border-t border-inventory-border-subtle pt-4">
-          <Button
-            disabled={selectedProductIds.length === 0 || !selectedMachineProjectId}
-            onClick={() => setCreateDialogOpen(true)}
-            className="inventory-btn-primary w-full"
-          >
-            Seçilenleri Kasaya Ekle
-          </Button>
-        </div>
-        <AlertDialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Kasa ismi girin</AlertDialogTitle>
-              <AlertDialogDescription>
-                Seçilen ürünler için oluşturulacak kasaya bir isim verin.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="space-y-1">
-              <Label>Kasa ismi</Label>
+        </section>
+
+        {/* SAĞ PANEL: MEVCUT KASALAR */}
+        <section className="w-[450px] flex flex-col p-8 pl-0 min-h-0">
+          <div className="flex flex-col flex-1 min-h-0 gap-6">
+            <div className="flex items-center justify-between px-2">
+              <h3 className="font-black text-xl text-slate-900 uppercase tracking-tighter">Mevcut Kasalar</h3>
+              <div className="relative w-48">
+                <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Kasa ara..."
+                  value={crateSearch}
+                  onChange={(e) => setCrateSearch(e.target.value)}
+                  className="pl-8 h-8 text-xs bg-white border-slate-200 rounded-lg shadow-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto pr-2 space-y-4 inventory-scroll">
+              {filteredCrates.length === 0 ? (
+                <div className="h-48 border-2 border-dashed border-slate-200 rounded-[2rem] flex flex-col items-center justify-center text-slate-300">
+                  <Box size={32} className="mb-2 opacity-20" />
+                  <p className="text-[10px] font-black uppercase tracking-widest">Kasa Bulunmamaktadır</p>
+                </div>
+              ) : (
+                filteredCrates.map((crate) => {
+                  const container = crate.containerId ? containers.find(c => c.id === crate.containerId) : null;
+                  return (
+                    <div
+                      key={crate.id}
+                      className="group bg-white rounded-3xl border border-slate-200/60 p-5 shadow-sm hover:shadow-xl hover:border-inventory-primary/20 transition-all relative overflow-hidden"
+                    >
+                      <div className="flex justify-between items-start mb-4 relative z-10">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-3 rounded-2xl ${crate.status === 'loaded' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                            {crate.status === 'loaded' ? <Truck size={20} /> : <Box size={20} />}
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-slate-900 text-lg leading-tight flex items-center gap-2">
+                              {crate.name}
+                              <Badge variant="outline" className="h-5 text-[10px] font-black tracking-widest uppercase bg-slate-50 border-slate-100 text-slate-400">
+                                {crate.packagingType || 'Kasa'}
+                              </Badge>
+                            </h4>
+                            <div className="flex gap-3 mt-1.5">
+                              <div className="flex items-center gap-1">
+                                <Scale size={12} className="text-slate-300" />
+                                <span className="text-[11px] font-black text-slate-600">{crate.grossWeight || '?'} kg</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Info size={12} className="text-slate-300" />
+                                <span className="text-[11px] font-bold text-slate-400 capitalize">{crateStatusLabels[crate.status]}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-10 rounded-xl text-slate-400 hover:text-inventory-primary hover:bg-slate-50"
+                            onClick={() => printCrateLabel(crate)}
+                            title="Etiket Yazdır"
+                          >
+                            <Printer size={18} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-10 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50/50"
+                            onClick={(e) => onDeleteCrate(crate.id, e)}
+                          >
+                            <Trash2 size={18} />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-50/70 rounded-2xl p-4 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="flex -space-x-2 overflow-hidden">
+                            {crate.contents.slice(0, 3).map((_, i) => (
+                              <div key={i} className="size-6 rounded-full bg-white border-2 border-slate-100 flex items-center justify-center">
+                                <div className="size-2 rounded-full bg-slate-300" />
+                              </div>
+                            ))}
+                          </div>
+                          <span className="text-[11px] font-bold text-slate-500 pl-1">
+                            {crate.contents.length} Kalem Ürün
+                          </span>
+                        </div>
+
+                        {container && (
+                          <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-100/50 rounded-xl">
+                            <Truck size={12} className="text-emerald-600" />
+                            <span className="text-[10px] font-black text-emerald-700 font-mono">{container.containerNumber || container.name}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* CREATE DIALOG */}
+      <AlertDialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-8 max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-2xl font-black text-slate-900">Kasa Tasarımı</AlertDialogTitle>
+            <AlertDialogDescription className="font-medium text-slate-500">
+              Seçtiğiniz {selectedProductIds.length} ürün için paketleme detaylarını tanımlayın.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-5 py-4">
+            <div className="space-y-1.5">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Kasa İsmi / Seri No</Label>
               <Input
                 value={crateName}
-                onChange={(event) => setCrateName(event.target.value)}
-                placeholder="Örn: HF908 - Kasa 01"
+                onChange={(e) => setCrateName(e.target.value)}
+                placeholder="Örn: 03/001"
+                className="h-12 bg-slate-50 border-none rounded-2xl outline-none focus-visible:ring-inventory-primary"
               />
             </div>
-            <div className="space-y-1">
-              <Label>Kasa fotograflari</Label>
-              <Input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(event) => setCratePhotos(Array.from(event.target.files ?? []))}
-              />
-              {cratePhotos.length > 0 && (
-                <div className="text-xs text-slate-500">
-                  {cratePhotos.length} fotograf secildi.
-                </div>
-              )}
-            </div>
-            {photoError && (
-              <p className="text-xs text-red-600">{photoError}</p>
-            )}
-            <AlertDialogFooter>
-              <AlertDialogCancel>Vazgeç</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleCreateCrate}
-                disabled={!crateName.trim() || isSubmitting}
-              >
-                Oluştur
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-
-      <div className="lg:col-span-2 min-h-0 flex flex-col">
-        <div className="inventory-view flex flex-col min-h-0">
-          <div className="inventory-view-header">
-            <div>
-              <h1>Paketlenen Kasalar</h1>
-              <p>Oluşturulan kasaları buradan takip edin.</p>
-            </div>
-          </div>
-
-          <div className="space-y-4 mb-4">
-            <div className="space-y-1">
-              <Label>Kasa adı veya içerik ara</Label>
-              <Input
-                placeholder="Kasa adı veya içerik ara..."
-                value={crateSearch}
-                onChange={(event) => setCrateSearch(event.target.value)}
-              />
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-1">
-                <Label>Hat Projesi</Label>
-                <Select value={crateLineFilter} onValueChange={setCrateLineFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Hat projesi seçin" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Paketleme Türü</Label>
+                <Select value={cratePackagingType} onValueChange={setCratePackagingType}>
+                  <SelectTrigger className="h-12 bg-slate-50 border-none rounded-2xl">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Tüm Hatlar</SelectItem>
-                    {lineProjects
-                      .slice()
-                      .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
-                      .map((project) => (
-                        <SelectItem key={project.id} value={String(project.id)}>
-                          {project.name}
-                        </SelectItem>
-                      ))}
+                    <SelectItem value="Kasa">Kasa</SelectItem>
+                    <SelectItem value="Sandık">Sandık</SelectItem>
+                    <SelectItem value="Palet">Palet</SelectItem>
+                    <SelectItem value="Folyo">Folyo</SelectItem>
+                    <SelectItem value="Bağ">Bağ</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>Makine Projesi</Label>
-                <Select value={crateMachineFilter} onValueChange={setCrateMachineFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Makine projesi seçin" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tüm Makineler</SelectItem>
-                    {filteredMachineProjects
-                      .slice()
-                      .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
-                      .map((project) => (
-                        <SelectItem key={project.id} value={String(project.id)}>
-                          {project.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-1.5">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Brüt Ağırlık (kg)</Label>
+                <Input
+                  type="number"
+                  value={crateGrossWeight}
+                  onChange={(e) => setCrateGrossWeight(e.target.value)}
+                  placeholder="150"
+                  className="h-12 bg-slate-50 border-none rounded-2xl"
+                />
               </div>
             </div>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-y-auto inventory-scroll">
-            {crates.length === 0 && (
-              <div className="inventory-loading">Henüz kasa oluşturulmadı.</div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {crates.length > 0 && filteredCrates.length === 0 && (
-                <div className="inventory-loading sm:col-span-2">Eşleşen kasa bulunamadı.</div>
-              )}
-              {filteredCrates.map(crate => (
-                <div
-                  key={crate.id}
-                  className="rounded-2xl border border-inventory-border-subtle bg-white p-4 shadow-sm"
-                >
-                  <div className="flex justify-between items-start gap-3">
-                    <div className="flex items-center gap-2">
-                      <Box className="text-amber-600" />
-                      <span className="font-semibold text-inventory-text-main">{crate.name}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-2"
-                        onClick={() => openCrateReport(crate)}
-                      >
-                        <Printer size={14} />
-                        PDF
-                      </Button>
-                      <Badge variant="secondary" className={crateStatusStyles[crate.status]}>
-                        {crateStatusLabels[crate.status]}
-                      </Badge>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-slate-400 hover:text-red-600"
-                        onClick={(e) => onDeleteCrate(crate.id, e)}
-                      >
-                        <Trash2 size={16} />
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="mt-2 text-xs text-inventory-text-muted space-y-1">
-                    <div>
-                      Hat: {lineProjects.find((p) => p.id === (crate.lineProjectId ?? null))?.name ?? '-'}
-                    </div>
-                    <div>
-                      Makine: {machineProjects.find((p) => p.id === crate.projectId)?.name ?? '-'}
-                    </div>
-                  </div>
-                  <div className="mt-3 text-xs text-inventory-text-muted">
-                    Ölçüler: {crate.dimensions.length}x{crate.dimensions.width}x{crate.dimensions.height} mm
-                  </div>
-                  <div className="mt-3 rounded-xl border border-inventory-border-subtle bg-inventory-panel/70 p-3 text-xs space-y-1">
-                    <div className="font-semibold text-inventory-text-main">İçerik</div>
-                    {crate.contents.map(p => (
-                      <div key={p.id} className="flex justify-between">
-                        <span>{p.name}</span>
-                        <span className="text-inventory-text-muted">x1</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
+            <div className="space-y-1.5">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">İçerik Notları</Label>
+              <Textarea
+                value={crateDescription}
+                onChange={(e) => setCrateDescription(e.target.value)}
+                placeholder="Özel talimatlar veya parça detayları..."
+                className="min-h-[100px] bg-slate-50 border-none rounded-2xl resize-none"
+              />
             </div>
           </div>
-        </div>
-      </div>
+          <div className="flex gap-4 mt-8">
+            <Button variant="ghost" onClick={() => setCreateDialogOpen(false)} className="flex-1 h-12 rounded-2xl font-black">Vazgeç</Button>
+            <Button
+              className="flex-[2] h-12 rounded-2xl font-black bg-slate-900 hover:bg-slate-800 text-white shadow-xl shadow-slate-900/20"
+              disabled={!crateName.trim() || isSubmitting}
+              onClick={handleCreateCrate}
+            >
+              {isSubmitting ? "Kaydediliyor..." : "Kasa Kaydı Oluştur"}
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
-  </div>
   );
 };
 

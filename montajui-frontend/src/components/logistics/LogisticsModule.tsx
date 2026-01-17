@@ -13,6 +13,7 @@ import LogisticsShipmentsLoading from './LogisticsShipmentsLoading';
 import LogisticsProducts from './LogisticsProducts';
 import LogisticsPackaging from './LogisticsPackaging';
 import LogisticsReports from './LogisticsReports';
+import LogisticsMasterList from './LogisticsMasterList';
 import LogisticsEditProductDialog from './LogisticsEditProductDialog';
 import LogisticsShipmentDialog from './LogisticsShipmentDialog';
 import LogisticsAssignCratesDialog from './LogisticsAssignCratesDialog';
@@ -29,8 +30,6 @@ const LogisticsModule: React.FC = () => {
   const [newProduct, setNewProduct] = useState<Partial<Product>>({
     dimensions: { length: 0, width: 0, height: 0 },
   });
-  const [productLineProjectId, setProductLineProjectId] = useState<string>('');
-  const [productMachineProjectId, setProductMachineProjectId] = useState<string>('');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -73,6 +72,8 @@ const LogisticsModule: React.FC = () => {
   const [reportHtml, setReportHtml] = useState<string | null>(null);
   const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const [shipmentsError, setShipmentsError] = useState<string | null>(null);
+  const [selectedReportShipmentId, setSelectedReportShipmentId] = useState<string>('');
+
 
   // --- ACTIONS ---
   const inferProjectType = (name: string): 'line' | 'machine' => {
@@ -84,11 +85,11 @@ const LogisticsModule: React.FC = () => {
 
   const addProduct = async () => {
     if (!newProduct.name || !newProduct.dimensions) return;
-    const selectedMachineId = Number(productMachineProjectId);
+    const selectedMachineId = Number(selectedMachineProjectId);
     if (!Number.isFinite(selectedMachineId) || selectedMachineId <= 0) return;
     const selectedMachine = projects.find((project) => project.id === selectedMachineId);
     if (!selectedMachine) return;
-    const selectedLineId = Number(productLineProjectId);
+    const selectedLineId = Number(selectedLineProjectId);
     const resolvedLineId = Number.isFinite(selectedLineId) && selectedLineId > 0
       ? selectedLineId
       : selectedMachine.parentProjectId ?? null;
@@ -113,8 +114,6 @@ const LogisticsModule: React.FC = () => {
       toast.error('Urun kaydedilemedi.');
     }
     setNewProduct({ dimensions: { length: 0, width: 0, height: 0 } });
-    setProductLineProjectId('');
-    setProductMachineProjectId('');
   };
 
   const normalizeShipmentStatus = (value?: string | null): Shipment['status'] => {
@@ -370,7 +369,10 @@ const LogisticsModule: React.FC = () => {
     setEditingProduct(null);
   };
 
-  const createCrate = async (name: string) => {
+  const createCrate = async (
+    name: string,
+    options?: { grossWeight?: number; packagingType?: string; description?: string }
+  ) => {
     if (selectedProductsForCrate.length === 0) return;
     const lineId = Number(selectedLineProjectId);
     const machineId = Number(selectedMachineProjectId);
@@ -403,6 +405,9 @@ const LogisticsModule: React.FC = () => {
       lineProjectId: resolvedLineId,
       status: 'staged',
       position: { x: 0, y: 0, rotation: 0 },
+      grossWeight: options?.grossWeight,
+      packagingType: options?.packagingType,
+      description: options?.description,
     };
 
     try {
@@ -418,6 +423,9 @@ const LogisticsModule: React.FC = () => {
         containerId: crate.containerId,
         position: crate.position,
         productIds: selectedProds.map((item) => item.id),
+        grossWeight: crate.grossWeight,
+        packagingType: crate.packagingType,
+        description: crate.description,
       });
       setCrates((prev) => [...prev, created as Crate]);
     } catch (error) {
@@ -435,13 +443,19 @@ const LogisticsModule: React.FC = () => {
     await bridge.uploadShipmentCratePhotos(payload);
   };
 
-  const addContainer = async (type: '20ft' | '40ft' | 'Truck', shipmentId: number) => {
+  const addContainer = async (
+    type: '20ft' | '40ft' | 'Truck',
+    shipmentId: number,
+    options?: { containerNumber?: string; plannedLoadingDate?: string }
+  ) => {
     const template = CONTAINER_TYPES[type];
     const container: Container = {
       id: generateId(),
       name: `${type} #${containers.length + 1}`,
       ...template,
       shipmentId,
+      containerNumber: options?.containerNumber,
+      plannedLoadingDate: options?.plannedLoadingDate,
     };
     try {
       const created = await bridge.createLogisticsContainer({
@@ -451,6 +465,8 @@ const LogisticsModule: React.FC = () => {
         dimensions: container.dimensions,
         maxWeight: container.maxWeight,
         shipmentId: container.shipmentId,
+        containerNumber: container.containerNumber,
+        plannedLoadingDate: container.plannedLoadingDate,
       });
       setContainers((prev) => [...prev, created as Container]);
     } catch (error) {
@@ -502,46 +518,416 @@ const LogisticsModule: React.FC = () => {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
 
-  const buildShipmentReportHtml = () => {
-    const totalProducts = products.length + crates.reduce((acc, c) => acc + c.contents.length, 0);
-    const totalCrates = crates.length;
-    const totalContainers = containers.length;
-    const totalWeight = crates.reduce(
+  const buildShipmentReportHtml = (shipmentId?: string) => {
+    const sId = shipmentId ? Number(shipmentId) : null;
+    const selectedShipment = shipments.find((s) => s.id === sId);
+
+    if (!selectedShipment && sId) {
+      return '<div style="padding: 40px; text-align: center; color: #64748b;">Sevkiyat bulunamadı.</div>';
+    }
+
+    const filteredContainers = sId ? containers.filter((c) => c.shipmentId === sId) : containers;
+    const filteredContainerIds = new Set(filteredContainers.map((c) => c.id));
+    const filteredCrates = sId
+      ? crates.filter((c) => c.shipmentId === sId || (c.containerId && filteredContainerIds.has(c.containerId)))
+      : crates;
+
+    const totalProducts = filteredCrates.reduce((acc, c) => acc + c.contents.length, 0);
+    const totalCrates = filteredCrates.length;
+    const totalContainers = filteredContainers.length;
+    const totalWeight = filteredCrates.reduce(
       (acc, crate) => acc + crate.contents.reduce((sum, product) => sum + product.weight, 0),
       0,
     );
 
-    const rows = containers.map((container) => {
-      const crateCount = crates.filter((crate) => crate.containerId === container.id).length;
-      return `<tr><td>${escapeHtml(container.name)}</td><td>${container.type}</td><td>${crateCount}</td></tr>`;
-    });
+    // Build the hierarchical content
+    let containersHtml = '';
 
-    const containerTable =
-      rows.length > 0
-        ? `<table><thead><tr><th>Container</th><th>Type</th><th>Crates</th></tr></thead><tbody>${rows.join(
-          '',
-        )}</tbody></table>`
-        : '<p>No containers loaded yet.</p>';
+    if (filteredContainers.length === 0) {
+      containersHtml = '<div class="no-data">Bu sevkiyat için yüklenmiş konteyner bulunmuyor.</div>';
+    } else {
+      filteredContainers.forEach((container) => {
+        const containerCrates = filteredCrates.filter((crate) => crate.containerId === container.id);
+
+        let cratesHtml = '';
+        if (containerCrates.length === 0) {
+          cratesHtml = '<div class="no-data-sub">Bu konteyner içerisinde henüz kasa bulunmamaktadır.</div>';
+        } else {
+          containerCrates.forEach((crate) => {
+            const productRows = crate.contents.map((product, idx) => `
+              <tr>
+                <td style="width: 40px; text-align: center;">${idx + 1}</td>
+                <td>${escapeHtml(product.name)}</td>
+                <td style="text-align: right;">${product.weight.toFixed(2)} kg</td>
+              </tr>
+            `).join('');
+
+            cratesHtml += `
+              <div class="crate-card">
+                <div class="crate-card-header">
+                  <div class="crate-name">Kasa: ${escapeHtml(crate.name)} 
+                    <span style="font-size: 11px; font-weight: 500; color: #64748b; margin-left: 8px;">
+                      (${escapeHtml(crate.packagingType || 'Standart')})
+                    </span>
+                  </div>
+                  <div class="crate-details">
+                    Brüt: <strong>${(crate.grossWeight || crate.contents.reduce((sum, p) => sum + p.weight, 0)).toFixed(2)} kg</strong> | 
+                    Ürün: ${crate.contents.length}
+                  </div>
+                </div>
+                ${crate.description ? `<div style="padding: 8px 16px; font-size: 11px; color: #64748b; border-bottom: 1px solid #f1f5f9; background: #fff;">İçerik Detayı: ${escapeHtml(crate.description)}</div>` : ''}
+                <table class="product-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 40px; text-align: center;">#</th>
+                      <th>Ürün Adı</th>
+                      <th style="text-align: right;">Ağırlık</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${productRows}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          });
+        }
+
+        containersHtml += `
+          <div class="container-section">
+            <div class="container-header">
+              <div class="container-title">
+                <span class="type-badge">${container.type}</span>
+                ${escapeHtml(container.name)} 
+                ${container.containerNumber ? `<span style="font-size: 12px; opacity: 0.7; font-weight: 500; margin-left: 8px;">[No: ${escapeHtml(container.containerNumber)}]</span>` : ''}
+              </div>
+              <div class="container-stats">
+                ${container.plannedLoadingDate ? `Tarih: ${new Date(container.plannedLoadingDate).toLocaleDateString('tr-TR')} | ` : ''}
+                Kasa Sayısı: ${containerCrates.length}
+              </div>
+            </div>
+            <div class="container-body">
+              ${cratesHtml}
+            </div>
+          </div>
+        `;
+      });
+    }
 
     return `
-      <h2>Shipment Summary</h2>
-      <ul>
-        <li>Total Products: ${totalProducts}</li>
-        <li>Total Crates: ${totalCrates}</li>
-        <li>Total Containers: ${totalContainers}</li>
-        <li>Total Weight: ${Math.round(totalWeight * 100) / 100} kg</li>
-      </ul>
-      <h3>Container Breakdown</h3>
-      ${containerTable}
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        .report-body {
+          font-family: 'Inter', -apple-system, sans-serif;
+          color: #1e293b;
+          line-height: 1.6;
+          padding: 0;
+          margin: 0;
+          background-color: #f8fafc;
+        }
+
+        .report-page {
+          max-width: 900px;
+          margin: 0 auto;
+          background: #fff;
+          padding: 40px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+          min-height: 297mm; /* A4 Height */
+        }
+
+        .report-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          border-bottom: 2px solid #0f172a;
+          padding-bottom: 24px;
+          margin-bottom: 32px;
+        }
+
+        .brand-section h1 {
+          font-size: 26px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -0.02em;
+        }
+
+        .brand-section p {
+          color: #64748b;
+          font-size: 14px;
+          margin: 4px 0 0 0;
+        }
+
+        .shipment-details {
+          text-align: right;
+        }
+
+        .detail-row {
+          font-size: 13px;
+          color: #64748b;
+          margin-bottom: 2px;
+        }
+
+        .detail-row strong {
+          color: #0f172a;
+          font-weight: 600;
+        }
+
+        .metrics-bar {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 20px;
+          margin-bottom: 40px;
+        }
+
+        .metric-item {
+          background: #f1f5f9;
+          padding: 20px;
+          border-radius: 12px;
+          text-align: center;
+          border: 1px solid #e2e8f0;
+        }
+
+        .metric-val {
+          display: block;
+          font-size: 24px;
+          font-weight: 700;
+          color: #2563eb;
+        }
+
+        .metric-lbl {
+          display: block;
+          font-size: 11px;
+          font-weight: 600;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          margin-top: 4px;
+        }
+
+        .container-section {
+          margin-bottom: 40px;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          overflow: hidden;
+        }
+
+        .container-header {
+          background: #0f172a;
+          color: #fff;
+          padding: 16px 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .container-title {
+          font-size: 18px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .type-badge {
+          background: #2563eb;
+          color: #fff;
+          font-size: 10px;
+          padding: 4px 8px;
+          border-radius: 4px;
+          text-transform: uppercase;
+          font-weight: 800;
+        }
+
+        .container-stats {
+          font-size: 13px;
+          opacity: 0.8;
+        }
+
+        .container-body {
+          padding: 20px;
+          background: #fff;
+        }
+
+        .crate-card {
+          border: 1px solid #f1f5f9;
+          border-radius: 8px;
+          background: #f8fafc;
+          margin-bottom: 20px;
+          overflow: hidden;
+        }
+
+        .crate-card:last-child {
+          margin-bottom: 0;
+        }
+
+        .crate-card-header {
+          padding: 12px 16px;
+          background: #e2e8f0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #cbd5e1;
+        }
+
+        .crate-name {
+          font-weight: 700;
+          font-size: 14px;
+          color: #0f172a;
+        }
+
+        .crate-details {
+          font-size: 12px;
+          color: #475569;
+        }
+
+        .product-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 13px;
+        }
+
+        .product-table th {
+          background: #fff;
+          color: #64748b;
+          text-align: left;
+          padding: 8px 16px;
+          font-size: 11px;
+          font-weight: 600;
+          text-transform: uppercase;
+          border-bottom: 1px solid #f1f5f9;
+        }
+
+        .product-table td {
+          padding: 8px 16px;
+          border-bottom: 1px solid #f1f5f9;
+          background: #fff;
+        }
+
+        .product-table tr:hover td {
+          background: #f8fafc;
+        }
+
+        .no-data {
+          padding: 40px;
+          text-align: center;
+          color: #94a3b8;
+          border: 2px dashed #e2e8f0;
+          border-radius: 12px;
+          font-style: italic;
+        }
+
+        .no-data-sub {
+          padding: 20px;
+          text-align: center;
+          color: #94a3b8;
+          font-size: 13px;
+          font-style: italic;
+        }
+
+        .signature-grid {
+          margin-top: 60px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 60px;
+        }
+
+        .sig-box {
+          text-align: center;
+        }
+
+        .sig-line {
+          border-top: 2px solid #0f172a;
+          margin-top: 50px;
+          padding-top: 8px;
+          font-size: 12px;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .sig-label {
+          font-size: 10px;
+          color: #64748b;
+          margin-bottom: 4px;
+          text-transform: uppercase;
+        }
+
+        @media print {
+          body { background: #fff; }
+          .report-page { box-shadow: none; padding: 0; width: 100%; }
+          .report-body { background-color: #fff !important; }
+          .metric-item { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; }
+          .container-header { background: #0f172a !important; -webkit-print-color-adjust: exact; }
+          .type-badge { background: #2563eb !important; -webkit-print-color-adjust: exact; }
+          .crate-card-header { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; }
+        }
+      </style>
+
+      <div class="report-body">
+        <div class="report-page">
+          <header class="report-header">
+            <div class="brand-section">
+              <h1>PACKING LIST</h1>
+              <p>Sevkiyat Detaylı Çeki Listesi</p>
+            </div>
+            <div class="shipment-details">
+              <div class="detail-row">Sevkiyat: <strong>${escapeHtml(selectedShipment?.name || '---')}</strong></div>
+              <div class="detail-row">Kod: <strong>${escapeHtml(selectedShipment?.code || '---')}</strong></div>
+              <div class="detail-row">Varış: <strong>${escapeHtml(selectedShipment?.destination || '---')}</strong></div>
+              <div class="detail-row">Tarih: <strong>${new Date().toLocaleDateString('tr-TR')}</strong></div>
+            </div>
+          </header>
+
+          <div class="metrics-bar">
+            <div class="metric-item">
+              <span class="metric-val">${totalWeight.toFixed(2)} kg</span>
+              <span class="metric-lbl">Toplam Brüt Ağırlık</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-val">${totalContainers}</span>
+              <span class="metric-lbl">Toplam Konteyner</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-val">${totalCrates}</span>
+              <span class="metric-lbl">Toplam Kasa</span>
+            </div>
+          </div>
+
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 16px; color: #0f172a; text-transform: uppercase;">
+            Sevkiyat Hiyerarşisi (Konteyner > Kasa > Ürün)
+          </div>
+
+          ${containersHtml}
+
+          <div class="signature-grid">
+            <div class="sig-box">
+              <div class="sig-label">Depo Operasyon / Warehouse Staff</div>
+              <div class="sig-line">HAZIRLAYAN / PREPARED BY</div>
+            </div>
+            <div class="sig-box">
+              <div class="sig-label">Lojistik Birimi / Logistics Dept.</div>
+              <div class="sig-line">ONAYLAYAN / APPROVED BY</div>
+            </div>
+          </div>
+
+          <footer style="margin-top: 60px; border-top: 1px solid #f1f5f9; padding-top: 20px; text-align: center; font-size: 10px; color: #94a3b8;">
+            LogiPlan Logistics Management System - ${new Date().getFullYear()} | Bu doküman resmi çeki listesi yerine geçer.
+          </footer>
+        </div>
+      </div>
     `;
   };
 
+
+
   const handleGenerateReport = () => {
     setIsGeneratingReport(true);
-    const report = buildShipmentReportHtml();
+    const report = buildShipmentReportHtml(selectedReportShipmentId);
     setReportHtml(report);
     setIsGeneratingReport(false);
   };
+
 
   // --- DRAG AND DROP HANDLERS ---
   const handleDragStart = (e: React.DragEvent, crateId: string) => {
@@ -647,7 +1033,7 @@ const LogisticsModule: React.FC = () => {
   };
 
   const handleImportExcel = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedMachineId = Number(productMachineProjectId);
+    const selectedMachineId = Number(selectedMachineProjectId);
     if (!Number.isFinite(selectedMachineId) || selectedMachineId <= 0) {
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
@@ -657,7 +1043,7 @@ const LogisticsModule: React.FC = () => {
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
-    const selectedLineId = Number(productLineProjectId);
+    const selectedLineId = Number(selectedLineProjectId);
     const resolvedLineId = Number.isFinite(selectedLineId) && selectedLineId > 0
       ? selectedLineId
       : selectedMachine.parentProjectId ?? null;
@@ -745,7 +1131,6 @@ const LogisticsModule: React.FC = () => {
     () => projects.filter((project) => project.parentProjectId == null),
     [projects],
   );
-
   const assignableCrates = useMemo(() => {
     if (!assignShipment) return [];
     return crates.filter((crate) => {
@@ -753,6 +1138,19 @@ const LogisticsModule: React.FC = () => {
       return crateLineId === assignShipment.projectId && !crate.shipmentId && !crate.containerId;
     });
   }, [assignShipment, crates]);
+
+  const filteredLayoutCrates = useMemo(() => {
+    const machineId = Number(selectedMachineProjectId);
+    const lineId = Number(selectedLineProjectId);
+
+    if (machineId) {
+      return crates.filter((c) => c.projectId === machineId);
+    }
+    if (lineId) {
+      return crates.filter((c) => c.lineProjectId === lineId);
+    }
+    return [];
+  }, [crates, selectedLineProjectId, selectedMachineProjectId]);
 
   const handleToggleProductSelection = (id: string) => {
     setSelectedProductsForCrate(prev => (
@@ -762,6 +1160,35 @@ const LogisticsModule: React.FC = () => {
 
   const handleEditingProductChange = (next: Product) => {
     setEditingProduct(next);
+  };
+
+  const handleOpenNewShipment = () => {
+    const activeMachineId = Number(selectedMachineProjectId);
+    const activeLineId = Number(selectedLineProjectId);
+
+    let preselectedProjectId: number | null = null;
+    let preselectedProjectName = '';
+
+    if (activeMachineId && activeMachineId > 0) {
+      preselectedProjectId = activeMachineId;
+    } else if (activeLineId && activeLineId > 0) {
+      preselectedProjectId = activeLineId;
+    }
+
+    if (!preselectedProjectId) {
+      toast.error('Lütfen önce bir proje seçin.');
+      return;
+    }
+
+    const proj = projects.find(p => p.id === preselectedProjectId);
+    preselectedProjectName = proj?.name || '';
+
+    setNewShipment({
+      ...initialShipment,
+      projectId: preselectedProjectId,
+      projectName: preselectedProjectName,
+    });
+    setShipmentDialogOpen(true);
   };
 
   const renderView = () => {
@@ -783,7 +1210,7 @@ const LogisticsModule: React.FC = () => {
             containers={containers}
             activeShipmentId={activeShipmentId}
             errorMessage={shipmentsError}
-            onOpenNewShipment={() => setShipmentDialogOpen(true)}
+            onOpenNewShipment={handleOpenNewShipment}
             onExportExcel={handleExportShipmentsExcel}
             onShipmentChange={setActiveShipmentId}
             onAddContainer={addContainer}
@@ -793,6 +1220,8 @@ const LogisticsModule: React.FC = () => {
             onDropOnContainer={handleDropOnContainer}
             onDropOnUnassigned={handleDropOnUnassigned}
             onUpdateShipmentStatus={updateShipmentStatus}
+            selectedLineProjectId={selectedLineProjectId}
+            selectedMachineProjectId={selectedMachineProjectId}
           />
         );
       case 'products':
@@ -805,13 +1234,10 @@ const LogisticsModule: React.FC = () => {
             machineProjects={machineProjects}
             isProjectsLoading={isProjectsLoading}
             projectsError={projectsError}
-            selectedLineProjectId={productLineProjectId}
-            selectedMachineProjectId={productMachineProjectId}
-            onLineProjectChange={(value) => {
-              setProductLineProjectId(value);
-              setProductMachineProjectId('');
-            }}
-            onMachineProjectChange={setProductMachineProjectId}
+            selectedLineProjectId={selectedLineProjectId}
+            selectedMachineProjectId={selectedMachineProjectId}
+            onLineProjectChange={setSelectedLineProjectId}
+            onMachineProjectChange={setSelectedMachineProjectId}
             projectsById={projectsById}
             fileInputRef={fileInputRef}
             onNewProductChange={setNewProduct}
@@ -835,35 +1261,63 @@ const LogisticsModule: React.FC = () => {
             isProjectsLoading={isProjectsLoading}
             selectedLineProjectId={selectedLineProjectId}
             selectedMachineProjectId={selectedMachineProjectId}
-            onLineProjectChange={(value) => {
-              setSelectedLineProjectId(value);
-              setSelectedMachineProjectId('');
-              setSelectedProductsForCrate([]);
-            }}
-            onMachineProjectChange={(value) => {
-              setSelectedMachineProjectId(value);
-              setSelectedProductsForCrate([]);
-            }}
+            onLineProjectChange={setSelectedLineProjectId}
+            onMachineProjectChange={setSelectedMachineProjectId}
             selectedProductIds={selectedProductsForCrate}
             onToggleProductSelection={handleToggleProductSelection}
-            onCreateCrate={(name) => createCrate(name)}
+            onCreateCrate={(name, options) => createCrate(name, options)}
             onUploadCratePhotos={uploadCratePhotos}
             onDeleteCrate={deleteCrate}
+            containers={containers}
+            shipments={shipments}
+            projectsById={projectsById}
           />
         );
       case 'reports':
+        const filteredReportShipments = shipments.filter(s => {
+          const lineId = Number(selectedLineProjectId);
+          const machineId = Number(selectedMachineProjectId);
+          if (machineId && machineId > 0) return s.projectId === machineId;
+          if (lineId && lineId > 0) return s.projectId === lineId;
+          return true;
+        });
         return (
           <LogisticsReports
             reportHtml={reportHtml}
             isGenerating={isGeneratingReport}
             onGenerate={handleGenerateReport}
+            shipments={filteredReportShipments}
+            selectedShipmentId={selectedReportShipmentId}
+            onSelectShipment={setSelectedReportShipmentId}
+          />
+
+        );
+      case 'packing-list':
+        return (
+          <LogisticsMasterList
+            products={products}
+            crates={crates}
+            containers={containers}
+            shipments={shipments}
+            selectedMachineProjectId={selectedMachineProjectId}
+            selectedLineProjectId={selectedLineProjectId}
+            projectsById={projectsById}
           />
         );
       case 'field-layout':
         return (
           <LayoutEditor
-            crates={crates}
+            crates={filteredLayoutCrates}
             onUpdateCratePosition={updateCratePosition}
+            lineProjects={lineProjects}
+            machineProjects={machineProjects}
+            selectedLineProjectId={selectedLineProjectId}
+            selectedMachineProjectId={selectedMachineProjectId}
+            onLineProjectChange={(value) => {
+              setSelectedLineProjectId(value);
+              setSelectedMachineProjectId('');
+            }}
+            onMachineProjectChange={setSelectedMachineProjectId}
           />
         );
       default:
@@ -879,6 +1333,19 @@ const LogisticsModule: React.FC = () => {
         isToolUser={isToolUser}
         onNavigateHome={() => navigate('/home')}
         onLogout={logout}
+        lineProjects={lineProjects}
+        machineProjects={machineProjects}
+        selectedLineProjectId={selectedLineProjectId}
+        selectedMachineProjectId={selectedMachineProjectId}
+        onLineProjectChange={(id) => {
+          setSelectedLineProjectId(id);
+          setSelectedMachineProjectId('none');
+          setSelectedProductsForCrate([]);
+        }}
+        onMachineProjectChange={(id) => {
+          setSelectedMachineProjectId(id);
+          setSelectedProductsForCrate([]);
+        }}
       />
 
       <main className="flex-1 min-w-0 inventory-workspace">
@@ -894,7 +1361,7 @@ const LogisticsModule: React.FC = () => {
       <LogisticsShipmentDialog
         isOpen={isShipmentDialogOpen}
         shipment={newShipment}
-        projects={topLevelProjects.map((project) => ({ id: project.id, name: project.name }))}
+        projects={projects.map((project) => ({ id: project.id, name: project.name }))}
         isLoadingProjects={isProjectsLoading}
         projectsError={projectsError}
         onChange={setNewShipment}
@@ -903,6 +1370,7 @@ const LogisticsModule: React.FC = () => {
           setNewShipment(initialShipment);
         }}
         onSave={addShipment}
+        isProjectFixed={(!!selectedMachineProjectId && selectedMachineProjectId !== 'none') || (!!selectedLineProjectId && selectedLineProjectId !== 'none')}
       />
       <LogisticsAssignCratesDialog
         shipment={assignShipment}

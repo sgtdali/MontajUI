@@ -19,7 +19,7 @@ const LogisticsDashboard: React.FC<LogisticsDashboardProps> = ({
 }) => (
   <div className="p-8 space-y-8">
     <div>
-      <h2 className="text-slate-900 text-2xl font-bold">Dashboard</h2>
+      <h2 className="text-slate-900 text-2xl font-bold">Gösterge Paneli</h2>
     </div>
 
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">

@@ -26,6 +26,9 @@ export interface Crate {
   projectId: number;
   status: CrateStatus;
   position?: { x: number; y: number; rotation: number };
+  grossWeight?: number;
+  packagingType?: string;
+  description?: string;
 }
 
 export interface Container {
@@ -35,6 +38,8 @@ export interface Container {
   dimensions: Dimensions;
   maxWeight: number;
   shipmentId?: number | null;
+  containerNumber?: string;
+  plannedLoadingDate?: string;
 }
 
 export interface FieldLayout {
@@ -66,5 +71,6 @@ export type ViewState =
   | 'products'
   | 'crates'
   | 'containers'
+  | 'packing-list'
   | 'reports'
   | 'field-layout';

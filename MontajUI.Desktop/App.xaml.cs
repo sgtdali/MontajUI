@@ -10,7 +10,7 @@ namespace MontajUI.Desktop;
 
 public partial class App : Application
 {
-    private const string DefaultDatabasePath = @"\\sunucu\Data\REPKON_ORTAK\Ortak\Tayfun_Vural\MontajUI\app.db";
+    private const string DefaultDatabasePath = @"C:\Users\tvural.REPKON\Desktop\MontajUI\app.db";
 
     public static string ConnectionString { get; private set; } = string.Empty;
     public static DbContextOptions<AppDbContext> DbOptions { get; private set; } =

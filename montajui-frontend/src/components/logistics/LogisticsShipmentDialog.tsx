@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
+import { Badge } from '../ui/badge';
 import type { Shipment, ShipmentStatus, ShipmentType } from './types';
 
 type LogisticsShipmentDialogProps = {
@@ -21,6 +22,7 @@ type LogisticsShipmentDialogProps = {
   onChange: (next: Omit<Shipment, 'id'>) => void;
   onSave: () => void;
   onClose: () => void;
+  isProjectFixed?: boolean;
 };
 
 const LogisticsShipmentDialog: React.FC<LogisticsShipmentDialogProps> = ({
@@ -32,17 +34,12 @@ const LogisticsShipmentDialog: React.FC<LogisticsShipmentDialogProps> = ({
   onChange,
   onSave,
   onClose,
+  isProjectFixed,
 }) => {
-  const selectedProjectValue = shipment.projectId != null ? String(shipment.projectId) : '';
   const canSave = Boolean(
     shipment.name.trim()
-      && shipment.destination.trim()
-      && shipment.projectId != null,
-  );
-
-  const projectOptions = useMemo(
-    () => [...projects].sort((a, b) => a.name.localeCompare(b.name, 'tr-TR')),
-    [projects],
+    && shipment.destination.trim()
+    && shipment.projectId != null,
   );
 
   const submit = (event: React.FormEvent) => {
@@ -65,33 +62,16 @@ const LogisticsShipmentDialog: React.FC<LogisticsShipmentDialogProps> = ({
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="grid gap-2 md:col-span-2">
-              <Label>Proje</Label>
-              <Select
-                value={selectedProjectValue}
-                onValueChange={(value) => {
-                  const selectedId = Number(value);
-                  const selected = projectOptions.find((item) => item.id === selectedId);
-                  onChange({
-                    ...shipment,
-                    projectId: Number.isFinite(selectedId) ? selectedId : null,
-                    projectName: selected?.name ?? '',
-                  });
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isLoadingProjects ? 'Projeler yukleniyor...' : 'Proje secin'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {projectOptions.map((project) => (
-                    <SelectItem key={project.id} value={String(project.id)}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {projectsError && (
-                <p className="text-xs text-red-600">{projectsError}</p>
-              )}
+              <Label className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Bağlı Olduğu Proje</Label>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-bold flex items-center justify-between">
+                <span>{shipment.projectName || 'GENEL PROJE'}</span>
+                <Badge variant="outline" className="bg-white border-slate-200 text-inventory-primary font-black uppercase text-[10px] tracking-widest">
+                  KİLİTLİ
+                </Badge>
+              </div>
+              <p className="text-[10px] text-slate-400 font-medium italic mt-1">
+                * Sevkiyat, Sidebar'da seçilen aktif projeye otomatik olarak atanmıştır.
+              </p>
             </div>
             <div className="grid gap-2">
               <Label>Sevkiyat Adı</Label>
