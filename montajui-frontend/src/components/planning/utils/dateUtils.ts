@@ -48,3 +48,39 @@ export const generateTimelineDates = (fromDate: string, toDate: string) => {
     }
     return result;
 };
+
+export const addWorkingDays = (startDate: Date, days: number) => {
+    let result = new Date(startDate);
+    let count = 0;
+
+    // If days is 1, it means the task is just 1 day (the start date itself if it's a working day)
+    // Adjusting for the logic where we want 'days' total working days including the start
+    let remaining = days;
+
+    // If start is weekend, move to next Mon
+    if (result.getDay() === 0) result.setDate(result.getDate() + 1);
+    else if (result.getDay() === 6) result.setDate(result.getDate() + 2);
+
+    while (remaining > 1) {
+        result.setDate(result.getDate() + 1);
+        if (result.getDay() !== 0 && result.getDay() !== 6) {
+            remaining--;
+        }
+    }
+    return result;
+};
+
+export const getWorkingDaysCount = (startDate: Date, endDate: Date) => {
+    if (startDate > endDate) return 0;
+
+    let count = 0;
+    let current = new Date(startDate);
+    while (current <= endDate) {
+        const day = current.getDay();
+        if (day !== 0 && day !== 6) {
+            count++;
+        }
+        current.setDate(current.getDate() + 1);
+    }
+    return count;
+};

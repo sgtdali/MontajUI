@@ -37,13 +37,25 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ icon, label, onClick }) =
     );
 };
 
-const PlanningToolbar: React.FC = () => {
+interface PlanningToolbarProps {
+    onIndent?: () => void;
+    onOutdent?: () => void;
+    onAddTask?: () => void;
+    onDeleteTask?: () => void;
+}
+
+const PlanningToolbar: React.FC<PlanningToolbarProps> = ({
+    onIndent,
+    onOutdent,
+    onAddTask,
+    onDeleteTask
+}) => {
     const separator = <div className="w-px h-4 bg-slate-200 dark:bg-slate-700/50 mx-1 shrink-0" />;
 
     return (
         <div className="h-10 flex items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 shrink-0 z-[100] relative">
             <div className="flex items-center gap-1 overflow-visible">
-                <ToolbarButton icon={<PlusCircle />} label="Add Task" />
+                <ToolbarButton icon={<PlusCircle />} label="Add Task" onClick={onAddTask} />
                 <ToolbarButton icon={<UserPlus />} label="Add Resource" />
                 <ToolbarButton icon={<RefreshCcw />} label="Refresh" />
 
@@ -54,8 +66,8 @@ const PlanningToolbar: React.FC = () => {
 
                 {separator}
 
-                <ToolbarButton icon={<Outdent />} label="Outdent" />
-                <ToolbarButton icon={<Indent />} label="Indent" />
+                <ToolbarButton icon={<Outdent />} label="Outdent" onClick={onOutdent} />
+                <ToolbarButton icon={<Indent />} label="Indent" onClick={onIndent} />
 
                 {separator}
 
@@ -64,7 +76,7 @@ const PlanningToolbar: React.FC = () => {
 
                 {separator}
 
-                <ToolbarButton icon={<Trash2 />} label="Delete" />
+                <ToolbarButton icon={<Trash2 />} label="Delete" onClick={onDeleteTask} />
                 <ToolbarButton icon={<Type />} label="Text Style" />
                 <ToolbarButton icon={<PaintBucket />} label="Color" />
                 <ToolbarButton icon={<Hash />} label="WBS" />

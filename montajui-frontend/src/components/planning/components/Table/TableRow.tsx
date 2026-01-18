@@ -23,6 +23,7 @@ interface TableRowProps {
     handleKeyDownOnCell: (e: React.KeyboardEvent, field: string, currentValue: string) => void;
     onShowDatePicker: (rect: DOMRect) => void;
     emptyRowValues?: Record<string, any>;
+    depth?: number;
 }
 
 const TableRow: React.FC<TableRowProps> = ({
@@ -44,7 +45,8 @@ const TableRow: React.FC<TableRowProps> = ({
     cancelEdit,
     handleKeyDownOnCell,
     onShowDatePicker,
-    emptyRowValues
+    emptyRowValues,
+    depth = 0
 }) => {
     const isRowSelected = selectedCell?.taskId === rowId;
 
@@ -75,9 +77,9 @@ const TableRow: React.FC<TableRowProps> = ({
                 let content: React.ReactNode;
 
                 if (col.id === 'name' && task) {
-                    extraClass = `border-l-4 ${task.color === 'blue' ? 'border-l-blue-500' : task.color === 'green' ? 'border-l-green-500' : 'border-l-orange-500'} ${task.type === 'parent' ? 'font-bold' : 'pl-6'}`;
+                    extraClass = `border-l-4 ${task.color === 'blue' ? 'border-l-blue-500' : task.color === 'green' ? 'border-l-green-500' : 'border-l-orange-500'} ${task.type === 'parent' ? 'font-bold' : ''}`;
                     content = (
-                        <span className="flex items-center gap-1 w-full overflow-hidden">
+                        <span className="flex items-center gap-1 w-full overflow-hidden" style={{ paddingLeft: `${depth * 16}px` }}>
                             {task.type === 'parent' && (
                                 <button
                                     onClick={(e) => {

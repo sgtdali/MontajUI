@@ -139,6 +139,21 @@ const TaskTable: React.FC<TaskTableProps> = ({
         setRowContextMenu({ taskId, top, left });
     };
 
+    const getTaskDepth = (task: Task, allTasks: Task[]) => {
+        let depth = 0;
+        let current = task;
+        while (current.parentId) {
+            const parent = allTasks.find(t => t.id === current.parentId);
+            if (parent) {
+                depth++;
+                current = parent;
+            } else {
+                break;
+            }
+        }
+        return depth;
+    };
+
     const visibleCols = visibleColumns.filter(c => c.visible);
 
     return (
@@ -155,37 +170,41 @@ const TaskTable: React.FC<TaskTableProps> = ({
                     onColumnResize={onColumnResize}
                 />
                 <tbody className="">
-                    {tasks.map((task) => (
-                        <TableRow
-                            key={task.id}
-                            task={task}
-                            rowId={task.id}
-                            index={(task as any).originalIndex}
-                            visibleCols={visibleCols}
-                            selectedCell={selectedCell}
-                            onSelectCell={(field) => setSelectedCell({ taskId: task.id, field })}
-                            onRowContextMenu={(e) => handleRowContextMenu(e, task.id)}
-                            collapsedIds={collapsedIds}
-                            toggleTaskExpand={toggleTaskExpand}
-                            isDateField={isDateField}
-                            startEditing={(field, init, append) => startEditing(task.id, field, init, append)}
-                            editingCell={editingCell}
-                            editValue={editValue}
-                            onEditChange={setEditValue}
-                            commitEdit={commitEdit}
-                            cancelEdit={cancelEdit}
-                            handleKeyDownOnCell={(e, field, current) => handleKeyDownOnCell(e, task.id, field, current)}
-                            onShowDatePicker={(rect) => {
-                                const pickerHeight = 350; // Estimated height of CustomDatePicker
-                                let top = rect.bottom + window.scrollY;
-                                if (rect.bottom + pickerHeight > window.innerHeight) {
-                                    top = rect.top + window.scrollY - pickerHeight;
-                                }
-                                setDatePickerPos({ top, left: rect.left + window.scrollX });
-                                setShowDatePicker(true);
-                            }}
-                        />
-                    ))}
+                    {tasks.map((task, idx) => {
+                        const depth = getTaskDepth(task, tasks);
+                        return (
+                            <TableRow
+                                key={task.id}
+                                task={task}
+                                rowId={task.id}
+                                index={idx + 1}
+                                depth={depth}
+                                visibleCols={visibleCols}
+                                selectedCell={selectedCell}
+                                onSelectCell={(field) => setSelectedCell({ taskId: task.id, field })}
+                                onRowContextMenu={(e) => handleRowContextMenu(e, task.id)}
+                                collapsedIds={collapsedIds}
+                                toggleTaskExpand={toggleTaskExpand}
+                                isDateField={isDateField}
+                                startEditing={(field, init, append) => startEditing(task.id, field, init, append)}
+                                editingCell={editingCell}
+                                editValue={editValue}
+                                onEditChange={setEditValue}
+                                commitEdit={commitEdit}
+                                cancelEdit={cancelEdit}
+                                handleKeyDownOnCell={(e, field, current) => handleKeyDownOnCell(e, task.id, field, current)}
+                                onShowDatePicker={(rect) => {
+                                    const pickerHeight = 350;
+                                    let top = rect.bottom + window.scrollY;
+                                    if (rect.bottom + pickerHeight > window.innerHeight) {
+                                        top = rect.top + window.scrollY - pickerHeight;
+                                    }
+                                    setDatePickerPos({ top, left: rect.left + window.scrollX });
+                                    setShowDatePicker(true);
+                                }}
+                            />
+                        );
+                    })}
                     {/* Empty rows */}
                     {Array.from({ length: Math.max(0, 50 - tasks.length) }).map((_, i) => {
                         const rowId = `empty-${i}`;
@@ -193,7 +212,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
                             <TableRow
                                 key={rowId}
                                 rowId={rowId}
-                                index={totalTaskCount + i + 1}
+                                index={tasks.length + i + 1}
                                 visibleCols={visibleCols}
                                 selectedCell={selectedCell}
                                 onSelectCell={(field) => setSelectedCell({ taskId: rowId, field })}
