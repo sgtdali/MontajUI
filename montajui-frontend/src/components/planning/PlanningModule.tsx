@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../ui/resizable';
 
 // Sub-components
@@ -29,35 +29,55 @@ const PlanningModule: React.FC = () => {
     const [showManageColumns, setShowManageColumns] = useState(false);
 
     const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility[]>([
-        { id: 'name', label: 'Task Name', visible: true },
-        { id: 'duration', label: 'Duration', visible: true },
-        { id: 'start', label: 'Planned Start Date', visible: true },
-        { id: 'finish', label: 'Planned Finish Date', visible: true },
-        { id: 'assigned', label: 'Assigned', visible: true },
-        { id: 'progress', label: 'Percent Complete', visible: true },
-        { id: 'priority', label: 'Priority', visible: true },
-        { id: 'actualCost', label: 'Actual Cost', visible: true },
-        { id: 'actualDuration', label: 'Actual Duration', visible: false },
-        { id: 'actualFinish', label: 'Actual Finish Date', visible: false },
-        { id: 'actualHours', label: 'Actual Hours', visible: true },
-        { id: 'actualResourceCost', label: 'Actual Resource Cost', visible: true },
-        { id: 'actualStart', label: 'Actual Start Date', visible: false },
-        { id: 'baselineFinish', label: 'Baseline Finish Date', visible: false },
-        { id: 'baselineStart', label: 'Baseline Start Date', visible: false },
-        { id: 'complete', label: 'Complete', visible: true },
-        { id: 'info', label: 'Info', visible: true },
-        { id: 'linkedFrom', label: 'Linked From', visible: true },
-        { id: 'linkedTo', label: 'Linked To', visible: true },
-        { id: 'milestone', label: 'Milestone', visible: true },
-        { id: 'plannedCost', label: 'Planned Cost', visible: true },
-        { id: 'plannedHours', label: 'Planned Hours', visible: true },
-        { id: 'plannedResourceCost', label: 'Planned Resource Cost', visible: true },
-        { id: 'remainingHours', label: 'Remaining Hours', visible: false },
-        { id: 'status', label: 'Status', visible: true },
-        { id: 'tags', label: 'Tags', visible: false },
-        { id: 'type', label: 'Task Type', visible: false },
-        { id: 'wbs', label: 'WBS', visible: false },
+        { id: 'name', label: 'Task Name', visible: true, width: 250 },
+        { id: 'duration', label: 'Duration', visible: true, width: 100 },
+        { id: 'start', label: 'Planned Start Date', visible: true, width: 120 },
+        { id: 'finish', label: 'Planned Finish Date', visible: true, width: 120 },
+        { id: 'assigned', label: 'Assigned', visible: true, width: 150 },
+        { id: 'progress', label: 'Percent Complete', visible: true, width: 120 },
+        { id: 'priority', label: 'Priority', visible: true, width: 100 },
+        { id: 'actualCost', label: 'Actual Cost', visible: true, width: 120 },
+        { id: 'actualDuration', label: 'Actual Duration', visible: false, width: 120 },
+        { id: 'actualFinish', label: 'Actual Finish Date', visible: false, width: 120 },
+        { id: 'actualHours', label: 'Actual Hours', visible: true, width: 120 },
+        { id: 'actualResourceCost', label: 'Actual Resource Cost', visible: true, width: 150 },
+        { id: 'actualStart', label: 'Actual Start Date', visible: false, width: 120 },
+        { id: 'baselineFinish', label: 'Baseline Finish Date', visible: false, width: 120 },
+        { id: 'baselineStart', label: 'Baseline Start Date', visible: false, width: 120 },
+        { id: 'complete', label: 'Complete', visible: true, width: 100 },
+        { id: 'info', label: 'Info', visible: true, width: 150 },
+        { id: 'linkedFrom', label: 'Linked From', visible: true, width: 150 },
+        { id: 'linkedTo', label: 'Linked To', visible: true, width: 150 },
+        { id: 'milestone', label: 'Milestone', visible: true, width: 100 },
+        { id: 'plannedCost', label: 'Planned Cost', visible: true, width: 120 },
+        { id: 'plannedHours', label: 'Planned Hours', visible: true, width: 120 },
+        { id: 'plannedResourceCost', label: 'Planned Resource Cost', visible: true, width: 150 },
+        { id: 'remainingHours', label: 'Remaining Hours', visible: false, width: 120 },
+        { id: 'status', label: 'Status', visible: true, width: 100 },
+        { id: 'tags', label: 'Tags', visible: false, width: 120 },
+        { id: 'type', label: 'Task Type', visible: false, width: 100 },
+        { id: 'wbs', label: 'WBS', visible: false, width: 100 },
     ]);
+
+    const handleColumnResize = (id: string, newWidth: number) => {
+        setVisibleColumns(prev => prev.map(col => col.id === id ? { ...col, width: newWidth } : col));
+    };
+
+    const tableContainerRef = useRef<HTMLDivElement>(null);
+    const ganttContainerRef = useRef<HTMLDivElement>(null);
+
+    const handleScroll = (e: React.UIEvent<HTMLDivElement>, source: 'table' | 'gantt') => {
+        const scrollTop = e.currentTarget.scrollTop;
+        if (source === 'table' && ganttContainerRef.current) {
+            if (ganttContainerRef.current.scrollTop !== scrollTop) {
+                ganttContainerRef.current.scrollTop = scrollTop;
+            }
+        } else if (source === 'gantt' && tableContainerRef.current) {
+            if (tableContainerRef.current.scrollTop !== scrollTop) {
+                tableContainerRef.current.scrollTop = scrollTop;
+            }
+        }
+    };
 
     const addCustomColumn = (name: string, type: string) => {
         const id = name.toLowerCase().replace(/\s+/g, '-');
@@ -115,6 +135,13 @@ const PlanningModule: React.FC = () => {
         };
     }, [tasks]);
 
+    const visibleTableWidth = useMemo(() => {
+        const colsWidth = visibleColumns
+            .filter(c => c.visible)
+            .reduce((sum, col) => sum + (col.width || 150), 0);
+        return colsWidth + 40; // 40 for the index column
+    }, [visibleColumns]);
+
     const totalWidth = dates.length * 80;
 
     // --- Handlers ---
@@ -156,23 +183,55 @@ const PlanningModule: React.FC = () => {
     };
 
     const handleTaskUpdate = (taskId: number | string, field: string, value: string) => {
-        if (typeof taskId === 'number' || !taskId.toString().startsWith('empty')) {
+        const isPlaceholder = typeof taskId === 'string' && taskId.startsWith('empty');
+
+        if (!isPlaceholder) {
             setTasks(prev => prev.map(t => t.id === taskId ? { ...t, [field]: value } : t));
         } else {
-            setEmptyRowValues(prev => ({
-                ...prev,
-                [taskId]: { ...prev[taskId], [field]: value }
-            }));
+            // If the user typed in a placeholder row
+            if (field === 'name' && value.trim() !== '') {
+                // Auto-promote to a real task
+                const todayStr = formatTurkishDate(new Date());
+                const newTask: Task = {
+                    id: Math.max(0, ...tasks.map(t => t.id)) + 1,
+                    name: value,
+                    duration: '1 gün',
+                    start: todayStr,
+                    finish: todayStr,
+                    progress: '0%',
+                    priority: 'Medium',
+                    type: 'child',
+                    color: 'blue',
+                    ...emptyRowValues[taskId] // Merge any other fields they might have filled
+                };
+
+                setTasks(prev => [...prev, newTask]);
+                setEmptyRowValues(prev => {
+                    const next = { ...prev };
+                    delete next[taskId];
+                    return next;
+                });
+
+                // Update selection to the new real task so they can keep typing
+                setSelectedCell({ taskId: newTask.id, field });
+            } else {
+                // Just keep it in emptyRowValues for now
+                setEmptyRowValues(prev => ({
+                    ...prev,
+                    [taskId]: { ...prev[taskId], [field]: value }
+                }));
+            }
         }
     };
 
     const handleAddTask = (taskId: number | string) => {
+        const todayStr = formatTurkishDate(new Date());
         const newTask: Task = {
             id: Math.max(0, ...tasks.map(t => t.id)) + 1,
-            name: '',
-            duration: '',
-            start: '',
-            finish: '',
+            name: 'Yeni Görev',
+            duration: '1 gün',
+            start: todayStr,
+            finish: todayStr,
             assigned: '',
             progress: '0%',
             priority: 'Medium',
@@ -215,6 +274,8 @@ const PlanningModule: React.FC = () => {
                 <ResizablePanelGroup direction="horizontal">
                     <ResizablePanel defaultSize={50} minSize={20}>
                         <TaskTable
+                            containerRef={tableContainerRef}
+                            onScroll={(e) => handleScroll(e, 'table')}
                             tasks={visibleTasks}
                             emptyRowValues={emptyRowValues}
                             selectedCell={selectedCell}
@@ -222,8 +283,10 @@ const PlanningModule: React.FC = () => {
                             setDatePickerPos={setDatePickerPos}
                             setShowDatePicker={setShowDatePicker}
                             visibleColumns={visibleColumns}
+                            tableWidth={visibleTableWidth}
                             onManageColumns={() => setShowManageColumns(true)}
                             onReorderColumns={setVisibleColumns}
+                            onColumnResize={handleColumnResize}
                             onTaskUpdate={handleTaskUpdate}
                             onAddTask={handleAddTask}
                             onDeleteTask={handleDeleteTask}
@@ -237,6 +300,8 @@ const PlanningModule: React.FC = () => {
 
                     <ResizablePanel defaultSize={50} minSize={20}>
                         <GanttChart
+                            containerRef={ganttContainerRef}
+                            onScroll={(e) => handleScroll(e, 'gantt')}
                             dates={dates}
                             totalWidth={totalWidth}
                             onHeaderClick={() => setShowTimelineModal(true)}

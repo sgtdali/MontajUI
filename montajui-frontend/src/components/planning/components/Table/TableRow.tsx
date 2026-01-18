@@ -50,22 +50,24 @@ const TableRow: React.FC<TableRowProps> = ({
 
     return (
         <tr
-            className={`h-8 group transition-colors ${isRowSelected
-                    ? 'bg-blue-50/30 dark:bg-blue-900/20'
-                    : task?.type === 'parent'
-                        ? 'bg-slate-50/50 dark:bg-slate-800/30'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+            className={`planning-task-row group transition-colors border-b border-slate-100 dark:border-slate-800 leading-none ${isRowSelected
+                ? 'bg-blue-50/30 dark:bg-blue-900/20'
+                : task?.type === 'parent'
+                    ? 'bg-slate-50/50 dark:bg-slate-800/30'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                 }`}
         >
             <td
-                className={`p-2 text-center border-r border-slate-100 dark:border-slate-800 transition-colors text-[11px] cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700
+                className={`planning-task-row border-r border-b border-slate-100 dark:border-slate-800 transition-colors text-[11px] cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 w-10 min-w-[40px]
                     ${selectedCell?.taskId === rowId
                         ? 'bg-slate-200 dark:bg-slate-800 text-orange-400 font-bold'
                         : 'text-blue-400/70 dark:text-blue-500/50 bg-slate-50/20 dark:bg-slate-900/20'}`}
                 onClick={() => onSelectCell('row')}
                 onContextMenu={onRowContextMenu}
             >
-                {index}
+                <div className="planning-cell-inner justify-center">
+                    {index}
+                </div>
             </td>
             {visibleCols.map((col) => {
                 const val = task ? (task as any)[col.id] || '' : emptyRowValues?.[rowId]?.[col.id] || '';
@@ -116,6 +118,7 @@ const TableRow: React.FC<TableRowProps> = ({
                         onKeyDown={(e) => handleKeyDownOnCell(e, col.id, val)}
                         onShowDatePicker={onShowDatePicker}
                         isDateField={isDateField(col.id)}
+                        width={col.width}
                     />
                 );
             })}

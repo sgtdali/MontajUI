@@ -32,4 +32,5 @@ export interface ColumnVisibility {
     visible: boolean;
     custom?: boolean;
     type?: string;
+    width?: number;
 }

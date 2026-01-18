@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Task, SelectedCell, ColumnVisibility } from '../../types';
+import { formatTurkishDate } from '../../utils/dateUtils';
 import TableHeader from './TableHeader';
 import TableRow from './TableRow';
 import RowContextMenu from './RowContextMenu';
 
 interface TaskTableProps {
+    containerRef: React.RefObject<HTMLDivElement>;
+    onScroll: (e: React.UIEvent<HTMLDivElement>) => void;
     tasks: Task[];
     emptyRowValues: Record<string, any>;
     selectedCell: SelectedCell | null;
@@ -12,6 +15,7 @@ interface TaskTableProps {
     setDatePickerPos: (pos: { top: number; left: number }) => void;
     setShowDatePicker: (show: boolean) => void;
     visibleColumns: ColumnVisibility[];
+    tableWidth: number;
     onManageColumns: () => void;
     onReorderColumns: (newColumns: ColumnVisibility[]) => void;
     onTaskUpdate: (taskId: number | string, field: string, value: string) => void;
@@ -19,10 +23,13 @@ interface TaskTableProps {
     onDeleteTask: (taskId: number | string) => void;
     collapsedIds: Set<number>;
     toggleTaskExpand: (taskId: number) => void;
+    onColumnResize: (id: string, newWidth: number) => void;
     totalTaskCount: number;
 }
 
 const TaskTable: React.FC<TaskTableProps> = ({
+    containerRef,
+    onScroll,
     tasks,
     emptyRowValues,
     selectedCell,
@@ -30,6 +37,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
     setDatePickerPos,
     setShowDatePicker,
     visibleColumns,
+    tableWidth,
     onManageColumns,
     onReorderColumns,
     onTaskUpdate,
@@ -37,6 +45,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
     onDeleteTask,
     collapsedIds,
     toggleTaskExpand,
+    onColumnResize,
     totalTaskCount
 }) => {
     const [rowContextMenu, setRowContextMenu] = useState<{ taskId: number | string; top: number; left: number } | null>(null);
@@ -62,8 +71,15 @@ const TaskTable: React.FC<TaskTableProps> = ({
         return dateFields.includes(colId) || colId.toLowerCase().includes('date');
     };
 
+    const isValidDate = (s: string) => {
+        const regex = /^\d{2}\.\d{2}\.\d{4}$/;
+        if (!regex.test(s)) return false;
+        const [d, m, y] = s.split('.').map(Number);
+        const date = new Date(y, m - 1, d);
+        return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+    };
+
     const startEditing = (taskId: number | string, field: string, initialValue: string, append: boolean = false) => {
-        if (isDateField(field)) return;
         setEditingCell({ taskId, field });
         setEditValue(append ? initialValue : '');
         setOriginalValue(initialValue);
@@ -71,7 +87,13 @@ const TaskTable: React.FC<TaskTableProps> = ({
 
     const commitEdit = () => {
         if (editingCell) {
-            onTaskUpdate(editingCell.taskId, editingCell.field, editValue);
+            let finalValue = editValue;
+            if (isDateField(editingCell.field)) {
+                if (!isValidDate(editValue)) {
+                    finalValue = originalValue || formatTurkishDate(new Date());
+                }
+            }
+            onTaskUpdate(editingCell.taskId, editingCell.field, finalValue);
             setEditingCell(null);
         }
     };
@@ -98,20 +120,41 @@ const TaskTable: React.FC<TaskTableProps> = ({
     const handleRowContextMenu = (e: React.MouseEvent, taskId: number | string) => {
         e.preventDefault();
         setSelectedCell({ taskId, field: 'row' });
-        setRowContextMenu({ taskId, top: e.clientY, left: e.clientX });
+
+        const menuHeight = 480; // Estimated height of the context menu
+        const menuWidth = 200;
+        let top = e.clientY;
+        let left = e.clientX;
+
+        // If clicking near the bottom, open upwards
+        if (top + menuHeight > window.innerHeight) {
+            top = top - menuHeight;
+        }
+
+        // If clicking near the right edge, shift left
+        if (left + menuWidth > window.innerWidth) {
+            left = left - menuWidth;
+        }
+
+        setRowContextMenu({ taskId, top, left });
     };
 
     const visibleCols = visibleColumns.filter(c => c.visible);
 
     return (
-        <div className="h-full bg-white dark:bg-slate-900 overflow-x-auto overflow-y-auto custom-scrollbar">
-            <table className="min-w-full w-full text-xs border-collapse table-fixed">
+        <div
+            ref={containerRef}
+            onScroll={onScroll}
+            className="h-full bg-white dark:bg-slate-900 overflow-x-auto overflow-y-auto custom-scrollbar hide-vertical-scrollbar"
+        >
+            <table className="planning-table text-xs" style={{ width: tableWidth }}>
                 <TableHeader
                     visibleColumns={visibleColumns}
                     onManageColumns={onManageColumns}
                     onReorderColumns={onReorderColumns}
+                    onColumnResize={onColumnResize}
                 />
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="">
                     {tasks.map((task) => (
                         <TableRow
                             key={task.id}
@@ -133,7 +176,12 @@ const TaskTable: React.FC<TaskTableProps> = ({
                             cancelEdit={cancelEdit}
                             handleKeyDownOnCell={(e, field, current) => handleKeyDownOnCell(e, task.id, field, current)}
                             onShowDatePicker={(rect) => {
-                                setDatePickerPos({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX });
+                                const pickerHeight = 350; // Estimated height of CustomDatePicker
+                                let top = rect.bottom + window.scrollY;
+                                if (rect.bottom + pickerHeight > window.innerHeight) {
+                                    top = rect.top + window.scrollY - pickerHeight;
+                                }
+                                setDatePickerPos({ top, left: rect.left + window.scrollX });
                                 setShowDatePicker(true);
                             }}
                         />
@@ -159,7 +207,12 @@ const TaskTable: React.FC<TaskTableProps> = ({
                                 cancelEdit={cancelEdit}
                                 handleKeyDownOnCell={(e, field, current) => handleKeyDownOnCell(e, rowId, field, current)}
                                 onShowDatePicker={(rect) => {
-                                    setDatePickerPos({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX });
+                                    const pickerHeight = 350;
+                                    let top = rect.bottom + window.scrollY;
+                                    if (rect.bottom + pickerHeight > window.innerHeight) {
+                                        top = rect.top + window.scrollY - pickerHeight;
+                                    }
+                                    setDatePickerPos({ top, left: rect.left + window.scrollX });
                                     setShowDatePicker(true);
                                 }}
                                 emptyRowValues={emptyRowValues}

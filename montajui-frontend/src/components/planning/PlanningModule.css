@@ -37,15 +37,13 @@
 
 .gantt-grid {
     background-image:
-        linear-gradient(to right, rgb(241 245 249 / 0.1) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(241 245 249 / 0.1) 1px, transparent 1px);
+        linear-gradient(to right, rgb(241 245 249 / 0.1) 1px, transparent 1px);
     background-size: 80px 32px;
 }
 
 .dark .gantt-grid {
     background-image:
-        linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+        linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -55,4 +53,47 @@
 .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+}
+
+/* Rigid Height Enforcement */
+.planning-header-row {
+    height: 40px !important;
+    max-height: 40px !important;
+    box-sizing: border-box !important;
+}
+
+.planning-task-row {
+    height: 32px !important;
+    max-height: 32px !important;
+    box-sizing: border-box !important;
+}
+
+.planning-table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    table-layout: fixed !important;
+}
+
+.planning-table td,
+.planning-table th {
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    /* Move padding to inner div */
+}
+
+.hide-vertical-scrollbar::-webkit-scrollbar {
+    width: 0 !important;
+}
+
+.hide-vertical-scrollbar {
+    -ms-overflow-style: none;
+    /* Keep for IE/Edge if needed */
+}
+
+.planning-cell-inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    box-sizing: border-box;
 }
