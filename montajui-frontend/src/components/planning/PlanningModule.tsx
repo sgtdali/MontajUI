@@ -155,6 +155,57 @@ const PlanningModule: React.FC = () => {
         });
     };
 
+    const handleTaskUpdate = (taskId: number | string, field: string, value: string) => {
+        if (typeof taskId === 'number' || !taskId.toString().startsWith('empty')) {
+            setTasks(prev => prev.map(t => t.id === taskId ? { ...t, [field]: value } : t));
+        } else {
+            setEmptyRowValues(prev => ({
+                ...prev,
+                [taskId]: { ...prev[taskId], [field]: value }
+            }));
+        }
+    };
+
+    const handleAddTask = (taskId: number | string) => {
+        const newTask: Task = {
+            id: Math.max(0, ...tasks.map(t => t.id)) + 1,
+            name: '',
+            duration: '',
+            start: '',
+            finish: '',
+            assigned: '',
+            progress: '0%',
+            priority: 'Medium',
+            type: 'child',
+            color: 'blue'
+        };
+
+        setTasks(prev => {
+            if (typeof taskId === 'number') {
+                const index = prev.findIndex(t => t.id === taskId);
+                if (index !== -1) {
+                    const newTasks = [...prev];
+                    newTasks.splice(index, 0, newTask);
+                    return newTasks;
+                }
+            }
+            return [...prev, newTask];
+        });
+    };
+
+    const handleDeleteTask = (taskId: number | string) => {
+        if (typeof taskId === 'number' || !taskId.toString().startsWith('empty')) {
+            setTasks(prev => prev.filter(t => t.id !== taskId));
+        } else {
+            setEmptyRowValues(prev => {
+                const next = { ...prev };
+                delete next[taskId];
+                return next;
+            });
+        }
+        setSelectedCell(null);
+    };
+
     return (
         <div className={`h-screen flex flex-col overflow-hidden bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 ${isDark ? 'dark' : ''}`}>
             <PlanningHeader isDark={isDark} toggleDarkMode={toggleDarkMode} />
@@ -172,6 +223,10 @@ const PlanningModule: React.FC = () => {
                             setShowDatePicker={setShowDatePicker}
                             visibleColumns={visibleColumns}
                             onManageColumns={() => setShowManageColumns(true)}
+                            onReorderColumns={setVisibleColumns}
+                            onTaskUpdate={handleTaskUpdate}
+                            onAddTask={handleAddTask}
+                            onDeleteTask={handleDeleteTask}
                             collapsedIds={collapsedIds}
                             toggleTaskExpand={toggleTaskExpand}
                             totalTaskCount={tasks.length}
