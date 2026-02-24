@@ -12,10 +12,14 @@ type CustomNodeData = {
   __isCritical?: boolean;
 };
 
-type CustomNodeProps = { data: CustomNodeData; isConnectable?: boolean };
+type CustomNodeProps = {
+  data: CustomNodeData;
+  isConnectable?: boolean;
+  isSimpleMode?: boolean;
+};
 
 const CustomNode = memo((props: CustomNodeProps) => {
-  const { data, isConnectable } = props;
+  const { data, isConnectable, isSimpleMode = false } = props;
 
   const getDepartmentClass = (department: string | undefined) => {
     if (!department) return '';
@@ -48,20 +52,24 @@ const CustomNode = memo((props: CustomNodeProps) => {
 
       <div className="custom-node-content">
         <div className="custom-node-title">{data?.label}</div>
-        {data?.department && (
-          <div className="custom-node-meta">
-            Departman: {data.department}
-          </div>
-        )}
-        {(data?.duration !== undefined && data?.duration !== null) && (
-          <div className="custom-node-meta">
-            Sure: {data.duration} {Number(data.duration) === 1 ? 'gun' : 'gun'}
-          </div>
-        )}
-        {typeof data?.completion === 'number' && !Number.isNaN(data.completion) && (
-          <div className="custom-node-meta">
-            Tamamlanma: {data.completion}%
-          </div>
+        {!isSimpleMode && (
+          <>
+            {data?.department && (
+              <div className="custom-node-meta">
+                Departman: {data.department}
+              </div>
+            )}
+            {(data?.duration !== undefined && data?.duration !== null) && (
+              <div className="custom-node-meta">
+                Sure: {data.duration} {Number(data.duration) === 1 ? 'gun' : 'gun'}
+              </div>
+            )}
+            {typeof data?.completion === 'number' && !Number.isNaN(data.completion) && (
+              <div className="custom-node-meta">
+                Tamamlanma: {data.completion}%
+              </div>
+            )}
+          </>
         )}
         {imageUrl && (
           <div className="custom-node-image">

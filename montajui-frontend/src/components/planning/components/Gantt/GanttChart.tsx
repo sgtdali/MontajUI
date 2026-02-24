@@ -26,8 +26,8 @@ const GanttChart: React.FC<GanttChartProps> = ({ containerRef, onScroll, dates, 
 
         if (duration <= 0) return null;
 
-        const left = diffFromStart * 80;
-        const width = duration * 80;
+        const left = diffFromStart * 40;
+        const width = duration * 40;
 
         // Visual properties
         const isParent = task.type === 'parent';
@@ -74,28 +74,52 @@ const GanttChart: React.FC<GanttChartProps> = ({ containerRef, onScroll, dates, 
         >
             <div style={{ width: `${totalWidth}px`, minWidth: '100%', height: '100%' }}>
                 <div
-                    className="planning-header-row overflow-hidden flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                    className="planning-header-row overflow-hidden flex flex-col border-b border-slate-200 dark:border-slate-800 bg-[#f8f9fa] dark:bg-slate-900 sticky top-0 z-10 cursor-pointer"
                     onClick={onHeaderClick}
                 >
-                    <div className="flex h-full">
+                    {/* Top Tier: Week Dates */}
+                    <div className="flex h-5 border-b border-slate-200 dark:border-slate-800">
+                        {dates.map((date, idx) => {
+                            const dayOfWeek = date.fullDate.getDay(); // 0: Sun, 1: Mon
+                            const isMonday = dayOfWeek === 1;
+                            const isFirst = idx === 0;
+
+                            return (
+                                <div
+                                    key={`top-${idx}`}
+                                    className={`w-10 min-w-[40px] flex-shrink-0 flex items-center px-1 text-[9px] font-bold text-slate-600 dark:text-slate-400 border-r border-slate-100 dark:border-slate-800/50
+                                        ${isMonday ? 'text-blue-600 dark:text-blue-400' : ''}`}
+                                >
+                                    {(isMonday || isFirst) && (
+                                        <span className="whitespace-nowrap">
+                                            {date.fullDate.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })}
+                                        </span>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Bottom Tier: Day Initials */}
+                    <div className="flex h-5">
                         {dates.map((date, idx) => {
                             const today = new Date();
                             today.setHours(0, 0, 0, 0);
                             const isToday = date.fullDate.getTime() === today.getTime();
-                            const dayOfWeek = date.fullDate.getDay(); // 0: Sunday, 6: Saturday
+                            const dayOfWeek = date.fullDate.getDay();
                             const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+                            const dayInitials = ['P', 'P', 'S', 'Ç', 'P', 'C', 'C'];
+                            const initial = dayInitials[dayOfWeek];
 
                             return (
                                 <div
-                                    key={idx}
-                                    className={`w-20 min-w-[80px] flex-shrink-0 flex items-center justify-center text-[10px] font-bold border-r border-slate-200 dark:border-slate-700 h-full box-border transition-colors
+                                    key={`bottom-${idx}`}
+                                    className={`w-10 min-w-[40px] flex-shrink-0 flex items-center justify-center text-[9px] font-bold border-r border-slate-200 dark:border-slate-700 h-full
                                         ${isToday ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' :
                                             isWeekend ? 'bg-slate-200/50 dark:bg-slate-800/80 text-slate-500' : 'text-slate-400'}`}
                                 >
-                                    <div className="flex flex-col items-center">
-                                        <span className={`${isToday ? 'text-amber-700 dark:text-amber-300' : isWeekend ? 'text-slate-700 dark:text-slate-300' : 'text-slate-600 dark:text-slate-300'}`}>{date.day}</span>
-                                        <span>{date.month}</span>
-                                    </div>
+                                    <span>{initial}</span>
                                 </div>
                             );
                         })}
@@ -110,7 +134,7 @@ const GanttChart: React.FC<GanttChartProps> = ({ containerRef, onScroll, dates, 
                                 <div
                                     key={`weekend-${idx}`}
                                     className="absolute top-0 bottom-0 z-0 pointer-events-none bg-slate-100/30 dark:bg-slate-800/20"
-                                    style={{ left: `${idx * 80}px`, width: '80px' }}
+                                    style={{ left: `${idx * 40}px`, width: '40px' }}
                                 />
                             );
                         }
@@ -125,13 +149,13 @@ const GanttChart: React.FC<GanttChartProps> = ({ containerRef, onScroll, dates, 
                         if (firstDate) {
                             const diffTime = today.getTime() - firstDate.getTime();
                             const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
-                            const todayPos = diffDays * 80;
+                            const todayPos = diffDays * 40;
 
                             if (diffDays >= 0 && diffDays < dates.length) {
                                 return (
                                     <div
                                         className="absolute top-0 bottom-0 z-0 pointer-events-none bg-amber-500/10 border-x border-amber-500/15"
-                                        style={{ left: `${todayPos}px`, width: '80px' }}
+                                        style={{ left: `${todayPos}px`, width: '40px' }}
                                     />
                                 );
                             }

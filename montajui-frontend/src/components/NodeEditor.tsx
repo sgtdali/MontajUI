@@ -268,9 +268,8 @@ function NodeEditorContent() {
       const isCritical = criticalEdgeIds.has(edge.id);
       return {
         ...edge,
-        className: `${edge.className ?? ''} ${
-          isCritical ? 'critical-edge' : 'edge-dim'
-        }`.trim(),
+        className: `${edge.className ?? ''} ${isCritical ? 'critical-edge' : 'edge-dim'
+          }`.trim(),
         style: {
           ...(edge.style ?? {}),
           stroke: isCritical
@@ -438,7 +437,7 @@ function NodeEditorContent() {
 
           <div className="node-floating-bar">
             <Card className="node-floating-card">
-       
+
               <div className="floating-actions">
                 <Button
                   variant="outline"

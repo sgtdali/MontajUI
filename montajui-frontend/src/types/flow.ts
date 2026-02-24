@@ -11,6 +11,38 @@ export type AppNodeData = {
   imagePath?: string | null;
   __isCritical?: boolean;
   groupDurationDays?: number;
+  utilities?: {
+    electrical?: {
+      ups?: string;
+      nominalPower?: string;
+      voltageHzPhase?: string;
+    };
+    air?: {
+      consumption?: string;
+      connectionType?: string;
+      connectionSize?: string;
+    };
+    naturalGas?: {
+      consumption?: string;
+      pressure?: string;
+      connectionType?: string;
+      connectionSize?: string;
+    };
+    coolingWater?: {
+      flow?: string;
+      pressure?: string;
+      circuitType?: string;
+      inletTemp?: string;
+      outletTemp?: string;
+      connectionType?: string;
+      connectionSize?: string;
+    };
+    mainWater?: {
+      flow?: string;
+      connectionType?: string;
+      connectionSize?: string;
+    };
+  };
 };
 
 export type AppNode = Node<AppNodeData, 'custom' | 'grup' | 'input' | 'output' | 'default'>;

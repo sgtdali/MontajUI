@@ -77,7 +77,7 @@ const PlanningModule: React.FC = () => {
         generateTimelineDates(timelineSettings.fromDate, timelineSettings.toDate),
         [timelineSettings.fromDate, timelineSettings.toDate]);
 
-    const totalWidth = dates.length * 80;
+    const totalWidth = dates.length * 40;
 
     // --- UI Handlers ---
     const toggleDarkMode = () => {

@@ -8,6 +8,7 @@ type NodeEditorHeaderProps = {
   onBackClick: () => void;
   onSaveClick: () => void;
   onExportMSProject: () => void;
+  onExportExcel?: () => void;
   onImportMSProject: (file: File) => void;
   onTriggerImport?: () => void;
   importInputRef?: React.RefObject<HTMLInputElement>;
@@ -15,6 +16,8 @@ type NodeEditorHeaderProps = {
   onBreadcrumbClick: (id: string | null) => void;
   isCriticalPathEnabled: boolean;
   onToggleCriticalPath: (enabled: boolean) => void;
+  hideMSProjectButtons?: boolean;
+  hideCriticalPathToggle?: boolean;
 };
 
 const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
@@ -22,6 +25,7 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
   onBackClick,
   onSaveClick,
   onExportMSProject,
+  onExportExcel,
   onImportMSProject,
   onTriggerImport,
   importInputRef,
@@ -29,6 +33,8 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
   onBreadcrumbClick,
   isCriticalPathEnabled,
   onToggleCriticalPath,
+  hideMSProjectButtons = false,
+  hideCriticalPathToggle = false,
 }) => {
   const fallbackImportRef = useRef<HTMLInputElement>(null);
   const fileInputRef = importInputRef ?? fallbackImportRef;
@@ -86,19 +92,30 @@ const NodeEditorHeader: React.FC<NodeEditorHeaderProps> = ({
       </div>
 
       <div className="header-right">
-        <label className="critical-toggle">
-          <Switch
-            checked={isCriticalPathEnabled}
-            onCheckedChange={onToggleCriticalPath}
-          />
-          <span>Kritik yolu goster</span>
-        </label>
-        <Button variant="outline" size="sm" onClick={onExportMSProject}>
-          MS Project'e Aktar
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleImportClick}>
-          MS Project'ten Yukle
-        </Button>
+        {!hideCriticalPathToggle && (
+          <label className="critical-toggle">
+            <Switch
+              checked={isCriticalPathEnabled}
+              onCheckedChange={onToggleCriticalPath}
+            />
+            <span>Kritik yolu goster</span>
+          </label>
+        )}
+        {onExportExcel && (
+          <Button variant="outline" size="sm" onClick={onExportExcel}>
+            Excel'e Aktar
+          </Button>
+        )}
+        {!hideMSProjectButtons && (
+          <>
+            <Button variant="outline" size="sm" onClick={onExportMSProject}>
+              MS Project'e Aktar
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleImportClick}>
+              MS Project'ten Yukle
+            </Button>
+          </>
+        )}
         <input
           type="file"
           accept=".mpp,.xml"

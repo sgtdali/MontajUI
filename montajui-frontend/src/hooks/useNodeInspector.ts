@@ -114,6 +114,17 @@ const useNodeInspector = ({
     [applyNodeUpdate],
   );
 
+  const updateNodeUtilities = useCallback(
+    (nodeId: string, utilities: any) => {
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, utilities },
+      }));
+    },
+    [applyNodeUpdate]
+  );
+
+
   useEffect(() => {
     if (!selectedNode) {
       return;
@@ -138,6 +149,7 @@ const useNodeInspector = ({
     updateNodeCompletion,
     updateNodeDuration,
     updateNodeImage,
+    updateNodeUtilities,
   };
 };
 

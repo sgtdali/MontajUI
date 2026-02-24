@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ArrowRight, MapPin, Truck, BarChart3 } from 'lucide-react';
+import { ArrowRight, MapPin, Truck, BarChart3, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 type NavItem = {
@@ -77,6 +77,14 @@ const MainNavigation: React.FC = () => {
         description: 'Proje KPI ve kaynak özetleri tek ekranda.',
         accentColor: 'purple-600',
         action: () => navigate('/reports/overview'),
+      },
+      {
+        id: 'golden-line',
+        title: 'Golden Line',
+        description: 'Serbest akış tasarım modülü. Yerel depolama ile hızlı düzenleme.',
+        accentColor: 'yellow-500',
+        icon: Workflow,
+        action: () => navigate('/golden-line'),
       },
       {
         id: 'admin',

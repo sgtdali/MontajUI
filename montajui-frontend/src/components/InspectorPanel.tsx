@@ -1,6 +1,19 @@
 import React, { useState } from "react";
 import type { AppNode } from "../types/flow";
 import { uploadNodeImage, resolveMediaUrl } from "../api/media";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+
 
 type Props = {
   selectedNode: AppNode | null;
@@ -11,7 +24,9 @@ type Props = {
   updateNodeCompletion: (nodeId: string, completion: number) => void;
   updateNodeDuration: (nodeId: string, duration: number) => void;
   updateNodeImage: (nodeId: string, imagePath: string | null) => void;
+  updateNodeUtilities?: (nodeId: string, utilities: any) => void;
   style?: React.CSSProperties;
+  isSimpleMode?: boolean;
 };
 
 export default function InspectorPanel({
@@ -23,10 +38,95 @@ export default function InspectorPanel({
   updateNodeCompletion,
   updateNodeDuration,
   updateNodeImage,
+  updateNodeUtilities,
   style,
+  isSimpleMode = false,
 }: Props) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
+
+  // Utilities state
+  const [utilityState, setUtilityState] = useState({
+    electrical: {
+      ups: "",
+      nominalPower: "",
+      voltageHzPhase: "",
+    },
+    air: {
+      consumption: "",
+      connectionType: "",
+      connectionSize: "",
+    },
+    naturalGas: {
+      consumption: "",
+      pressure: "",
+      connectionType: "",
+      connectionSize: "",
+    },
+    coolingWater: {
+      flow: "",
+      pressure: "",
+      circuitType: "",
+      inletTemp: "",
+      outletTemp: "",
+      connectionType: "",
+      connectionSize: "",
+    },
+    mainWater: {
+      flow: "",
+      connectionType: "",
+      connectionSize: "",
+    },
+  });
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  // Sync state when dialog opens or node changes
+  React.useEffect(() => {
+    if (selectedNode && isDialogOpen) {
+      const utils = (selectedNode.data as any)?.utilities || {};
+      setUtilityState({
+        electrical: {
+          ups: utils.electrical?.ups || "",
+          nominalPower: utils.electrical?.nominalPower || "",
+          voltageHzPhase: utils.electrical?.voltageHzPhase || "",
+        },
+        air: {
+          consumption: utils.air?.consumption || "",
+          connectionType: utils.air?.connectionType || "",
+          connectionSize: utils.air?.connectionSize || "",
+        },
+        naturalGas: {
+          consumption: utils.naturalGas?.consumption || "",
+          pressure: utils.naturalGas?.pressure || "",
+          connectionType: utils.naturalGas?.connectionType || "",
+          connectionSize: utils.naturalGas?.connectionSize || "",
+        },
+        coolingWater: {
+          flow: utils.coolingWater?.flow || "",
+          pressure: utils.coolingWater?.pressure || "",
+          circuitType: utils.coolingWater?.circuitType || "",
+          inletTemp: utils.coolingWater?.inletTemp || "",
+          outletTemp: utils.coolingWater?.outletTemp || "",
+          connectionType: utils.coolingWater?.connectionType || "",
+          connectionSize: utils.coolingWater?.connectionSize || "",
+        },
+        mainWater: {
+          flow: utils.mainWater?.flow || "",
+          connectionType: utils.mainWater?.connectionType || "",
+          connectionSize: utils.mainWater?.connectionSize || "",
+        },
+      });
+    }
+  }, [selectedNode, isDialogOpen]);
+
+  const handleSaveUtilities = () => {
+    if (selectedNode && updateNodeUtilities) {
+      updateNodeUtilities(selectedNode.id, utilityState);
+      setIsDialogOpen(false);
+    }
+  };
+
 
   const nodeLabel =
     (selectedNode?.data as any)?.label !== undefined
@@ -76,9 +176,9 @@ export default function InspectorPanel({
         </>
       ) : (
         <>
-          <h3>Dugum Detaylari</h3>
+          {!isSimpleMode && <h3>Dugum Detaylari</h3>}
           <div className="form-group">
-            <label htmlFor="label">Etiket (Montaj adi)</label>
+            <label htmlFor="label">{isSimpleMode ? "Isim" : "Etiket (Montaj adi)"}</label>
             <input
               type="text"
               id="label"
@@ -88,7 +188,7 @@ export default function InspectorPanel({
             />
           </div>
 
-          {selectedNode.type !== "grup" && (
+          {selectedNode.type !== "grup" && !isSimpleMode && (
             <>
               <div className="form-group">
                 <label htmlFor="department">Departman</label>
@@ -141,6 +241,11 @@ export default function InspectorPanel({
                   className="inspector-input"
                 />
               </div>
+            </>
+          )}
+
+          {selectedNode.type !== "grup" && (
+            <>
 
               <div className="form-group">
                 <label htmlFor="node-image">Resim</label>
@@ -200,10 +305,315 @@ export default function InspectorPanel({
                   )}
                 </ul>
               </div>
+
+              <div className="form-group pt-4 border-t mt-4">
+                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="w-full bg-slate-50 hover:bg-slate-100">
+                      Utilities
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-xl">
+                    <DialogHeader>
+                      <DialogTitle>Utilities - {nodeLabel}</DialogTitle>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-6 py-4 max-h-[70vh] overflow-y-auto px-1 pr-4">
+                      {/* Elektrik Sub-Section */}
+                      <div className="space-y-4">
+                        <h4 className="font-semibold text-sm border-b pb-2">Elektrik</h4>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">UPS</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.electrical.ups}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              electrical: { ...prev.electrical, ups: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Nominal Güç</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.electrical.nominalPower}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              electrical: { ...prev.electrical, nominalPower: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Voltage&Hz&Phase</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.electrical.voltageHzPhase}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              electrical: { ...prev.electrical, voltageHzPhase: e.target.value }
+                            }))}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Hava Sub-Section */}
+                      <div className="space-y-4">
+                        <h4 className="font-semibold text-sm border-b pb-2">Hava</h4>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Tüketim</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.air.consumption}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              air: { ...prev.air, consumption: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Bağlantı Tipi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.air.connectionType}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              air: { ...prev.air, connectionType: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Eleman Ölçüleri</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.air.connectionSize}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              air: { ...prev.air, connectionSize: e.target.value }
+                            }))}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Doğalgaz Sub-Section */}
+                      <div className="space-y-4">
+                        <h4 className="font-semibold text-sm border-b pb-2">Doğalgaz</h4>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Tüketim</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.naturalGas.consumption}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              naturalGas: { ...prev.naturalGas, consumption: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Basınç</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.naturalGas.pressure}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              naturalGas: { ...prev.naturalGas, pressure: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Bağlantı Tipi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.naturalGas.connectionType}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              naturalGas: { ...prev.naturalGas, connectionType: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Eleman Ölçüleri</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.naturalGas.connectionSize}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              naturalGas: { ...prev.naturalGas, connectionSize: e.target.value }
+                            }))}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Soğutma Suyu Sub-Section */}
+                      <div className="space-y-4">
+                        <h4 className="font-semibold text-sm border-b pb-2">Soğutma Suyu</h4>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Debi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.flow}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, flow: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Basınç</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.pressure}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, pressure: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Devre Tipi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.circuitType}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, circuitType: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Giriş Sıcaklık</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.inletTemp}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, inletTemp: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Çıkış Sıcaklık</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.outletTemp}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, outletTemp: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Bağlantı Tipi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.connectionType}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, connectionType: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Eleman Ölçüleri</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.coolingWater.connectionSize}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              coolingWater: { ...prev.coolingWater, connectionSize: e.target.value }
+                            }))}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Şebeke Suyu Sub-Section */}
+                      <div className="space-y-4">
+                        <h4 className="font-semibold text-sm border-b pb-2">Şebeke Suyu</h4>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Debi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.mainWater.flow}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              mainWater: { ...prev.mainWater, flow: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Bağlantı Tipi</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.mainWater.connectionType}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              mainWater: { ...prev.mainWater, connectionType: e.target.value }
+                            }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 pl-2">
+                          <Label className="min-w-[140px] text-xs">Eleman Ölçüleri</Label>
+                          <Input
+                            placeholder="Veri..."
+                            className="h-8 text-xs"
+                            value={utilityState.mainWater.connectionSize}
+                            onChange={(e) => setUtilityState(prev => ({
+                              ...prev,
+                              mainWater: { ...prev.mainWater, connectionSize: e.target.value }
+                            }))}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleSaveUtilities}>Kaydet</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </>
           )}
         </>
       )}
     </aside>
+
   );
 }

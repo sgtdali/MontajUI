@@ -5,9 +5,10 @@ type GrupNodeProps = {
   data: { label?: string; groupDurationDays?: number };
   selected?: boolean;
   isConnectable?: boolean;
+  hideDuration?: boolean;
 };
 const GrupNode = memo((props: GrupNodeProps) => {
-  const { data, selected, isConnectable } = props;
+  const { data, selected, isConnectable, hideDuration } = props;
   const durationValue =
     typeof data?.groupDurationDays === 'number' && Number.isFinite(data.groupDurationDays)
       ? data.groupDurationDays
@@ -52,7 +53,7 @@ const GrupNode = memo((props: GrupNodeProps) => {
       <div className="grup-node-wrapper">
         <div className="grup-node-header">
           <span>{data?.label || 'Grup'}</span>
-          {formattedDuration && (
+          {!hideDuration && formattedDuration && (
             <span className="grup-node-duration">{formattedDuration} gun</span>
           )}
         </div>

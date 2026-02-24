@@ -9,6 +9,9 @@ import Dashboard from './components/Dashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminPanel from './components/AdminPanel';
 import MainNavigation from './components/MainNavigation';
+import GoldenLine from './components/golden-line/GoldenLine'; // Serbest akış tasarım modülü (moved to dedicated folder)
+import GoldenLineProjects from './components/golden-line/GoldenLineProjects'; // Golden Line projeler listesi
+
 import EquipmentList from './components/equipment/EquipmentList';
 import LogisticsModule from './components/logistics/LogisticsModule';
 import PersonnelModule from './components/personnel/PersonnelModule';
@@ -46,6 +49,8 @@ function App() {
           <Route path="/logistics" element={<LogisticsModule />} />
           <Route path="/saha-operasyon" element={<SahaOperasyonModule />} />
           <Route path="/planning" element={<PlanningModule />} />
+          <Route path="/golden-line" element={<GoldenLineProjects />} />
+          <Route path="/golden-line/editor/:projectId" element={<GoldenLine />} />
           <Route path="/personnel" element={<PersonnelModule />}>
             <Route index element={<Navigate to="list" replace />} />
             <Route path="list" element={<PersonnelListView />} />
