@@ -5,6 +5,7 @@ import { resolveMediaUrl } from '../api/media';
 
 type CustomNodeData = {
   label: string;
+  machineType?: string;
   completion?: number;
   department?: string;
   duration?: number | string;
@@ -51,7 +52,12 @@ const CustomNode = memo((props: CustomNodeProps) => {
       <Handle type={'both' as any} position={Position.Left} id="left" isConnectable={isConnectable} />
 
       <div className="custom-node-content">
-        <div className="custom-node-title">{data?.label}</div>
+        {data?.machineType && (
+          <div className="custom-node-type">
+            {data.machineType}
+          </div>
+        )}
+        <div className="custom-node-title leading-tight">{data?.label}</div>
         {!isSimpleMode && (
           <>
             {data?.department && (

@@ -64,6 +64,16 @@ const useNodeInspector = ({
     [applyNodeUpdate]
   );
 
+  const updateNodeMachineType = useCallback(
+    (nodeId: string, machineType: string) => {
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, machineType },
+      }));
+    },
+    [applyNodeUpdate]
+  );
+
   const updateNodeDepartment = useCallback(
     (nodeId: string, department: string) => {
       applyNodeUpdate(nodeId, (node) => ({
@@ -145,6 +155,7 @@ const useNodeInspector = ({
     predecessors,
     successors,
     updateNodeLabel,
+    updateNodeMachineType,
     updateNodeDepartment,
     updateNodeCompletion,
     updateNodeDuration,

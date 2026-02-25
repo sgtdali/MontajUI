@@ -4,6 +4,7 @@ import type { Node, Edge } from '@xyflow/react';
 
 export type AppNodeData = {
   label: string;
+  machineType?: string;
   completion?: number;
   department?: string;
   duration?: number | string;

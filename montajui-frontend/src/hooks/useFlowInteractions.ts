@@ -217,7 +217,7 @@ export const useFlowInteractions = ({
     getNode,
     getEdges,
   } = useReactFlow<AppNode, Edge>();
-  
+
   const overlappingNodeRef = useRef<Node | null>(null);
   const selectedGroupIdRef = useRef<string | null>(null);
   const [draggedNodeType, setDraggedNodeType] = useState<string | null>(null);
@@ -253,10 +253,13 @@ export const useFlowInteractions = ({
     [setEdges]
   );
 
-  const onDragStart = (event: React.DragEvent, nodeType: string, nodeLabel: string) => {
+  const onDragStart = (event: React.DragEvent, nodeType: string, nodeLabel: string, catalogData?: any) => {
     setDraggedNodeType(nodeType);
     event.dataTransfer.setData('application/reactflow', nodeType);
     event.dataTransfer.setData('application/label', nodeLabel);
+    if (catalogData) {
+      event.dataTransfer.setData('application/catalog-data', JSON.stringify(catalogData));
+    }
     event.dataTransfer.effectAllowed = 'move';
   };
 
@@ -273,6 +276,8 @@ export const useFlowInteractions = ({
 
       const type = event.dataTransfer.getData('application/reactflow');
       const label = event.dataTransfer.getData('application/label');
+      const catalogDataRaw = event.dataTransfer.getData('application/catalog-data');
+
       if (!type || !reactFlowInstance) return;
 
       const position = screenToFlowPosition({
@@ -337,15 +342,28 @@ export const useFlowInteractions = ({
       }
 
       const newNodeId = uuidv4();
+
+      // Katalog verisi varsa kullan
+      let utilities = undefined;
+      if (catalogDataRaw) {
+        try {
+          const catalogData = JSON.parse(catalogDataRaw);
+          utilities = catalogData.utilities;
+        } catch (e) {
+          console.error("Katalog verisi parse edilemedi", e);
+        }
+      }
+
       const baseData: AppNodeData =
         type === 'grup'
           ? { label: label }
           : {
-              label: label,
-              completion: 0,
-              department: 'Genel',
-              duration: 0,
-            };
+            label: label,
+            completion: 0,
+            department: 'Genel',
+            duration: 0,
+            utilities: utilities,
+          };
 
       const newNodeData: AppNodeData = {
         ...baseData,
@@ -408,11 +426,11 @@ export const useFlowInteractions = ({
       // 'node' objesi (event'ten gelen) GECİKMELİ olabilir.
       // En güncel node listesini instance'dan al:
       const allNodes = reactFlowInstance.getNodes();
-      
+
       // Sürüklenen node'un en GÜNCEL halini bul
       const internalDragNode = reactFlowInstance.getInternalNode(node.id);
       if (!internalDragNode || !(internalDragNode as any).internals?.positionAbsolute) {
-         return; // (reading 'x') hatasını önle
+        return; // (reading 'x') hatasını önle
       }
 
       const depthMap = buildDepthMap(allNodes as Node[]);
@@ -509,28 +527,28 @@ export const useFlowInteractions = ({
         overlappingNodeRef.current = null;
         return;
       }
-      
+
       // 'node' (event'ten gelen) yerine 'getInternalNode' kullan
       const internalDragNode = reactFlowInstance.getInternalNode(node.id);
       if (!internalDragNode || !(internalDragNode as any).internals?.positionAbsolute) {
-         console.error("Sürüklenen node'un mutlak pozisyonu tanımsız.", node);
-         overlappingNodeRef.current = null;
-         return;
+        console.error("Sürüklenen node'un mutlak pozisyonu tanımsız.", node);
+        overlappingNodeRef.current = null;
+        return;
       }
       const dragNodeAbsPos = (internalDragNode as any).internals.positionAbsolute as XYPosition;
 
       setNodes((nds) => {
         const nextNodes = nds.map((n) => {
           if (n.id !== node.id) return n;
-          
+
           let newPosition: XYPosition;
-          
+
           if (overlappingNode) {
             const internalGroupNode = reactFlowInstance.getInternalNode(overlappingNode.id);
-             if (!internalGroupNode || !(internalGroupNode as any).internals?.positionAbsolute) {
-                console.error("Ebeveyn node'un mutlak pozisyonu tanımsız.", overlappingNode);
-                return n;
-             }
+            if (!internalGroupNode || !(internalGroupNode as any).internals?.positionAbsolute) {
+              console.error("Ebeveyn node'un mutlak pozisyonu tanımsız.", overlappingNode);
+              return n;
+            }
             const nextParentNodeAbsPos = (internalGroupNode as any).internals.positionAbsolute;
             newPosition = {
               x: dragNodeAbsPos.x - nextParentNodeAbsPos.x,
@@ -539,7 +557,7 @@ export const useFlowInteractions = ({
           } else {
             newPosition = dragNodeAbsPos;
           }
-          
+
           return {
             ...n,
             parentId: nextParentId ?? undefined,
@@ -564,15 +582,15 @@ export const useFlowInteractions = ({
 
       overlappingNodeRef.current = null;
     },
-    [reactFlowInstance, setNodes] 
+    [reactFlowInstance, setNodes]
   );
 
   // "Çalışan" koddaki onNodesDelete
   const onNodesDelete = useCallback((nodesToDelete: Node[]) => {
-      const allEdges = getEdges();
-      const edgesToRemove = getConnectedEdges(nodesToDelete as AppNode[], allEdges);
-      setEdges((eds) => eds.filter((e) => !edgesToRemove.includes(e)));
-      setNodes((nds) => nds.filter((n) => !(nodesToDelete as AppNode[]).includes(n as AppNode)));
+    const allEdges = getEdges();
+    const edgesToRemove = getConnectedEdges(nodesToDelete as AppNode[], allEdges);
+    setEdges((eds) => eds.filter((e) => !edgesToRemove.includes(e)));
+    setNodes((nds) => nds.filter((n) => !(nodesToDelete as AppNode[]).includes(n as AppNode)));
   }, [setNodes, setEdges, getEdges, getConnectedEdges]);
 
   // "Çalışan" koddaki onEdgesDelete

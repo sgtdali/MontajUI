@@ -35,6 +35,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     }
   }
 
+  const isGoldenLineUser = user.role.toLowerCase() === 'goldenlineuser';
+  if (isGoldenLineUser) {
+    const allowed = ['/golden-line'];
+    const isAllowedPath = allowed.some((prefix) => location.pathname.startsWith(prefix));
+    if (!isAllowedPath) {
+      return <Navigate to="/golden-line" replace />;
+    }
+  }
+
   if (children) {
     return <>{children}</>;
   }

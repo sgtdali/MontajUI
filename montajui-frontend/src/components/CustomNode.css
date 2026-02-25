@@ -33,6 +33,16 @@
   word-break: break-word;
 }
 
+.custom-node-type {
+  font-size: 8px;
+  font-weight: 800;
+  color: #94a3b8; /* slate-400 */
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+  line-height: 1;
+}
+
 .custom-node-meta {
   font-size: 10px;
   color: #555;

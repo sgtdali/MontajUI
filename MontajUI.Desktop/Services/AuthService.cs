@@ -13,7 +13,8 @@ public class AuthService
     {
         "Admin",
         "User",
-        "ToolUser"
+        "ToolUser",
+        "GoldenLineUser"
     };
 
     private readonly DbContextOptions<AppDbContext> _dbOptions;

@@ -146,7 +146,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(authData);
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
         localStorage.setItem(TOKEN_STORAGE_KEY, authData.token);
-        const targetPath = authData.role.toLowerCase() === 'tooluser' ? '/equipment' : '/projects';
+        let targetPath = '/projects';
+        const roleLower = authData.role.toLowerCase();
+        if (roleLower === 'tooluser') {
+          targetPath = '/equipment';
+        } else if (roleLower === 'goldenlineuser') {
+          targetPath = '/golden-line';
+        }
         navigate(targetPath, { replace: true });
       } catch (error: unknown) {
         const fallback = 'Giris basarisiz. Lutfen bilgilerinizi kontrol edin.';

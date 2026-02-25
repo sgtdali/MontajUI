@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Plus, Trash2, ArrowRight, LayoutPanelTop, ChevronLeft } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, LayoutPanelTop, ChevronLeft, Package, LogOut } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { format } from 'date-fns';
+import { useAuth } from '../../context/AuthContext';
 
 interface GoldenLineProject {
     id: string;
@@ -19,6 +20,9 @@ export default function GoldenLineProjects() {
     const navigate = useNavigate();
     const [projects, setProjects] = useState<GoldenLineProject[]>([]);
     const [newProjectName, setNewProjectName] = useState('');
+
+    const { user, logout } = useAuth();
+    const isGoldenLineUser = user?.role?.toLowerCase() === 'goldenlineuser';
 
     useEffect(() => {
         const saved = localStorage.getItem(LIST_STORAGE_KEY);
@@ -60,15 +64,35 @@ export default function GoldenLineProjects() {
         <div className="min-h-screen bg-slate-50/50">
             <div className="p-8 max-w-6xl mx-auto space-y-8">
                 <div className="flex flex-col gap-4">
-                    <Button
-                        variant="ghost"
-                        className="w-fit gap-2 -ml-2 text-muted-foreground hover:text-foreground"
-                        onClick={() => navigate('/home')}
-                    >
-                        <ChevronLeft className="w-4 h-4" /> Ana Menüye Dön
-                    </Button>
+                    {!isGoldenLineUser && (
+                        <Button
+                            variant="ghost"
+                            className="w-fit gap-2 -ml-2 text-muted-foreground hover:text-foreground"
+                            onClick={() => navigate('/home')}
+                        >
+                            <ChevronLeft className="w-4 h-4" /> Ana Menüye Dön
+                        </Button>
+                    )}
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Golden Line Modülleri</h1>
+                        <div className="flex justify-between items-center">
+                            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Golden Line Modülleri</h1>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="outline"
+                                    className="gap-2 border-slate-200 hover:bg-slate-50 font-semibold"
+                                    onClick={() => navigate('/golden-line/catalog')}
+                                >
+                                    <Package className="w-4 h-4 text-yellow-500" /> Makine Kataloğu
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    className="gap-2 border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors font-semibold"
+                                    onClick={logout}
+                                >
+                                    <LogOut className="w-4 h-4" /> Çıkış Yap
+                                </Button>
+                            </div>
+                        </div>
                         <p className="text-muted-foreground text-lg">
                             Bağımsız akış tasarımlarınızı yönetin. Her proje kendi yerel depolama alanına sahiptir.
                         </p>

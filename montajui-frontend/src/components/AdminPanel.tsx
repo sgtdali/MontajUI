@@ -431,6 +431,7 @@ const AdminPanel: React.FC = () => {
                                     <SelectItem value="User">User</SelectItem>
                                     <SelectItem value="Admin">Admin</SelectItem>
                                     <SelectItem value="ToolUser">ToolUser</SelectItem>
+                                    <SelectItem value="GoldenLineUser">GoldenLineUser</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 <Button

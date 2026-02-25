@@ -25,6 +25,7 @@ const MainNavigation: React.FC = () => {
   const role = user?.role?.toLowerCase();
   const isAdmin = role === 'admin';
   const isToolUser = role === 'tooluser';
+  const isGoldenLineUser = role === 'goldenlineuser';
 
   const navItems: NavItem[] = useMemo(() => {
     const base: NavItem[] = [
@@ -101,8 +102,12 @@ const MainNavigation: React.FC = () => {
       return base.filter((item) => item.id === 'equipment');
     }
 
+    if (isGoldenLineUser) {
+      return base.filter((item) => item.id === 'golden-line');
+    }
+
     return base;
-  }, [isAdmin, isToolUser, navigate]);
+  }, [isAdmin, isToolUser, isGoldenLineUser, navigate]);
 
   return (
     <div className="min-h-screen w-full bg-slate-50/50 p-4 sm:p-6 lg:p-10">
@@ -127,9 +132,9 @@ const MainNavigation: React.FC = () => {
               <Button
                 size="lg"
                 className="rounded-full bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20"
-                onClick={() => navigate('/projects')}
+                onClick={() => navigate(isGoldenLineUser ? '/golden-line' : '/projects')}
               >
-                Projelere Git
+                {isGoldenLineUser ? 'Golden Line\'a Git' : 'Projelere Git'}
               </Button>
               <Button
                 variant="ghost"
