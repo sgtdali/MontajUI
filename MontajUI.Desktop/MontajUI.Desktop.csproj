@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <ReactDistDir>..\montajui-frontend\dist</ReactDistDir>
+    <ReactDistDir>..\montajui-frontend\build</ReactDistDir>
   </PropertyGroup>
 
   <ItemGroup>
