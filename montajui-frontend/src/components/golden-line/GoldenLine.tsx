@@ -64,7 +64,7 @@ function GoldenLineContent() {
         selectedNode, setSelectedNode,
         predecessors, successors,
         updateNodeLabel, updateNodeMachineType, updateNodeDepartment, updateNodeCompletion,
-        updateNodeDuration, updateNodeImage, updateNodeUtilities,
+        updateNodeDuration, updateNodeImage, updateNodeUtilities, updateNodeSpecification, updateNodeQuality,
     } = useNodeInspector({ nodes, edges, setNodes });
 
     const {
@@ -227,6 +227,8 @@ function GoldenLineContent() {
                             updateNodeDuration={updateNodeDuration}
                             updateNodeImage={updateNodeImage}
                             updateNodeUtilities={updateNodeUtilities}
+                            updateNodeSpecification={updateNodeSpecification}
+                            updateNodeQuality={updateNodeQuality}
                             style={inspectorWidth ? { width: inspectorWidth } : undefined}
                             isSimpleMode={true}
                         />

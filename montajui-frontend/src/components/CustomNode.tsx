@@ -2,6 +2,25 @@ import React, { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import './CustomNode.css';
 import { resolveMediaUrl } from '../api/media';
+import { Settings2, ClipboardList, FlaskConical } from 'lucide-react';
+
+const hasData = (obj: any): boolean => {
+  if (obj === null || obj === undefined || obj === '') return false;
+
+  if (Array.isArray(obj)) {
+    return obj.some(item => hasData(item));
+  }
+
+  if (typeof obj === 'object') {
+    // If it's an empty object, return false
+    const values = Object.values(obj);
+    if (values.length === 0) return false;
+    // Check if any property in the object has real data
+    return values.some(val => hasData(val));
+  }
+
+  return true; // For primitives like numbers or non-empty strings
+};
 
 type CustomNodeData = {
   label: string;
@@ -11,6 +30,9 @@ type CustomNodeData = {
   duration?: number | string;
   imagePath?: string | null;
   __isCritical?: boolean;
+  utilities?: any;
+  specification?: any;
+  quality?: any;
 };
 
 type CustomNodeProps = {
@@ -80,6 +102,26 @@ const CustomNode = memo((props: CustomNodeProps) => {
         {imageUrl && (
           <div className="custom-node-image">
             <img src={imageUrl} alt={data?.label ?? 'Node'} />
+          </div>
+        )}
+
+        {isSimpleMode && (
+          <div className="node-badges">
+            {hasData(data?.utilities) && (
+              <div className="node-badge text-blue-500" title="Utilities Dolduruldu">
+                <Settings2 size={12} strokeWidth={2.5} />
+              </div>
+            )}
+            {hasData(data?.specification) && (
+              <div className="node-badge text-amber-500" title="Line Specification Dolduruldu">
+                <ClipboardList size={12} strokeWidth={2.5} />
+              </div>
+            )}
+            {hasData(data?.quality) && (
+              <div className="node-badge text-emerald-500" title="Kalite Kontrol Verileri Dolduruldu">
+                <FlaskConical size={12} strokeWidth={2.5} />
+              </div>
+            )}
           </div>
         )}
       </div>

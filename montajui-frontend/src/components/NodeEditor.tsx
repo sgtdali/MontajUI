@@ -84,6 +84,10 @@ function NodeEditorContent() {
     updateNodeCompletion,
     updateNodeDuration,
     updateNodeImage,
+    updateNodeMachineType,
+    updateNodeUtilities,
+    updateNodeSpecification,
+    updateNodeQuality,
   } = useNodeInspector({ nodes, edges, setNodes });
 
   const {
@@ -474,10 +478,15 @@ function NodeEditorContent() {
               predecessors={predecessors}
               successors={successors}
               updateNodeLabel={updateNodeLabel}
+              updateNodeMachineType={updateNodeMachineType}
               updateNodeDepartment={updateNodeDepartment}
               updateNodeCompletion={updateNodeCompletion}
               updateNodeDuration={updateNodeDuration}
               updateNodeImage={updateNodeImage}
+              updateNodeUtilities={updateNodeUtilities}
+              updateNodeSpecification={updateNodeSpecification}
+              updateNodeQuality={updateNodeQuality}
+              isSimpleMode={false}
               style={inspectorWidth ? { width: inspectorWidth } : undefined}
             />
           </>

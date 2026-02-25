@@ -134,6 +134,25 @@ const useNodeInspector = ({
     [applyNodeUpdate]
   );
 
+  const updateNodeSpecification = useCallback(
+    (nodeId: string, specification: any) => {
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, specification },
+      }));
+    },
+    [applyNodeUpdate]
+  );
+
+  const updateNodeQuality = useCallback(
+    (nodeId: string, quality: any) => {
+      applyNodeUpdate(nodeId, (node) => ({
+        ...node,
+        data: { ...node.data, quality },
+      }));
+    },
+    [applyNodeUpdate]
+  );
 
   useEffect(() => {
     if (!selectedNode) {
@@ -161,6 +180,8 @@ const useNodeInspector = ({
     updateNodeDuration,
     updateNodeImage,
     updateNodeUtilities,
+    updateNodeSpecification,
+    updateNodeQuality,
   };
 };
 

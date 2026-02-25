@@ -13,36 +13,84 @@ export type AppNodeData = {
   __isCritical?: boolean;
   groupDurationDays?: number;
   utilities?: {
-    electrical?: {
-      ups?: string;
-      nominalPower?: string;
-      voltageHzPhase?: string;
-    };
-    air?: {
+    electrical?: { ups?: string; nominalPower?: string; voltageHzPhase?: string };
+    air?: { consumption?: string; connectionType?: string; connectionSize?: string };
+    naturalGas?: { consumption?: string; pressure?: string; connectionType?: string; connectionSize?: string };
+    coolingWater?: { flow?: string; pressure?: string; circuitType?: string; inletTemp?: string; outletTemp?: string; connectionType?: string; connectionSize?: string };
+    mainWater?: { flow?: string; connectionType?: string; connectionSize?: string };
+  };
+  specification?: {
+    // Basic
+    inletPartCode?: string;
+    inletPartDescription?: string;
+    exitPartCode?: string;
+    exitPartDescription?: string;
+
+    // Quality (Up to 5)
+    quality?: Array<{ spec?: string; frequency?: string; method?: string }>;
+
+    // Machine Details
+    machineSubEquipments?: string;
+    machineQuantity?: string;
+    machineVoltage?: string;
+    machineFrequency?: string;
+    machineConnectedLoad?: string;
+    machineDimensions?: string;
+    machineTempRange?: string;
+    machineHumidity?: string;
+    machineCapacity1?: string;
+    machineCapacity2?: string;
+    machineOtherSpecs?: string;
+
+    // Process
+    processLoadingMethod?: string;
+    processUnloadingMethod?: string;
+    processParameters?: string;
+    processCycleTime?: string;
+    processTargetOEE?: string;
+    processDieToolSpec?: string;
+    processBestPractices?: string;
+
+    // Consumables (Up to 4)
+    consumables?: Array<{
+      name?: string;
+      unit?: string;
+      firstFill?: string;
       consumption?: string;
-      connectionType?: string;
-      connectionSize?: string;
-    };
-    naturalGas?: {
-      consumption?: string;
-      pressure?: string;
-      connectionType?: string;
-      connectionSize?: string;
-    };
-    coolingWater?: {
-      flow?: string;
-      pressure?: string;
-      circuitType?: string;
-      inletTemp?: string;
-      outletTemp?: string;
-      connectionType?: string;
-      connectionSize?: string;
-    };
-    mainWater?: {
-      flow?: string;
-      connectionType?: string;
-      connectionSize?: string;
-    };
+      factors?: string;
+      lifecycle?: string;
+      storage?: string;
+    }>;
+
+    // Maintenance & Scrap
+    maintenanceScrapHandling?: string;
+    maintenanceScrapFrequency?: string;
+    maintenanceScrapRecycling?: string;
+    maintenanceSpareParts?: string;
+    maintenanceCriticalSpares?: string;
+    maintenanceDailyChecks?: string;
+    maintenancePeriodic?: string;
+
+    // Infrastructure & Environment
+    infraManpower?: string;
+    infraAirPressure?: string;
+    infraAirConsumption?: string;
+    infraGasType?: string;
+    infraGasPressure?: string;
+    infraGasConsumption?: string;
+    infraWaterAmount?: string;
+    infraWaterPressure?: string;
+    infraDomesticWater?: string;
+    infraFoundationType?: string;
+    infraFloorThickness?: string;
+    infraConcreteType?: string;
+    infraAnchoring?: string;
+    infraAdditionalFoundation?: string;
+    infraNoiseLevel?: string;
+    infraHealthSafety?: string;
+    infraWasteType?: string;
+    infraWasteTreatment?: string;
+    infraVentilation?: string;
   };
 };
 
