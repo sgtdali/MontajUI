@@ -8,7 +8,6 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>rom_logo.ico</ApplicationIcon>
   </PropertyGroup>
-
   <PropertyGroup>
     <ReactDistDir>..\montajui-frontend\build</ReactDistDir>
   </PropertyGroup>

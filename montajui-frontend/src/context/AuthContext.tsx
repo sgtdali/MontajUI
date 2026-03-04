@@ -150,8 +150,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const roleLower = authData.role.toLowerCase();
         if (roleLower === 'tooluser') {
           targetPath = '/equipment';
-        } else if (roleLower === 'goldenlineuser') {
-          targetPath = '/golden-line';
         }
         navigate(targetPath, { replace: true });
       } catch (error: unknown) {

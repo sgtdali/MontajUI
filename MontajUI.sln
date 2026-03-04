@@ -3,15 +3,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Backend", "MontajUI.Backend\MontajUI.Backend.csproj", "{2C466DD0-175E-442C-90BD-36D8C27553CF}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Backend.Tests", "MontajUI.Backend.Tests\MontajUI.Backend.Tests.csproj", "{50F1F0F4-AA02-4CC7-8B24-8606613A248C}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Desktop", "MontajUI.Desktop\MontajUI.Desktop.csproj", "{99143BDC-AF2F-4461-8502-3613018615EA}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Launcher", "MontajUI.Launcher\MontajUI.Launcher.csproj", "{B977BA70-A960-42F3-A1AA-73F6176E85FD}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MontajUI.Migrator", "MontajUI.Migrator\MontajUI.Migrator.csproj", "{78BB5576-24CD-4CCA-B223-F0E86546C139}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -22,14 +16,6 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{2C466DD0-175E-442C-90BD-36D8C27553CF}.Release|Any CPU.Build.0 = Release|Any CPU
-		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{50F1F0F4-AA02-4CC7-8B24-8606613A248C}.Release|Any CPU.Build.0 = Release|Any CPU
 		{99143BDC-AF2F-4461-8502-3613018615EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{99143BDC-AF2F-4461-8502-3613018615EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{99143BDC-AF2F-4461-8502-3613018615EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -38,9 +24,5 @@ Global
 		{B977BA70-A960-42F3-A1AA-73F6176E85FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B977BA70-A960-42F3-A1AA-73F6176E85FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B977BA70-A960-42F3-A1AA-73F6176E85FD}.Release|Any CPU.Build.0 = Release|Any CPU
-		{78BB5576-24CD-4CCA-B223-F0E86546C139}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{78BB5576-24CD-4CCA-B223-F0E86546C139}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{78BB5576-24CD-4CCA-B223-F0E86546C139}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{78BB5576-24CD-4CCA-B223-F0E86546C139}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

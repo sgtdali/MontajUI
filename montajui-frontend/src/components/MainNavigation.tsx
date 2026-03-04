@@ -25,7 +25,6 @@ const MainNavigation: React.FC = () => {
   const role = user?.role?.toLowerCase();
   const isAdmin = role === 'admin';
   const isToolUser = role === 'tooluser';
-  const isGoldenLineUser = role === 'goldenlineuser';
 
   const navItems: NavItem[] = useMemo(() => {
     const base: NavItem[] = [
@@ -80,14 +79,6 @@ const MainNavigation: React.FC = () => {
         action: () => navigate('/reports/overview'),
       },
       {
-        id: 'golden-line',
-        title: 'Golden Line',
-        description: 'Serbest akış tasarım modülü. Yerel depolama ile hızlı düzenleme.',
-        accentColor: 'yellow-500',
-        icon: Workflow,
-        action: () => navigate('/golden-line'),
-      },
-      {
         id: 'admin',
         title: 'Admin Panel',
         description: 'Kullanıcı rollerini ve hesapları yönetin.',
@@ -102,12 +93,8 @@ const MainNavigation: React.FC = () => {
       return base.filter((item) => item.id === 'equipment');
     }
 
-    if (isGoldenLineUser) {
-      return base.filter((item) => item.id === 'golden-line');
-    }
-
     return base;
-  }, [isAdmin, isToolUser, isGoldenLineUser, navigate]);
+  }, [isAdmin, isToolUser, navigate]);
 
   return (
     <div className="min-h-screen w-full bg-slate-50/50 p-4 sm:p-6 lg:p-10">
@@ -132,9 +119,9 @@ const MainNavigation: React.FC = () => {
               <Button
                 size="lg"
                 className="rounded-full bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/20"
-                onClick={() => navigate(isGoldenLineUser ? '/golden-line' : '/projects')}
+                onClick={() => navigate('/projects')}
               >
-                {isGoldenLineUser ? 'Golden Line\'a Git' : 'Projelere Git'}
+                Projelere Git
               </Button>
               <Button
                 variant="ghost"

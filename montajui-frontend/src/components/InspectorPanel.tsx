@@ -12,7 +12,6 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import GoldenLineCatalog from "./golden-line/GoldenLineCatalog";
 import { BookOpen, Settings2, BarChart3, FlaskConical, Wrench, Building2, ClipboardList, Plus, Trash2, Lock } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
@@ -96,31 +95,8 @@ export default function InspectorPanel({
   const [qualityState, setQualityState] = useState<any[]>([]);
 
   const handleCatalogSelect = (item: any) => {
-    if (selectedNode) {
-      updateNodeLabel(selectedNode.id, `${item.vendor} ${item.model}`);
-      if (updateNodeMachineType) {
-        updateNodeMachineType(selectedNode.id, item.name || '');
-      }
-      if (updateNodeUtilities) {
-        updateNodeUtilities(selectedNode.id, item.utilities);
-      }
-      if (updateNodeSpecification) {
-        // Tag catalog consumables as fixed
-        const taggedSpecification = { ...item.specification };
-        if (taggedSpecification.consumables) {
-          taggedSpecification.consumables = taggedSpecification.consumables.map((c: any) => ({
-            ...c,
-            isFixed: true
-          }));
-        }
-        updateNodeSpecification(selectedNode.id, taggedSpecification);
-      }
-      if (updateNodeSpecification) {
-        // Quality data is stored separately now
-        (selectedNode.data as any).quality = item.quality || [];
-      }
-      setIsCatalogDialogOpen(false);
-    }
+    // Katolog özelliği devre dışı bırakıldı
+    setIsCatalogDialogOpen(false);
   };
 
   // Sync Utility state when dialog opens
@@ -277,24 +253,6 @@ export default function InspectorPanel({
 
           {isSimpleMode && (
             <div className="form-group">
-              <Dialog open={isCatalogDialogOpen} onOpenChange={setIsCatalogDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="w-full gap-2 bg-yellow-50 border-yellow-200 text-yellow-700 hover:bg-yellow-100 font-semibold mb-4">
-                    <BookOpen className="w-4 h-4" /> Katalogdan Seç
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-0">
-                  <DialogHeader className="p-6 border-b bg-yellow-50/30">
-                    <DialogTitle className="flex items-center gap-2">
-                      <BookOpen className="w-5 h-5 text-yellow-500" />
-                      Makine Kataloğundan Seç
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="flex-1 overflow-y-auto">
-                    <GoldenLineCatalog isEmbedded={true} onItemSelect={handleCatalogSelect} />
-                  </div>
-                </DialogContent>
-              </Dialog>
             </div>
           )}
 
